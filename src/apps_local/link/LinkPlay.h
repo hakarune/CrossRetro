@@ -80,6 +80,14 @@ enum class GameId : uint16_t {
   Hex = 0x0B01,
   // The hand's seed and the two people's decisions, replayed (MahjongLink.h).
   Mahjong = 0x0C01,
+  // The kids games (apps_local/kids).
+  Memory = 0x0D01,
+  GoFish = 0x0E01,
+  OldMaid = 0x0F01,
+  War = 0x1001,
+  SnakesLadders = 0x1101,
+  DotsBoxes = 0x1201,
+  Nim = 0x1301,
   // Reserved for host tests, which need an id no real game will ever use.
   Test = 0xFF01,
 };
@@ -97,7 +105,8 @@ enum class GameId : uint16_t {
 constexpr GameId kAllGameIds[] = {
     GameId::Chess,   GameId::ConnectFour,  GameId::Battleship, GameId::Jaipur,    GameId::Checkers,
     GameId::Yahtzee, GameId::Knucklebones, GameId::SeaSalt,    GameId::ToyBattle, GameId::Go,
-    GameId::Hex,     GameId::Mahjong,      GameId::Test,
+    GameId::Hex,     GameId::Mahjong,      GameId::Memory,     GameId::GoFish,    GameId::OldMaid,
+    GameId::War,     GameId::SnakesLadders, GameId::DotsBoxes, GameId::Nim,       GameId::Test,
 };
 
 constexpr bool gameIdsAreDistinct() {

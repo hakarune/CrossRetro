@@ -133,6 +133,10 @@ BACK_READ = re.compile(r'Button::Back')
 # already been read; Reading Quest reads Back on its first line through
 # SectionNavigation::capture(), a helper this file-local scan cannot follow.
 WAIVED_BACK = re.compile(r'backgesture-ok:\s*back\b[^\n]*\w{3,}[^\n]*\w{3,}')
+# The kids games' activities are only boards: kids::KidsBase owns their loop
+# and reads Back in KidsActivity.cpp, which this suite scans like any other.
+# A game file deriving from it inherits that read rather than lacking one.
+INHERITS_BACK = re.compile(r'public\s+kids::Kids(Game|Solo)<')
 WAIVED_SIDEWAYS = re.compile(r'backgesture-ok:\s*sideways\b[^\n]*\w{3,}[^\n]*\w{3,}')
 # A horizontal wasSwipe() comparison -- a hand-rolled second Back.
 SIDEWAYS = re.compile(r'SwipeDir::(Left|Right)')
@@ -194,7 +198,9 @@ def offenders(tree):
             path = os.path.join(dirpath, f)
             text = open(path, encoding='utf-8').read()
             rel = os.path.relpath(path, tree)
-            if not any(on_frame_path(n) and (reachable_back(b) or WAIVED_BACK.search(b))
+            header = path[:-len('.cpp')] + '.h'
+            inherits = os.path.exists(header) and INHERITS_BACK.search(open(header, encoding='utf-8').read())
+            if not inherits and not any(on_frame_path(n) and (reachable_back(b) or WAIVED_BACK.search(b))
                        for n, b in functions(text)):
                 missing.append(rel)
             for n, b in functions(text):

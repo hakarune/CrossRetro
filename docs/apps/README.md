@@ -53,6 +53,7 @@ them. These are the ones worth a stranger's time.
 | [`wavelength.md`](wavelength.md) | The dial, and why the board is public. |
 | [`forehead.md`](forehead.md) | The first game to make both physical buttons load-bearing. |
 | [`artillery.md`](artillery.md) | The clean-room cannon duel: wind, three-hit castles and three opponents. |
+| [`kids.md`](kids.md) | Twelve games for young children: levels, playing together, and where the pictures come from. |
 | [`ballerburg.md`](ballerburg.md) | A castle artillery duel over a central mountain, with destructible parts and three layouts. |
 | [`shogi.md`](shogi.md) | Japanese chess with drops, every standard restriction, and a computer at three levels. |
 | [`go.md`](go.md) | Go on three board sizes, and the engine underneath. |

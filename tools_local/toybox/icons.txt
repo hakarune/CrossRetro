@@ -531,3 +531,18 @@ wallfind = image
 
 # BIBLE, 2026-12-18. A closed book with a cross on its cover, hand-spliced
 # into ToyboxIcons.h as icon_bible_32 (drawn for CrossRetro, no SVG source).
+
+# KIDS, 2026-12-19. The twelve kids games (src/apps_local/kids), generated to a
+# scratch file with these lines and spliced into ToyboxIcons.h by hand.
+memory      = copy
+gofish      = fish
+oldmaid     = smile
+war         = swords
+snakes      = dices
+dotsboxes   = square-dot
+nim         = apple
+mazes       = route
+dottodot    = spline
+colouring   = palette
+sliding     = puzzle
+nightlights = lightbulb

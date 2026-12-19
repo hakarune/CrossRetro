@@ -27,7 +27,7 @@ link in a chain, and each link added one thing:
 | [**CrossPlay**](https://github.com/ma-r-s/crossplay) | added a shelf of games and apps, spaced-repetition flashcards, and two devices that play together |
 | **CrossRetro** | adds a **Game Boy emulator**, an **Apple II emulator**, **BLE gamepad** support, **Turbo** (a faster refresh mode for games), a **Bible** reader, more games, an **X4 edition**, and takes out everything that talked to its upstreams' servers |
 
-Between them the shelf holds **39 games and 14 apps**. Twelve of the games and
+Between them the shelf holds **51 games and 14 apps**. Twenty-four of the games and
 two of the apps are CrossRetro's own, and three games and three apps are ported
 from [CrossNext](https://github.com/manuelx900/CrossNext). Everything from the two projects underneath is still here and
 still works, apart from the apps CrossRetro removed for privacy, and all of it is
@@ -261,7 +261,20 @@ twenty Bibles of a real AndBible export open, every chapter.
 
 ### More games of its own
 
-Twelve of the shelf's games are CrossRetro's, besides the two emulators:
+Twenty-four of the shelf's games are CrossRetro's, besides the two emulators.
+Twelve of them are for young children, with big pictures and few words:
+
+- **Memory**, **Go Fish** and **Old Maid**, card games with pictures of animals
+  and things, drawn for the owner's own children's card games.
+- **War**, with cards you can count the spots on; **Snakes & Ladders**;
+  **Dots & Boxes**; and **Nim**, as rows of apples.
+- **Mazes**, **Dot to Dot**, **Colouring**, a **Sliding Picture** puzzle and
+  **Night Lights**, where you put out every light in town.
+
+Every one of them has three levels. The seven two-player games are played
+against the device, by two children passing it across (Go Fish and Old Maid
+hide each hand behind a "no peeking" screen), or on two devices side by side.
+[docs/apps/kids.md](docs/apps/kids.md) has the details. The other twelve:
 
 - **Text Adventure** plays Infocom-style Z-machine stories (`.z3`, `.z5`,
   `.z8`) from **`/Games/ZMachine/`**, with saves beside them.
@@ -334,6 +347,18 @@ On the X4 the Game Boy and Apple II are left out.
 | **Shogi**        | Japanese chess, 9x9: captured pieces join your side. Three levels, or two players. | CrossRetro |
 | **Mancala**      | Sow the seeds round the board and fill your store. Three levels, or two players. | CrossRetro |
 | **Text Adventure** | Infocom-style Z-machine stories from `/Games/ZMachine/`: .z3, .z5, .z8 and .dat, with saves beside them. | CrossRetro |
+| **Memory**       | Turn two cards, find the pairs. 6, 8 or 15 pairs; the device remembers more at each level. | CrossRetro |
+| **Go Fish**      | Ask for a picture you hold; no luck, go fish. Pairs go down as they are made. | CrossRetro |
+| **Old Maid**     | Take a card from the other hand and pair it off. Do not be left with the Old Maid. | CrossRetro |
+| **War**          | Turn a card, the bigger number wins both. Each card has spots to count.     | CrossRetro |
+| **Snakes & Ladders** | Roll and race to the top: up the ladders, down the snakes. Three boards. | CrossRetro |
+| **Dots & Boxes** | Draw a line between dots; close a box to keep it and go again.             | CrossRetro |
+| **Nim**          | Take apples from one row; whoever takes the last one wins.                  | CrossRetro |
+| **Mazes**        | A new maze every time: walk your friend to the star.                        | CrossRetro |
+| **Dot to Dot**   | Join the numbers and see what the picture is. 10, 20 or 40 dots.            | CrossRetro |
+| **Colouring**    | Pick a shade, tap a space to fill it. Pictures with big or small spaces.    | CrossRetro |
+| **Sliding Picture** | Slide the squares back into a picture. 3x3, 4x4 or 5x5.                 | CrossRetro |
+| **Night Lights** | Each tap switches a window and its neighbours. Put every light out.         | CrossRetro |
 
 ### Apps
 
@@ -402,7 +427,9 @@ quick way to see what the shelf feels like without a device.
 Eleven of the games play over **PLAY NEARBY**: Chess, Checkers, Connect Four,
 Yahtzee, Knucklebones, Battleship, Jaipur, Sea Salt, Go, Hex and Mahjong. Put
 two devices next to each other and they find one another. No pairing screen, no
-room code, no account, no router, no internet.
+room code, no account, no router, no internet. Seven of the kids games play
+nearby too: Memory, Go Fish, Old Maid, War, Snakes & Ladders, Dots & Boxes and
+Nim.
 
 Two more games are in the firmware's source but **hidden from the shelf** to
 save flash: **Toy Battle** (which also plays over PLAY NEARBY) and

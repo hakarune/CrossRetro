@@ -24,7 +24,7 @@ This file is the policy: **what must survive a merge**.
 Counted on 2026-12-13 against the newest commits each upstream shares with
 `crossretro/main` (CrossPoint `b6b7a6c1`, CrossPlay `c3ea2419`), working tree
 included, line endings ignored. CrossRetro's own share has grown since (the
-Bible, Shogi, Mancala, Artillery, Ballerburg, the X4 edition); recount before
+Bible, Shogi, Mancala, Artillery, Ballerburg, the kids games, the X4 edition); recount before
 quoting it:
 
 | Origin | Files | Lines |

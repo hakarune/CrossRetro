@@ -64,6 +64,18 @@
 #include "insider/InsiderActivity.h"
 #include "intercept/InterceptActivity.h"
 #include "jaipur/JaipurActivity.h"
+#include "kids/colouring/ColouringActivity.h"
+#include "kids/dots/DotsActivity.h"
+#include "kids/dottodot/DotToDotActivity.h"
+#include "kids/gofish/GoFishActivity.h"
+#include "kids/lights/LightsActivity.h"
+#include "kids/maze/MazeActivity.h"
+#include "kids/memory/MemoryActivity.h"
+#include "kids/nim/NimActivity.h"
+#include "kids/oldmaid/OldMaidActivity.h"
+#include "kids/sliding/SlidingActivity.h"
+#include "kids/snakes/SnakesActivity.h"
+#include "kids/war/WarActivity.h"
 #include "knucklebones/KnucklebonesActivity.h"
 #include "mahjong/MahjongActivity.h"
 #include "mahjong/MahjongSolitaireActivity.h"
@@ -172,6 +184,20 @@ constexpr shelf::Item kGames[] = {
     {"MANCALA", &icon_mancala_32, &MancalaActivity::create},
     // CrossRetro's own. Appended, so no row above it moves.
     {"BALLERBURG", &icon_artillery_32, &BallerburgActivity::create},
+    // The kids games (src/apps_local/kids): CrossRetro's own, art from the
+    // owner's card-corner and childsplay-modern. Appended.
+    {"MEMORY", &icon_memory_32, &MemoryActivity::create},
+    {"GO FISH", &icon_gofish_32, &GoFishActivity::create},
+    {"OLD MAID", &icon_oldmaid_32, &OldMaidActivity::create},
+    {"WAR", &icon_war_32, &WarActivity::create},
+    {"SNAKES & LADDERS", &icon_snakes_32, &SnakesActivity::create},
+    {"DOTS & BOXES", &icon_dotsboxes_32, &DotsActivity::create},
+    {"NIM", &icon_nim_32, &NimActivity::create},
+    {"MAZES", &icon_mazes_32, &MazeActivity::create},
+    {"DOT TO DOT", &icon_dottodot_32, &DotToDotActivity::create},
+    {"COLOURING", &icon_colouring_32, &ColouringActivity::create},
+    {"SLIDING PICTURE", &icon_sliding_32, &SlidingActivity::create},
+    {"NIGHT LIGHTS", &icon_nightlights_32, &LightsActivity::create},
 };
 constexpr shelf::Item kApps[] = {
     {"STUDY", &icon_study_32, &StudyActivity::create},

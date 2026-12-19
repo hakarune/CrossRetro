@@ -284,6 +284,18 @@ Z-machine runs, restart from source, Quetzal restore including CMem, checksum
 verification and the Quest streaming index parsers. All four X4 envs and
 `x4pro` build; none has been run on hardware.
 
+### Twelve games for young children (2026-12-19)
+
+Memory, Go Fish, Old Maid, War, Snakes & Ladders, Dots & Boxes, Nim, Mazes,
+Dot to Dot, Colouring, a Sliding Picture puzzle and Night Lights, appended to
+the end of the shelf. Each has three levels; the seven two-player games play
+against the device, by passing it across (with a no-peeking screen for the
+card games with hidden hands) or on two devices nearby. The pictures are the
+owner's own, from card-corner and childsplay-modern, about 51 KB of flash.
+`host-tests/kids` checks every game's rules and that each level is a different
+strength, and runs in the CrossRetro build. See
+[docs/apps/kids.md](../apps/kids.md).
+
 ### Battleship gets a level (2026-12-18)
 
 Battleship's computer had one strength, and it was hard to beat: it finishes

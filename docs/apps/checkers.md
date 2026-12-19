@@ -3,10 +3,10 @@
 The rules, exactly, and the two state machines the app is built on. Read this
 before touching `src/apps_local/checkers/`.
 
-The rules are English draughts (American checkers) as the World Checkers
-Draughts Federation states them. Where that body is silent about something a
-handheld has to decide, the gap is marked **[house]** and says what we chose and
-why.
+The rules are a house variant of draughts: men move as in English draughts,
+but kings are flying (sliding) kings and captures are optional. Where the
+rules leave something a handheld has to decide, the gap is marked **[house]**
+and says what we chose and why.
 
 ---
 
@@ -30,27 +30,28 @@ diagonally forward into the empty square beyond it. Never backwards, either way.
 
 ### Kings
 
-A man that ends its move on the far row is crowned. A king moves and jumps one
-square diagonally in **any** direction. It is not a flying king: this is English
-draughts, not international, and a king does not slide.
+A man that ends its move on the far row is crowned. A king is a **flying king**:
+for a quiet move it slides any distance along any diagonal in either direction,
+as far as the path is empty. Jumping captures an adjacent enemy into the square
+beyond, as a man does.
 
-### Capture is compulsory
+### Capture is optional
 
-If any capture is available to the side to move, then **every** legal move is a
-capture. Not "you should"; there is no other move on the board. This is one rule
-and it is the reason the game is not a shuffle, and it is also the single hardest
-thing about the app, because it makes most of your pieces unliftable without
-saying so. Section 5 is mostly about that.
-
-`captureAvailable()` is a promise about the whole move list, and the test
-`testMovableSetAndMustTakeAgreeWithCanPick` asserts exactly that across four
-hundred plies of real play: when it is true, every move in the list captures;
-when it is false, none does.
+Taking is the player's choice. `moves()` returns every legal move -- complete
+jump chains and quiet moves -- so a player may decline a jump and make a quiet
+move instead. A piece with a jump still offers its quiet moves, and the board
+marks every piece that has at least one legal move (section 5).
 
 ### A jump chain is one move
 
-If the piece that just jumped can jump again from where it landed, it must, and
-the whole chain is a single move. The player never releases the piece midway.
+Once a jump is chosen, a multi-jump must be completed: if the piece that just
+jumped can jump again from where it landed, it must, and the whole chain is a
+single move. The player never releases the piece midway. Quiet moves are not
+chains and are not held to this.
+
+`play()` matches a move on `taken` as well as `from`/`to`, because with optional
+captures a jump and a quiet move can in principle share endpoints, and the
+capture mask is what tells them apart.
 
 Two consequences that cost real bugs:
 
@@ -66,10 +67,12 @@ Two consequences that cost real bugs:
   unreachable only because of the three-capture cap: fixing the cap alone would
   have created it.
 
-### Promotion ends a chain
+### Promotion continues a chain
 
-A man crowned mid-jump stops there, even if the new king could jump again. WCDF
-rule; it is also the only place where the piece's own type changes during a move.
+A man that reaches the far row mid-jump is crowned there and carries on as a
+king, so it may jump back off the far row and keep going. `Move::crowned`
+records that the promotion happened, so a chain that ends off the far row still
+leaves a king.
 
 ### Winning
 
@@ -83,11 +86,11 @@ The federation resolves stalemate-ish positions by arbitration and move counters
 that assume a human is present. A handheld cannot. Two kings shuffling in an
 empty corner is a real position and it does not end.
 
-So: **eighty plies (forty moves each) with no capture and no promotion is a
-draw.** `kIdleLimit = 80`. The counter resets on any capture or any crowning,
-which are the only two irreversible events in checkers, so a game that is making
-progress can never be cut off by it. Before this rule existed, the random-play
-test ran until the harness gave up.
+So: **eighty plies (forty moves each) with no capture and no man moved is a
+draw.** `kIdleLimit = 80`. The counter resets on any capture or any move by a
+man (including a crowning), because those are the progress events in checkers,
+so a game that is making progress can never be cut off by it. Before this rule
+existed, the random-play test ran until the harness gave up.
 
 ---
 
@@ -173,17 +176,16 @@ That brain is **NORMAL** now, with its ties broken by a die so it does not play
 one game forever. The menu has a **LEVEL** row (kept in
 `/.crosspoint/checkers.lvl`):
 
-- **EASY** plays any legal move. The rules still make it take when it must, so
-  it captures, but it walks into every capture of yours.
+- **EASY** plays any legal move, so it walks into every capture of yours.
 - **NORMAL** is the brain above.
 - **HARD** looks four plies ahead on material.
 
-`testTheLevelsAreOrdered`: HARD beat NORMAL 12 of 16, NORMAL beat EASY 16 of
+`testTheLevelsAreOrdered`: HARD beat NORMAL 14 of 16, NORMAL beat EASY 16 of
 16. The die is the caller's, so a seeded replay reproduces a game.
 
 **2 PLAYERS** is pass and play. The board turns to whoever moves next, so each
 player's men are nearest them; the status names the colour ("WHITE TO MOVE",
-"BLACK MUST TAKE") and so does the result. Nobody's record moves.
+"BLACK TO MOVE") and so does the result. Nobody's record moves.
 
 ---
 
@@ -212,27 +214,26 @@ list rather than ownership, so a piece with no legal move cannot be lifted at
 all, and `moveBetween()` will not construct a move the rules did not offer. A
 destination that was never marked cannot be expressed at the boundary either.
 
-### Making compulsory capture visible
+### Making legal moves visible
 
-This is the interaction problem the whole game has, and it is worth being
-explicit about how it is solved, because the obvious version is wrong.
+Blocked pieces can be among your own, with nothing on screen having changed. A
+player taps one and it does not lift. The first version called
+`requestUpdate()` anyway, so the e-ink panel visibly blinked and came back
+identical, which is _worse_ than doing nothing: a refresh that changes nothing
+is what a bug looks like.
 
-Under a compulsory capture, seven of your twelve men typically go dead at once,
-with nothing on screen having changed. A player taps one and it does not lift.
-The first version called `requestUpdate()` anyway, so the e-ink panel visibly
-blinked and came back identical, which is _worse_ than doing nothing: a refresh
-that changes nothing is what a bug looks like.
-
-Three things fix it, and all three are the same data drawn differently:
+Two things fix it, and both are the same data drawn differently:
 
 1. **Corner marks on every piece that can move**, whenever nothing is in hand.
    `movableSquares()` returns them as a bitmask from the same move list
    `canPick()` consults, so a marked piece always lifts and an unmarked one never
-   does. When a capture is compulsory, that set collapses from seven squares to
-   one, and the board _demonstrates_ the rule instead of describing it.
-2. **The capsule reads YOU MUST TAKE**, which is the caption for those marks: the
-   marks say which pieces, the capsule says why there are so few.
-3. **A rejected tap does not repaint.** Nothing changed, so nothing refreshes.
+   does. The board _demonstrates_ the legal options instead of leaving the
+   player to find them by trial.
+2. **A rejected tap does not repaint.** Nothing changed, so nothing refreshes.
+
+The status capsule simply says whose turn it is ("YOUR MOVE", "THEIR MOVE", or
+the colour in pass and play); taking no longer needs a caption because it is
+never forced.
 
 ### Showing what a jump takes
 

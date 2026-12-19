@@ -174,7 +174,7 @@ void CheckersActivity::takeOpponentTurn() {
   // look like a freeze followed by a skip.
   if (ck::over(game) || game.turn == seat) return;
   ck::Move move{};
-  if (!ck::chooseMove(game, level, dice, move)) return;
+  if (!ck::chooseMove(game, level, dice, move, searchBuffers)) return;
   ck::play(game, move);
   requestUpdate();
 }
@@ -355,8 +355,8 @@ void CheckersActivity::gameLoop() {
         }
       }
       // Picking up, or picking a different piece. canPick asks the move list
-      // rather than ownership, so a piece with no legal move -- common under
-      // mandatory capture -- cannot be lifted at all.
+      // rather than ownership, so a piece with no legal move cannot be lifted
+      // at all.
       if (ck::canPick(game, square)) {
         picked = square;
         destinationCount = ck::destinations(game, square, destinations, takenMasks, ck::kMaxMoves);
@@ -482,7 +482,6 @@ void CheckersActivity::gameRender() {
         model.takenMasks[i] = takenMasks[i];
       }
       model.movable = ck::movableSquares(game);
-      model.mustTake = ck::captureAvailable(game);
       model.yourPieces = ck::pieceCount(game, seat);
       model.theirPieces = ck::pieceCount(game, seat == ck::kLight ? ck::kDarkSeat : ck::kLight);
       model.seat = seat;

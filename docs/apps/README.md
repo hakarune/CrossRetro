@@ -37,7 +37,7 @@ them. These are the ones worth a stranger's time.
 | | |
 | --- | --- |
 | [`chess.md`](chess.md) | The screen graph rather than the rules of chess. |
-| [`checkers.md`](checkers.md) | English draughts, and the compulsory capture the board has to say out loud. |
+| [`checkers.md`](checkers.md) | Draughts with flying kings and optional captures, and how the board shows its legal moves. |
 | [`connectfour.md`](connectfour.md) | Seven columns, one tap each. |
 | [`yahtzee.md`](yahtzee.md) | The Joker rules are three rules, and conflating them is the bug. |
 | [`knucklebones.md`](knucklebones.md) | The dice duel, and what the critic agents found after "finished". |

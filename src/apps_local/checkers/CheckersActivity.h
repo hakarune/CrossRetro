@@ -90,6 +90,10 @@ class CheckersActivity final : public linkplay::LinkActivity {
   uint64_t takenMasks[checkers::kMaxMoves] = {};
   int destinationCount = 0;
 
+  // ~7.7KB of per-ply move lists. A member rather than a stack frame, for the
+  // same C3 reason ChessActivity keeps its SearchBuffers here.
+  checkers::SearchBuffers searchBuffers;
+
   linkplay::Play<checkers::Game> play;
 
   toybox::Interactions interactions;

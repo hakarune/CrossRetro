@@ -59,8 +59,7 @@ constexpr int kNothingPicked = -1;
 // Whether `square` is a piece this seat could pick up right now.
 //
 // Derived from the legal move list rather than from "is it mine", so a piece
-// with no move is not selectable at all -- which matters most under the
-// mandatory-capture rule, where most of your pieces usually cannot move.
+// with no legal move (blocked, or only a captive) is not selectable at all.
 inline bool canPick(const Game& game, const int square) {
   Move list[kMaxMoves];
   const int count = moves(game, list);
@@ -104,21 +103,11 @@ inline int destinations(const Game& game, const int from, uint8_t* squares, uint
   return found;
 }
 
-// Whether the side to move is forced to capture. Asked of the move list rather
-// than recomputed, so it cannot disagree with what the board will accept.
-inline bool captureAvailable(const Game& game) {
-  Move list[kMaxMoves];
-  const int count = moves(game, list);
-  return count > 0 && list[0].taken != 0;
-}
-
 // Every square holding a piece with a legal move, as a bitmask.
 //
-// This is how the compulsory-capture rule becomes visible. Without it a player
-// taps a man that cannot move and the screen comes back identical, which is
-// what a bug looks like -- and three moves in, seven of twelve men go dead at
-// once with nothing announcing it. Marking what CAN move makes the board
-// demonstrate the rule instead of describing it.
+// Without it a player taps a blocked piece and the screen comes back identical,
+// which is what a bug looks like. Marking what CAN move makes the board show
+// the legal options instead of leaving the player to find them by trial.
 inline uint64_t movableSquares(const Game& game) {
   Move list[kMaxMoves];
   const int count = moves(game, list);

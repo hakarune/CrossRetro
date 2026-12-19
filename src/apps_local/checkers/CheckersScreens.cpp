@@ -250,7 +250,7 @@ void lessonBoard(toybox::Screen& screen, const int16_t left, const int16_t top, 
     dot(2, 1);
     piece(1, 0, false, true);
   } else if (page == 1) {
-    // The compulsory jump: your man, theirs bracketed, the landing beyond.
+    // A jump: your man, theirs bracketed, the landing beyond.
     piece(0, 2, false, false);
     piece(1, 1, true, false);
     toybox::bracket(screen, at(1, 1), static_cast<int16_t>(cell / 3), 4);
@@ -307,8 +307,8 @@ void doBuildHowTo(toybox::Screen& screen, const HowToModel& model) {
 
   static const char* const kLines[] = {
       "MEN STEP DIAGONALLY FORWARD. REACH THE FAR ROW AND A MAN IS CROWNED.",
-      "IF YOU CAN TAKE, YOU MUST. A CHAIN OF JUMPS IS ONE MOVE.",
-      "A CROWNED PIECE MOVES BOTH WAYS. NO MOVES LEFT MEANS YOU HAVE LOST.",
+      "TAKING IS YOUR CHOICE. A CHAIN OF JUMPS IS ONE MOVE.",
+      "A CROWNED PIECE SLIDES ANY DISTANCE. NO MOVES LEFT MEANS YOU HAVE LOST.",
   };
   fui::TextStyle cap;
   cap.font = toybox::kUiFont;
@@ -344,15 +344,12 @@ void buildBoard(toybox::Screen& screen, const BoardModel& model) {
   // The status capsule, taken first so the board can never grow into it. Every
   // other game in the fork ends on one of these.
   fui::ButtonProps status;
-  // "YOU MUST TAKE" is the caption for the corner marks below: the marks show
-  // WHICH pieces, the capsule says why there are so few of them.
   if (model.passAndPlay) {
     // The board turns to whoever moves, so the colour says whose turn it is.
     const bool white = model.seat == ck::kLight;
-    status.label =
-        model.mustTake ? (white ? "WHITE MUST TAKE" : "BLACK MUST TAKE") : (white ? "WHITE TO MOVE" : "BLACK TO MOVE");
+    status.label = white ? "WHITE TO MOVE" : "BLACK TO MOVE";
   } else {
-    status.label = model.yourTurn ? (model.mustTake ? "YOU MUST TAKE" : "YOUR MOVE") : "THEIR MOVE";
+    status.label = model.yourTurn ? "YOUR MOVE" : "THEIR MOVE";
   }
   status.action = fui::NO_ACTION;
   status.borderEdges = fui::EdgesNone;
@@ -427,10 +424,9 @@ void buildBoard(toybox::Screen& screen, const BoardModel& model) {
     }
   }
 
-  // With nothing in hand, mark every piece that HAS a move. Under a compulsory
-  // capture that set collapses from seven squares to one, and the board shows
-  // the rule rather than the player finding it by tapping men that will not
-  // lift.
+  // With nothing in hand, mark every piece that HAS a move, so the board shows
+  // the legal options rather than the player finding them by tapping men that
+  // will not lift.
   if (model.picked == ck::kNothingPicked && model.yourTurn) {
     for (int square = 0; square < ck::kCells; ++square) {
       if ((model.movable & (static_cast<uint64_t>(1) << square)) == 0) continue;

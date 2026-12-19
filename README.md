@@ -317,7 +317,7 @@ On the X4 the Game Boy and Apple II are left out.
 | **Insider**      | A party game for a table and one device.                                     | CrossPlay |
 | **Jaipur**       | The two-player trading game, solo or nearby.                                 | CrossPlay |
 | **Murdle**       | A logic grid built through the solver, so you never have to guess.           | CrossPlay |
-| **Checkers**     | English draughts, where taking is compulsory and the board says so.          | CrossPlay |
+| **Checkers**     | Draughts with flying kings; taking is your choice, a jump chain is one move. | CrossPlay |
 | **Connect Four** | Drop a disc, get four in a line. Seven columns, one tap each.                | CrossPlay |
 | **Yahtzee**      | Thirteen boxes, three rolls a turn, and the Joker rules in full.             | CrossPlay |
 | **Knucklebones** | Cult of the Lamb's dice game. Matching dice multiply; yours destroy theirs.  | CrossPlay |

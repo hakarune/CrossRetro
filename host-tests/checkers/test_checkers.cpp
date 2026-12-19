@@ -1,9 +1,8 @@
 // The Checkers rulebook, checked without a panel.
 //
-// The rule under most scrutiny is the mandatory capture, because it is BUILT IN
-// rather than validated: moves() returns jumps only when a jump exists, so an
-// illegal quiet move is not something the core can express. A test has to hold
-// that claim to account rather than restate it.
+// Captures are optional, so the rule under scrutiny is the other half: a
+// multi-jump is a single move and a partial chain can never be offered. A test
+// has to hold that claim to account rather than restate it.
 
 #include <cstdio>
 #include <cstring>
@@ -69,9 +68,9 @@ void testTheOpeningPositionIsTheStandardOne() {
   for (int i = 0; i < 7; ++i) CHECK(takenCountOf(list[i]) == 0);
 }
 
-// The headline rule. With a jump available, moves() must offer ONLY jumps --
-// not offer them alongside quiet moves and hope the caller prefers them.
-void testACaptureIsMandatoryAndNothingElseIsOffered() {
+// A capture is optional: when a jump exists the quiet moves are still offered,
+// and a quiet move can still be played.
+void testCaptureIsOptionalAndQuietMovesRemain() {
   Game game{};
   clear(game);
   put(game, 2, 5, false);  // light man with a jump
@@ -82,20 +81,24 @@ void testACaptureIsMandatoryAndNothingElseIsOffered() {
   Move list[kMaxMoves];
   const int count = moves(game, list);
   CHECK(count > 0);
+  bool sawJump = false;
+  bool sawQuiet = false;
   for (int i = 0; i < count; ++i) {
-    CHECK(takenCountOf(list[i]) > 0);
-    // And every offered jump belongs to the piece that can actually jump.
-    CHECK(list[i].from == indexOf(2, 5));
+    if (takenCountOf(list[i]) > 0) {
+      sawJump = true;
+      CHECK(list[i].from == indexOf(2, 5));
+    } else {
+      sawQuiet = true;
+    }
   }
+  CHECK(sawJump);
+  CHECK(sawQuiet);
 
-  // The quiet move that exists on the board is not merely deprioritised -- it
-  // cannot be played at all.
   Move quiet{};
   quiet.from = static_cast<uint8_t>(indexOf(6, 5));
   quiet.to = static_cast<uint8_t>(indexOf(5, 4));
-  const Game before = game;
-  CHECK(!play(game, quiet));
-  CHECK(std::memcmp(&before, &game, sizeof(Game)) == 0);
+  CHECK(play(game, quiet));
+  CHECK(pieceCount(game, kDarkSeat) == 1);
 }
 
 void testAMultiJumpIsOneMoveEndingOnTheFinalSquare() {
@@ -108,12 +111,18 @@ void testAMultiJumpIsOneMoveEndingOnTheFinalSquare() {
 
   Move list[kMaxMoves];
   const int count = moves(game, list);
-  CHECK(count == 1);
-  CHECK(takenCountOf(list[0]) == 2);
-  CHECK(list[0].from == indexOf(1, 6));
-  CHECK(list[0].to == indexOf(5, 2));
+  CHECK(count > 0);
+  int found = -1;
+  for (int i = 0; i < count; ++i) {
+    if (takenCountOf(list[i]) == 2) found = i;
+  }
+  CHECK(found >= 0);
+  if (found >= 0) {
+    CHECK(list[found].from == indexOf(1, 6));
+    CHECK(list[found].to == indexOf(5, 2));
+  }
 
-  CHECK(play(game, list[0]));
+  CHECK(found >= 0 && play(game, list[found]));
   // Both men are gone, and there is no half-finished state anywhere.
   CHECK(pieceCount(game, kDarkSeat) == 0);
   CHECK(pieceCount(game, kLight) == 1);
@@ -138,27 +147,33 @@ void testAManPromotesOnTheFarRowAndStops() {
   CHECK(false);
 }
 
-// A jump that promotes must END there, rather than continuing with powers the
-// piece did not have when the move began.
-void testPromotionEndsAJumpChain() {
+// A man crowned mid-jump carries on as a king, and stays crowned even if the
+// chain ends off the far row.
+void testPromotionMidChainContinuesAsKing() {
   Game game{};
   clear(game);
   put(game, 2, 2, false);
-  put(game, 3, 1, true);
-  put(game, 3, 3, true);  // would be jumpable backwards, but only by a king
+  put(game, 3, 1, true);  // jumped forwards to (4,0), the far row
+  put(game, 5, 1, true);  // then jumpable backwards from (4,0)
   game.turn = kLight;
 
   Move list[kMaxMoves];
   const int count = moves(game, list);
-  CHECK(count == 1);
-  CHECK(takenCountOf(list[0]) == 1);
-  CHECK(list[0].to == indexOf(4, 0));
-  CHECK(play(game, list[0]));
-  CHECK(isKing(game, indexOf(4, 0)));
-  CHECK(pieceCount(game, kDarkSeat) == 1);
+  CHECK(count > 0);
+  int found = -1;
+  for (int i = 0; i < count; ++i) {
+    if (takenCountOf(list[i]) == 2 && list[i].to == indexOf(6, 2)) found = i;
+  }
+  CHECK(found >= 0);
+  if (found < 0) return;
+  CHECK(list[found].crowned != 0);
+  CHECK(play(game, list[found]));
+  CHECK(isKing(game, indexOf(6, 2)));
+  CHECK(pieceCount(game, kDarkSeat) == 0);
+  CHECK(occupied(game, indexOf(6, 2)));
 }
 
-void testAManCannotStepOrJumpBackwardsButAKingCan() {
+void testAManCannotStepBackwardsButAKingSlidesBothWays() {
   Game game{};
   clear(game);
   put(game, 3, 4, false);
@@ -172,15 +187,17 @@ void testAManCannotStepOrJumpBackwardsButAKingCan() {
   put(game, 3, 4, false, true);
   game.turn = kLight;
   count = moves(game, list);
-  CHECK(count == 4);
+  // A crowned piece slides the whole diagonal in every direction: 3 + 3 + 4 + 3.
+  CHECK(count == 13);
   int forward = 0;
   int backward = 0;
   for (int i = 0; i < count; ++i) {
-    if (list[i].to / kSize == 3) ++forward;
-    if (list[i].to / kSize == 5) ++backward;
+    CHECK(takenCountOf(list[i]) == 0);
+    if (list[i].to / kSize < 4) ++forward;
+    if (list[i].to / kSize > 4) ++backward;
   }
-  CHECK(forward == 2);
-  CHECK(backward == 2);
+  CHECK(forward == 7);
+  CHECK(backward == 6);
 }
 
 void testNoMoveIsALossWhetherBlockedOrCaptured() {
@@ -216,15 +233,8 @@ void testRandomGamesHoldEveryInvariant() {
       Move list[kMaxMoves];
       const int count = moves(game, list);
       CHECK(count > 0);
+      CHECK(count < kMaxMoves);
       if (count == 0) break;
-
-      // Mandatory capture, checked every single ply: either every move offered
-      // is a jump, or none of them is.
-      int jumps = 0;
-      for (int i = 0; i < count; ++i) {
-        if (takenCountOf(list[i]) > 0) ++jumps;
-      }
-      CHECK(jumps == 0 || jumps == count);
 
       const uint8_t mover = game.turn;
       const int before = pieceCount(game, mover == kLight ? kDarkSeat : kLight);
@@ -276,20 +286,22 @@ void testBackIsTotalAndAlwaysReachesTheTop() {
   CHECK(back(Screen::Board) == Screen::Menu);
 }
 
-// Selection is derived from the legal move list, not from ownership. Under the
-// mandatory-capture rule most of your pieces usually CANNOT move, and offering
-// to pick one up would be a tap that leads nowhere.
+// Selection is derived from the legal move list, not from ownership. A piece
+// that is blocked has no legal move, and offering to pick it up would be a tap
+// that leads nowhere.
 void testOnlyAPieceWithAMoveCanBePicked() {
   Game game{};
   clear(game);
   put(game, 2, 5, false);  // can jump
   put(game, 3, 4, true);
-  put(game, 6, 5, false);  // has quiet moves, but a jump exists elsewhere
+  put(game, 6, 5, false);  // has quiet moves; captures are optional
+  put(game, 0, 7, false);  // blocked: forward square occupied and jump blocked
+  put(game, 1, 6, true);   // occupies the forward square; (2,5) blocks the landing
   game.turn = kLight;
 
   CHECK(canPick(game, indexOf(2, 5)));
-  // Not selectable: the capture is compulsory, so this piece has no legal move.
-  CHECK(!canPick(game, indexOf(6, 5)));
+  CHECK(canPick(game, indexOf(6, 5)));
+  CHECK(!canPick(game, indexOf(0, 7)));
   // Not yours, and not empty either.
   CHECK(!canPick(game, indexOf(3, 4)));
   CHECK(!canPick(game, indexOf(0, 0)));
@@ -326,9 +338,9 @@ void testDestinationsMatchWhatCanActuallyBePlayed() {
   CHECK(!moveBetween(game, indexOf(0, 5), indexOf(4, 1), bogus));
 }
 
-// The screen's two board hints must agree with what the board accepts, or a
+// The screen's board hints must agree with what the board accepts, or a
 // player is told a piece can move and then finds it will not lift.
-void testMovableSetAndMustTakeAgreeWithCanPick() {
+void testMovableSetAgreesWithCanPick() {
   Game game{};
   start(game);
   uint32_t rng = 0x51ED270Bu;
@@ -345,14 +357,8 @@ void testMovableSetAndMustTakeAgreeWithCanPick() {
 
     Move list[kMaxMoves];
     const int count = moves(game, list);
-    // captureAvailable is a promise about EVERY legal move, not just the first.
-    const bool must = captureAvailable(game);
-    for (int i = 0; i < count; ++i) CHECK((list[i].taken != 0) == must);
-
-    // And it is only false when no capture exists anywhere for this side.
-    if (!must) {
-      for (int i = 0; i < count; ++i) CHECK(list[i].taken == 0);
-    }
+    CHECK(count > 0);
+    CHECK(count < kMaxMoves);
 
     rng = rng * 1664525u + 1013904223u;
     play(game, list[rng % static_cast<uint32_t>(count)]);
@@ -408,8 +414,8 @@ void testTheOpponentIsDeterministicAndPure() {
   }
 }
 
-// Two ply exists to see traps. Checkers punishes greed hard: a capture is
-// compulsory, so the reply to a greedy take is forced and can be a multi-jump.
+// Two ply exists to see traps. Checkers punishes greed hard: the reply to a
+// greedy take can be a multi-jump.
 //
 // Asserted as the PROPERTY rather than against a hand-built trap, after the
 // first attempt built a position whose "poisoned capture" was not actually
@@ -531,9 +537,11 @@ void testALongChainIsNotTruncated() {
   // prefix, and a prefix is an illegal position.
   CHECK(longest == 9);
 
-  // And every move offered must be COMPLETE: after playing it, the piece that
-  // moved has no further jump available from where it landed.
+  // And every JUMP offered must be COMPLETE: after playing it, the piece that
+  // moved has no further jump available from where it landed. Quiet moves are
+  // not chains and are not held to this.
   for (int i = 0; i < count; ++i) {
+    if (list[i].taken == 0) continue;
     Game after = game;
     CHECK(play(after, list[i]));
     // It is now the opponent's turn, so check the mover's side directly.
@@ -724,17 +732,17 @@ void testTheLevelsAreOrdered() {
 
 int main() {
   testTheOpeningPositionIsTheStandardOne();
-  testACaptureIsMandatoryAndNothingElseIsOffered();
+  testCaptureIsOptionalAndQuietMovesRemain();
   testAMultiJumpIsOneMoveEndingOnTheFinalSquare();
   testAManPromotesOnTheFarRowAndStops();
-  testPromotionEndsAJumpChain();
-  testAManCannotStepOrJumpBackwardsButAKingCan();
+  testPromotionMidChainContinuesAsKing();
+  testAManCannotStepBackwardsButAKingSlidesBothWays();
   testNoMoveIsALossWhetherBlockedOrCaptured();
   testRandomGamesHoldEveryInvariant();
   testBackIsTotalAndAlwaysReachesTheTop();
   testOnlyAPieceWithAMoveCanBePicked();
   testDestinationsMatchWhatCanActuallyBePlayed();
-  testMovableSetAndMustTakeAgreeWithCanPick();
+  testMovableSetAgreesWithCanPick();
   testPhaseIsDerivedAndOnlyYourTurnAccepts();
   testTheOpponentOnlyEverPlaysALegalMove();
   testTheOpponentIsDeterministicAndPure();

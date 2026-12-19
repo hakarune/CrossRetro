@@ -1,17 +1,16 @@
 #pragma once
 
-// Checkers (English draughts), the rules. Freestanding: no renderer, no
-// Activity, no storage.
+// Checkers, the rules. Freestanding: no renderer, no Activity, no storage.
 //
 // Eight by eight, dark squares only, twelve pieces a side. Men step diagonally
-// forward one; kings step both ways. Reaching the far row promotes.
+// forward one; a crowned piece slides any distance along a diagonal in both
+// directions. Reaching the far row promotes, and a man that promotes mid-chain
+// carries on as a king.
 //
-// **Captures are mandatory, and a multi-jump must be completed.** That single
-// rule is what makes this checkers rather than a diagonal shuffle, and it is
-// built into move generation rather than checked afterwards: `moves()` returns
-// jumps ONLY when any jump exists, so an illegal quiet move is not a move this
-// core can express. A validator that rejected it later would be the same result
-// bolted on, and every caller would have to remember to ask.
+// **Captures are optional, but a chosen multi-jump must be completed.**
+// `moves()` returns every legal move -- complete jump chains and quiet moves --
+// so declining a capture is expressible, while stopping halfway through a chain
+// is not. A half-finished jump is never offered as a move.
 //
 // The board is the wire format: 64 bytes plus three, trivially copyable, so two
 // devices share one description of a game and cannot drift.
@@ -22,10 +21,10 @@ namespace checkers {
 
 constexpr int kSize = 8;
 constexpr int kCells = kSize * kSize;
-// The most moves a position can offer. A king in open play has 4 steps; a
-// multi-jump tree is bounded by the pieces it can take. 48 is comfortably above
-// any real position and keeps the move list a fixed array.
-constexpr int kMaxMoves = 48;
+// The most moves a position can offer. A sliding king reaches up to thirteen
+// squares, and a jump tree adds its chains on top; twelve crowned pieces in
+// open play were measured at 67 moves, so 96 keeps the fixed array generous.
+constexpr int kMaxMoves = 96;
 // Pieces per side at the start: the three back rows of playable squares.
 constexpr int kMen = 12;
 
@@ -42,7 +41,7 @@ struct Move {
   // Which squares this move captures, as a bit per board square.
   //
   // A fixed array of three was the first version and it was WRONG: the real
-  // maximum in English draughts is NINE, and when a chain wanted a fourth
+  // maximum chain is NINE captures, and when a chain wanted a fourth
   // capture the recursion simply stopped and recorded the three-capture prefix
   // AS A COMPLETED MOVE. That is a half-finished jump -- exactly the thing this
   // file claims cannot be represented -- and it was reachable, appearing in 13
@@ -52,6 +51,9 @@ struct Move {
   uint64_t taken;
   uint8_t from;
   uint8_t to;
+  // A man reached the far row somewhere in this move. A chain that crowns and
+  // then jumps back off the far row is still a king when it lands.
+  uint8_t crowned;
 };
 
 inline int takenCountOf(const Move& move) {
@@ -131,9 +133,11 @@ inline void collectJumps(const Game& game, const int index, const Move& sofar, M
   const int file = index % kSize;
   const int rank = index / kSize;
   const uint8_t owner = ownerOf(game, index);
+  const bool king = isKing(game, index);
+  const int promoRank = owner == kLight ? 0 : kSize - 1;
   int dr[4] = {};
   int dirs = 0;
-  stepDirections(isKing(game, index), owner, dr, dirs);
+  stepDirections(king, owner, dr, dirs);
 
   for (int d = 0; d < dirs; ++d) {
     for (int df = -1; df <= 1; df += 2) {
@@ -151,23 +155,22 @@ inline void collectJumps(const Game& game, const int index, const Move& sofar, M
       // version had one, and a mutation test proved it never fired in 69,532
       // jump steps -- dead code presented as the rule that enforces something.
 
+      const bool crowns = !king && landRank == promoRank;
       Game next = game;
-      next.cell[land] = next.cell[index];
+      uint8_t moved = next.cell[index];
+      if (crowns) moved |= kKing;
+      next.cell[land] = moved;
       next.cell[index] = kEmpty;
       next.cell[over] = kEmpty;
 
       Move chain = sofar;
       chain.to = static_cast<uint8_t>(land);
       chain.taken |= static_cast<uint64_t>(1) << over;
+      if (crowns) chain.crowned = 1;
 
-      // Promotion ends a chain -- the standard rule -- and it needs no branch
-      // here, which is worth saying because the first version had one and a
-      // mutation test proved it dead. A man promotes only on the last row, and
-      // its forward direction from the last row is off the board, so the
-      // recursion below finds nothing and stops anyway. The scratch board also
-      // does not promote (play() does), so the piece never gains king powers
-      // mid-chain. The rule is enforced by geometry rather than by a check that
-      // could rot.
+      // A man crowned mid-chain carries on as a king: the scratch board gives
+      // the piece its crown, so the recursion below can jump back off the far
+      // row and every direction is open from here on.
       const int before = count;
       collectJumps(next, land, chain, out, count);
       if (count == before && count < kMaxMoves) out[count++] = chain;
@@ -177,9 +180,9 @@ inline void collectJumps(const Game& game, const int index, const Move& sofar, M
 
 // Every legal move for the side to play.
 //
-// Jumps only, when any jump exists. Captures are mandatory in this game, and
-// making that true HERE rather than in a validator means an illegal quiet move
-// is not something this core can express -- no caller has to remember to ask.
+// Jump chains are listed before quiet moves, and captures are optional: a
+// player may always decline a jump. What cannot happen is a partial chain --
+// the recursion above only records complete jump sequences.
 inline int moves(const Game& game, Move* out) {
   int count = 0;
 
@@ -189,30 +192,37 @@ inline int moves(const Game& game, Move* out) {
     seed.from = static_cast<uint8_t>(index);
     seed.to = static_cast<uint8_t>(index);
     seed.taken = 0;
+    seed.crowned = 0;
     collectJumps(game, index, seed, out, count);
   }
-  if (count > 0) return count;
 
   for (int index = 0; index < kCells; ++index) {
     if (!occupied(game, index) || ownerOf(game, index) != game.turn) continue;
     const int file = index % kSize;
     const int rank = index / kSize;
+    const bool king = isKing(game, index);
     int dr[4] = {};
     int dirs = 0;
-    stepDirections(isKing(game, index), game.turn, dr, dirs);
+    stepDirections(king, game.turn, dr, dirs);
     for (int d = 0; d < dirs; ++d) {
       for (int df = -1; df <= 1; df += 2) {
-        const int toFile = file + df;
-        const int toRank = rank + dr[d];
-        if (!inside(toFile, toRank)) continue;
-        const int to = indexOf(toFile, toRank);
-        if (occupied(game, to)) continue;
-        if (count >= kMaxMoves) continue;
-        Move step{};
-        step.from = static_cast<uint8_t>(index);
-        step.to = static_cast<uint8_t>(to);
-        step.taken = 0;
-        out[count++] = step;
+        int toFile = file + df;
+        int toRank = rank + dr[d];
+        while (inside(toFile, toRank)) {
+          const int to = indexOf(toFile, toRank);
+          if (occupied(game, to)) break;
+          if (count < kMaxMoves) {
+            Move step{};
+            step.from = static_cast<uint8_t>(index);
+            step.to = static_cast<uint8_t>(to);
+            step.taken = 0;
+            step.crowned = 0;
+            out[count++] = step;
+          }
+          if (!king) break;
+          toFile += df;
+          toRank += dr[d];
+        }
       }
     }
   }
@@ -225,7 +235,9 @@ inline bool play(Game& game, const Move& move) {
   Move legal[kMaxMoves];
   const int count = moves(game, legal);
   for (int i = 0; i < count; ++i) {
-    if (legal[i].from != move.from || legal[i].to != move.to) continue;
+    // With captures optional, a quiet move and a jump can share from/to; the
+    // taken mask is what distinguishes them.
+    if (legal[i].from != move.from || legal[i].to != move.to || legal[i].taken != move.taken) continue;
 
     const Move& chosen = legal[i];
     const bool wasKing = isKing(game, chosen.from);
@@ -241,7 +253,9 @@ inline bool play(Game& game, const Move& move) {
 
     const int toRank = chosen.to / kSize;
     const bool light = ownerOf(game, chosen.to) == kLight;
-    if ((light && toRank == 0) || (!light && toRank == kSize - 1)) game.cell[chosen.to] |= kKing;
+    if (chosen.crowned != 0 || (light && toRank == 0) || (!light && toRank == kSize - 1)) {
+      game.cell[chosen.to] |= kKing;
+    }
 
     // Progress resets the clock: a capture, or a man moving. Only kings
     // shuffling with nothing taken counts as idle.

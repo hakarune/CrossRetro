@@ -20,7 +20,12 @@
 // off), neither ([env:x4pro_plain]), and both ([env:x4pro_both], which drops
 // the Game Boy to make room). See platformio.ini; FirmwareBoardTag.h gives each
 // image its own update file. The X4 edition (CROSSRETRO_EDITION_X4) leaves out
-// the Game Boy and Apple II, both of which need PSRAM.
+// the Game Boy and Apple II, both of which need PSRAM. The kids games
+// (CROSSRETRO_APP_KIDS) are on everywhere except the X4's both-companions
+// image, where Quest and PET leave no flash for them.
+#ifndef CROSSRETRO_APP_KIDS
+#define CROSSRETRO_APP_KIDS 1
+#endif
 #ifndef CROSSRETRO_APP_GAMEBOY
 #define CROSSRETRO_APP_GAMEBOY 1
 #endif
@@ -184,6 +189,7 @@ constexpr shelf::Item kGames[] = {
     {"MANCALA", &icon_mancala_32, &MancalaActivity::create},
     // CrossRetro's own. Appended, so no row above it moves.
     {"BALLERBURG", &icon_artillery_32, &BallerburgActivity::create},
+#if CROSSRETRO_APP_KIDS
     // The kids games (src/apps_local/kids): CrossRetro's own, art from the
     // owner's card-corner and childsplay-modern. Appended.
     {"MEMORY", &icon_memory_32, &MemoryActivity::create},
@@ -198,6 +204,7 @@ constexpr shelf::Item kGames[] = {
     {"COLOURING", &icon_colouring_32, &ColouringActivity::create},
     {"SLIDING PICTURE", &icon_sliding_32, &SlidingActivity::create},
     {"NIGHT LIGHTS", &icon_nightlights_32, &LightsActivity::create},
+#endif
 };
 constexpr shelf::Item kApps[] = {
     {"STUDY", &icon_study_32, &StudyActivity::create},

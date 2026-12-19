@@ -302,7 +302,8 @@ sites you choose, saved for the sleep screen. From CrossNext come **2048**,
 Every game and app on the shelf, so you can see what the firmware does without
 leaving this page. Most come from CrossPlay and are here unchanged; the ones
 CrossRetro added are marked **CrossRetro** or **CrossNext** in the last column.
-On the X4 the Game Boy and Apple II are left out.
+On the X4 the Game Boy and Apple II are left out, and the X4 image with both
+reading companions (x4-both) also leaves out the twelve kids games to fit.
 
 ### Games
 

@@ -21,6 +21,11 @@ with three levels.
 
 The level is remembered per game in `/.crosspoint/kids.lvl`.
 
+They are in every image except the X4's `x4-both` (Reading Quest and PET
+together), which has no flash left for them; `CROSSRETRO_APP_KIDS=0` takes
+them off the shelf there. Like every game on the X4 they need touch, which
+the X4 does not have yet.
+
 ## How the levels were checked
 
 `host-tests/kids` plays the device against itself thousands of times and

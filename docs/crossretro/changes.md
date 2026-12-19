@@ -284,6 +284,15 @@ Z-machine runs, restart from source, Quetzal restore including CMem, checksum
 verification and the Quest streaming index parsers. All four X4 envs and
 `x4pro` build; none has been run on hardware.
 
+### Checkers: optional captures and flying kings (2026-12-19)
+
+Taking is now your choice, though a jump chain you start must be finished. A
+king slides any distance along an empty diagonal and still captures the piece
+next to it, and a man crowned partway through a chain keeps jumping as a king.
+The MUST TAKE captions are gone. The computer's search keeps its move lists in
+the activity rather than on the stack, which the X4's smaller stack needs now
+that a sliding king has many more moves.
+
 ### Twelve games for young children (2026-12-19)
 
 Memory, Go Fish, Old Maid, War, Snakes & Ladders, Dots & Boxes, Nim, Mazes,
@@ -293,8 +302,9 @@ against the device, by passing it across (with a no-peeking screen for the
 card games with hidden hands) or on two devices nearby. The pictures are the
 owner's own, from card-corner and childsplay-modern, about 51 KB of flash.
 `host-tests/kids` checks every game's rules and that each level is a different
-strength, and runs in the CrossRetro build. See
-[docs/apps/kids.md](../apps/kids.md).
+strength, and runs in the CrossRetro build. The X4's x4-both image leaves
+them out (`CROSSRETRO_APP_KIDS=0`): with Quest and PET it had no flash for
+them. See [docs/apps/kids.md](../apps/kids.md).
 
 ### Battleship gets a level (2026-12-18)
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the kids games' pictures into src/apps_local/kids/KidsArt.generated.h.
+"""Builds the kids games' pictures into src/apps_local/kids/KidsArtData.h.
 
 The art is the owner's own, from two of their other projects:
 
@@ -34,7 +34,7 @@ from PIL import Image, ImageFilter, ImageOps
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "assets_local" / "kids"
-OUT = ROOT / "src" / "apps_local" / "kids" / "KidsArt.generated.h"
+OUT = ROOT / "src" / "apps_local" / "kids" / "KidsArtData.h"
 
 CC = "cc"  # card-corner, New Objects and Animals
 CSA = "csa"  # childsplay-modern, New animals
@@ -326,6 +326,12 @@ def generate():
     parts.append("}  // namespace kidsart")
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text("\n".join(parts) + "\n", encoding="utf-8", newline="\n")
+    # The header is committed, so it must pass the repository's clang-format
+    # check like any other source file.
+    try:
+        subprocess.run(["clang-format", "-i", str(OUT)], check=True)
+    except (OSError, subprocess.CalledProcessError):
+        print(f"clang-format failed or is missing: run it on {OUT} before committing", file=sys.stderr)
     print(f"wrote {OUT.relative_to(ROOT)}: {len(CARDS)} cards, {len(BACKS)} backs, {len(BIG)} big pictures")
 
 

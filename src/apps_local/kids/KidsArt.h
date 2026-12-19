@@ -1,7 +1,7 @@
 #pragma once
 
 // The kids games' pictures. Freestanding: the arrays live in
-// KidsArt.generated.h (tools_local/kids/gen_kids_art.py) and only KidsArt.cpp
+// KidsArtData.h (tools_local/kids/gen_kids_art.py) and only KidsArt.cpp
 // includes them, so the 50KB of art is in the image once however many games use
 // it.
 //

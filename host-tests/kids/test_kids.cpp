@@ -673,6 +673,6 @@ int main(int argc, char** argv) {
   testSliding();
   testLights();
   testScreens(dir);
-  std::printf("%d checks, %d failures\n", checks, failures);
+  std::printf("%d checks, %d failed\n", checks, failures);
   return failures == 0 ? 0 : 1;
 }

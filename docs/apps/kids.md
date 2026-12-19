@@ -63,7 +63,7 @@ which were left out.
 
 `tools_local/kids/gen_kids_art.py --prepare` renders the chosen SVGs into
 `assets_local/kids/` with Inkscape; a plain run turns those into
-`src/apps_local/kids/KidsArt.generated.h`:
+`src/apps_local/kids/KidsArtData.h`:
 
 - 40 card pictures at 80x80;
 - three card backs and the Old Maid card;

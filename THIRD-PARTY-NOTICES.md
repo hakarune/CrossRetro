@@ -148,7 +148,7 @@ No credit is required; it is given anyway.
 **The kids games' pictures** (card faces, backs and colouring pages) are the
 CrossRetro owner's own art, from their card-corner (MIT) and childsplay-modern
 (GPL-3.0) projects, reduced to 1-bit bitmaps in
-`src/apps_local/kids/KidsArt.generated.h` by `tools_local/kids/gen_kids_art.py`.
+`src/apps_local/kids/KidsArtData.h` by `tools_local/kids/gen_kids_art.py`.
 
 **LocalSend protocol**, from [localsend/protocol](https://github.com/localsend/protocol)
 (MIT). File Transfer's receiver (`src/apps_local/localsend/`) is CrossRetro's own

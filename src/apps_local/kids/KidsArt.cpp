@@ -2,12 +2,12 @@
 
 #include <cstring>
 
-#include "KidsArt.generated.h"
+#include "KidsArtData.h"
 
 namespace kidsart {
 
-static_assert(data::kCardSide == kCardSide, "regenerate KidsArt.generated.h or fix kCardSide");
-static_assert(data::kBigSide == kBigSide, "regenerate KidsArt.generated.h or fix kBigSide");
+static_assert(data::kCardSide == kCardSide, "regenerate KidsArtData.h or fix kCardSide");
+static_assert(data::kBigSide == kBigSide, "regenerate KidsArtData.h or fix kBigSide");
 static_assert(data::kBackWidth == kBackWidth && data::kBackHeight == kBackHeight, "card back size changed");
 static_assert(data::kDots == kDots, "dot count changed");
 

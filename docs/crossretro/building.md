@@ -233,7 +233,6 @@ What *is* verified is everything freestanding: the emulator cores, the app
 logic, the HID parser, the controller mapping, the panel driver's register
 writes, the radio-ownership rules.
 
-[PROGRESS.md](../../PROGRESS.md) lists what is deferred to a build machine.
 [CHECKPOINTS.md](../../CHECKPOINTS.md) is the hardware checklist, in flashing
 order.
 

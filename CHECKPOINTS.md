@@ -3,10 +3,9 @@
 PLAN.md's hardware checkpoints, written up by the unattended run so they can be
 worked through on the device without re-reading the plan.
 
-**No firmware has run on hardware.** The first compile, on a build machine on
-2026-12-08, found and fixed two bugs; `x4pro` and `gh_release_x4pro` now build
-and link clean. The build command is given with each checkpoint. See PROGRESS.md
-for the deferred list and the device results still outstanding.
+**The X4 Pro images run on the author's device; the checks below have not
+been done on it, and the X4 edition has never run on hardware.** The build
+command is given with each checkpoint.
 
 ## Before any of it: get the tree
 
@@ -155,7 +154,7 @@ Check, in order:
 and A cannot be held together by touch. The side keys are how you hold a button
 while a finger is on the D-pad. Ink-boy reads two contacts; this fork's
 `MappedInputManager` exposes no multi-touch accessor and adding one needs an SDK
-change plus two seams. See PROGRESS.md.
+change plus two seams.
 
 ---
 

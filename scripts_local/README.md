@@ -70,7 +70,7 @@ doc. If you are AUTHORING rather than reconciling, you are in the wrong tree.
 
 > **This section is CrossPlay's, not CrossRetro's.** CrossRetro uses
 > `[crossretro] version` in `platformio.ini` and
-> [docs/crossretro-release-notes.md](../docs/crossretro-release-notes.md); the
+> [docs/crossretro/changes.md](../docs/crossretro/changes.md); the
 > `crossplay-release.yml` workflow named below does not exist. See
 > [docs/crossretro/building.md](../docs/crossretro/building.md).
 

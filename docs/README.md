@@ -77,13 +77,12 @@ nothing publishes it. They were one file until 2026-09-04, which is why
 v1.12.21's release page ran to 20,402 characters and carried six earlier
 releases under "What WAS new in ...".
 
-**`crossretro-release-notes.md` is a THIRD file, and it is CrossRetro's.** The two
-above are CrossPlay's: `release-body.md` is gated by `host-tests/release`
-against `[crossplay] version`, and `release_notes.py` and `ship.sh` both write
-it. CrossRetro publishes from a different repository under a different version
-(`[crossretro] version`), so overwriting CrossPlay's body would both break that
-gate and claim CrossPlay's release as CrossRetro's. It is written by hand, which
-is why it is not in the paragraph below.
+**Both files are CrossPlay's, not CrossRetro's.** `release-body.md` is gated
+by `host-tests/release` against `[crossplay] version`, and `release_notes.py`
+and `ship.sh` both write it. CrossRetro publishes from a different repository
+under a different version (`[crossretro] version`); its release notes are made
+by its build workflow from the commits since the last tag, and
+[crossretro/changes.md](crossretro/changes.md) is its record.
 
 Neither is written by hand. `scripts_local/release_notes.py` rewrites the block
 in the body and prepends the same block to the history; `scripts_local/ship.sh`

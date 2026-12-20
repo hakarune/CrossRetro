@@ -39,7 +39,7 @@ ALLOWED = {
     # stops if it does not. Rewriting the punctuation would break the gate that
     # proves the plan in the tree is the plan that was handed over. Only the
     # heading is allowed to carry it; prose this fork writes about the plan goes
-    # in PROGRESS.md, which is held to the rule like everything else.
+    # in docs/crossretro/, which is held to the rule like everything else.
     "PLAN.md",
 }
 

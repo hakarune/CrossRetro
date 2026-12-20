@@ -46,7 +46,7 @@ run `pio run`. Instead:
 - Push every piece of logic you can into freestanding files with host tests,
   because those are the only things that get verified.
 - When an acceptance criterion needs a build, a simulator or a screenshot, it
-  is **deferred**, not done. Record it in `PROGRESS.md` with the exact command.
+  is **deferred**, not done. Record it in `CHECKPOINTS.md` with the exact command.
 
 ### 2. Never claim a test passed without running it, and check the anchor applied.
 

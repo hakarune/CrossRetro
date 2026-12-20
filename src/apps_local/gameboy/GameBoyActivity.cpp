@@ -340,7 +340,7 @@ void GameBoyActivity::applyTurboToDisplay(const bool lockHeld) {
       // CrossRetro already has its own changed-rectangle path in
       // displayWindow(), and the two overlap. Harmless -- the PanelDriver base
       // is a no-op -- and left in so turning it on is a one-line driver
-      // change rather than an app change. See PROGRESS.md.
+      // change rather than an app change.
       display.setFastRefreshDiffWindow(driving);
       display.setDisplaySpiHz(driving ? kTurboSpiHz : 0);
     };

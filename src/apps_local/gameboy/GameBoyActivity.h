@@ -40,7 +40,7 @@
 // controller coordinates and the normaliser that turns them into the 0..1 frame
 // every other touch accessor uses is PRIVATE and keyed to BoardConfig's
 // per-board calibration. Surfacing it means an SDK addition plus a HalGPIO seam
-// plus a MappedInputManager seam, which is beyond this item. See PROGRESS.md.
+// plus a MappedInputManager seam, which is beyond this item.
 
 #include <BlePageTurner.h>
 #include <freertos/FreeRTOS.h>

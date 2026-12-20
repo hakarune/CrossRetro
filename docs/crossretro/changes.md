@@ -40,7 +40,6 @@ what to do on the next merge, and the 2026-12-13 count of what is whose.
 | 6. Turbo mode | software-complete, **unvalidated on hardware** |
 | 7. Release prep | done except the build and the tag |
 
-[PROGRESS.md](../../PROGRESS.md) has the detail and the deferred list.
 [CHECKPOINTS.md](../../CHECKPOINTS.md) is the hardware checklist.
 
 ## New: three apps on the games shelf
@@ -657,4 +656,4 @@ Kept because each is a trap the next person can fall into.
 | `_diffWindow` not ported | overlaps `displayWindow()`; needs the panel |
 | Turbo unmeasured | Checkpoint 4 |
 | Stadia descriptor and default tables constructed, not captured | Checkpoint 3a |
-| `PROGRESS.md` predates the lease and the mapping module | updated with the 2026-12-08 sections; keep it current |
+| `PROGRESS.md` predates the lease and the mapping module | updated with the 2026-12-08 sections; removed 2026-12-20 as a finished log (git history keeps it) |

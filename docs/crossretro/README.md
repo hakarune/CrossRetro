@@ -23,7 +23,6 @@ And at the tree root:
 | File | What |
 | --- | --- |
 | [PLAN.md](../../PLAN.md) | the original brief, kept as written |
-| [PROGRESS.md](../../PROGRESS.md) | per-item status and everything deferred to a build machine |
 | [CHECKPOINTS.md](../../CHECKPOINTS.md) | the hardware checklist, in flashing order |
 | [THIRD-PARTY-NOTICES.md](../../THIRD-PARTY-NOTICES.md) | licences and attribution |
 | [LOCAL_SCOPE.md](../../LOCAL_SCOPE.md) | what this fork owns, overriding `SCOPE.md` |

@@ -65,8 +65,7 @@ gated on Windows:
 | **The X4 edition is built, never run** | Four images for the original X4 (ESP32-C3, no PSRAM, no touch) since 2026-12-15: the whole shelf except the Game Boy and Apple II, which need the X4 Pro's memory. Its memory budget is measured on the host; no X4 has run one. |
 | **Releases, built by GitHub** | Every push builds eight images, four for the X4 Pro and four for the X4, and a `v` tag publishes them as a release ([docs/crossretro/releasing.md](docs/crossretro/releasing.md)). Only the X4 Pro images have run on a device. |
 
-[PROGRESS.md](PROGRESS.md) is the per-item status,
-[CHECKPOINTS.md](CHECKPOINTS.md) the hardware test plan, and
+[CHECKPOINTS.md](CHECKPOINTS.md) is the hardware test plan, and
 [docs/crossretro/changes.md](docs/crossretro/changes.md) the complete record of
 what changed and what is knowingly missing.
 

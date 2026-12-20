@@ -714,7 +714,7 @@ void HomeActivity::render(RenderLock&&) {
   if (coverTileHeight > 0) {
     GUI.drawRecentBookCover(renderer, Rect{content.x, metrics.homeTopPadding, content.width, coverTileHeight},
                             recentBooks, selectorIndex, coverRendered, coverBufferStored, bufferRestored,
-                            std::bind(&HomeActivity::storeCoverBuffer, this));
+                            std::bind(&HomeActivity::storeCoverBuffer, this), continueReadingProgress);
   }
 
   GUI.drawButtonMenu(

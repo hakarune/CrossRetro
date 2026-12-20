@@ -23,6 +23,10 @@ class HalStorage {
  public:
   HalStorage();
   bool begin();
+  // FORK CHANGE (CrossRetro): ready(), listFiles() and readFileToBuffer() are
+  // kept. Upstream dropped them as unused (#4852); CrossPlay's apps (RSS,
+  // Battleship, Reading Quest, the dev bridge) call them.
+  bool ready() const;
   // Stop the SD card for deep sleep: unmount, stop the SDMMC host, and release
   // the bus pads (no-op on SPI boards). Call only after all file users have
   // stopped; open HalFiles become invalid. A deep-sleep wake resets the MCU and
@@ -39,12 +43,15 @@ class HalStorage {
   uint64_t sdTotalBytes();
   // False means unavailable, including a failed scan; zero can also be a valid result.
   bool sdUsedBytes(uint64_t& usedBytes);
+  std::vector<String> listFiles(const char* path = "/", int maxFiles = 200);
   // Read the entire file at `path` into a String. Returns empty string on failure.
   String readFile(const char* path);
   // Low-memory helpers:
   // Stream the file contents to a `Print` (e.g. `Serial`, or any `Print`-derived object).
   // Returns true on success, false on failure.
   bool readFileToStream(const char* path, Print& out, size_t chunkSize = 256);
+  // Read up to `bufferSize-1` bytes into `buffer`, null-terminating it. Returns bytes read.
+  size_t readFileToBuffer(const char* path, char* buffer, size_t bufferSize, size_t maxBytes = 0);
   // Read the whole file at `path` into `out`. Fails (without allocating) on
   // missing, directory, empty, above-`cap`, or short-read files.
   bool readFileToString(const char* moduleName, const std::string& path, size_t cap, std::string& out);

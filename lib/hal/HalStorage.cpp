@@ -34,6 +34,9 @@ HalStorage::HalStorage() {
 // Setup calls begin() before any storage users start.
 bool HalStorage::begin() { return SDCard.begin(); }
 
+// FORK CHANGE (CrossRetro): kept; see HalStorage.h.
+bool HalStorage::ready() const { return SDCard.ready(); }
+
 // For the rest of the methods, we acquire the mutex to ensure thread safety
 
 class HalStorage::StorageLock {
@@ -122,6 +125,14 @@ UsbDriveState HalStorage::usbDriveState() const {
 
 uint64_t HalStorage::sdTotalBytes() { HAL_STORAGE_WRAPPED_CALL(sdTotalBytes); }
 bool HalStorage::sdUsedBytes(uint64_t& usedBytes) { HAL_STORAGE_WRAPPED_CALL(sdUsedBytes, usedBytes); }
+
+std::vector<String> HalStorage::listFiles(const char* path, int maxFiles) {
+  HAL_STORAGE_WRAPPED_CALL(listFiles, path, maxFiles);
+}
+
+size_t HalStorage::readFileToBuffer(const char* path, char* buffer, size_t bufferSize, size_t maxBytes) {
+  HAL_STORAGE_WRAPPED_CALL(readFileToBuffer, path, buffer, bufferSize, maxBytes);
+}
 
 String HalStorage::readFile(const char* path) { HAL_STORAGE_WRAPPED_CALL(readFile, path); }
 

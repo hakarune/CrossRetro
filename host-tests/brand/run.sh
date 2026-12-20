@@ -198,6 +198,9 @@ ALLOWED = {
     # fork's branches (see its FORK CHANGE note); ship.sh never calls it.
     "CrossPoint Reader firmware licenses": "upstream's RC license bundle title; this fork never builds it",
     "Original CrossPoint code": "the attribution in that same bundle",
+    # A hash seed in the shaper state-machine generator: renaming it would
+    # change every generated table for no one's benefit, and nobody sees it.
+    "CrossPoint/OtSyllableMachines": "a hash seed in the OpenType shaper table generator",
     "CrossPoint MIT license": "the attribution in that same bundle",
     "CrossPoint 2.0": "prose about upstream's release, in a comment or doc",
     "CrossPoint display": "upstream's panel, in a test-fixture comment",

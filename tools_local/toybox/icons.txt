@@ -546,3 +546,7 @@ dottodot    = spline
 colouring   = palette
 jigsaw      = puzzle
 nightlights = lightbulb
+# SKETCHPAD: a diagonal pencil. Unmistakable silhouette at 32px in 1-bit;
+# paintbrush blobs at small size and pen-tool carries fine interior detail.
+# Spliced into ToyboxIcons.h by hand (see the warning at the top of this file).
+sketchpad = pencil

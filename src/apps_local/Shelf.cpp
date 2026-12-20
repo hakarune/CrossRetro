@@ -105,6 +105,9 @@
 #include "rss/RssActivity.h"
 #include "seasalt/SeaSaltActivity.h"
 #include "sign/SignActivity.h"
+#if !CROSSRETRO_EDITION_X4
+#include "sketch/SketchActivity.h"
+#endif
 #include "solitaire/SolitaireActivity.h"
 #include "study/StudyActivity.h"
 #include "sudoku/SudokuActivity.h"
@@ -241,6 +244,11 @@ constexpr shelf::Item kApps[] = {
     {"WALLPAPER FINDER", &icon_wallfind_32, &WallFindActivity::create},
     // FORK CHANGE (CrossRetro): SWORD Bibles from the card. Appended.
     {"BIBLE", &icon_bible_32, &BibleActivity::create},
+#if !CROSSRETRO_EDITION_X4
+    // From CrossPlay 1.16.5 (cc45ebf3). Drawing is by touch, so the X4 edition,
+    // which has none, leaves it out.
+    {"SKETCHPAD", &icon_sketchpad_32, &SketchActivity::create},
+#endif
 };
 
 // The two rows Home grows, in reading order. Titles are Title Case because

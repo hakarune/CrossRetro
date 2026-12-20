@@ -27,7 +27,7 @@ link in a chain, and each link added one thing:
 | [**CrossPlay**](https://github.com/ma-r-s/crossplay) | added a shelf of games and apps, spaced-repetition flashcards, and two devices that play together |
 | **CrossRetro** | adds a **Game Boy emulator**, an **Apple II emulator**, **BLE gamepad** support, **Turbo** (a faster refresh mode for games), a **Bible** reader, more games, an **X4 edition**, and takes out everything that talked to its upstreams' servers |
 
-Between them the shelf holds **51 games and 14 apps**. Twenty-four of the games and
+Between them the shelf holds **51 games and 15 apps**. Twenty-four of the games and
 two of the apps are CrossRetro's own, and three games and three apps are ported
 from [CrossNext](https://github.com/manuelx900/CrossNext). Everything from the two projects underneath is still here and
 still works, apart from the apps CrossRetro removed for privacy, and all of it is
@@ -376,6 +376,7 @@ reading companions (x4-both) also leaves out the twelve kids games to fit.
 | **Reading Quest** | A role-playing campaign you advance by reading. Art and text live on the card; see [Art for Reading Quest and PET](#art-for-reading-quest-and-pet). | CrossNext |
 | **Pomodoro** | A focus timer: 15, 25 or 60 minutes, or type your own. Counts down inside a ring that empties as time passes, and rings the buzzer where the device has one. | CrossPlay |
 | **Sign** | A sign for your desk or door: BUSY, MEETING, ON CALL, OPEN TO TALK, AWAY, a BACK AT time, or your own words, full screen, turnable to landscape, and stamped with when you put it up. It stays on the screen while the device sleeps when the sleep screen is Quick Resume. | CrossPlay |
+| **Sketchpad** | A freehand drawing pad with three pen and eraser sizes, undo and redo, and a gallery of your sketches, kept as 1-bit BMPs in `/sketches/` on the card. X4 Pro only: it draws by touch. | CrossPlay |
 | **PET**         | A companion that grows with the minutes you read, with care, games, decorations and past generations. From CrossNext. Only in the pet and both images, and it needs its art on the card; see [Art for Reading Quest and PET](#art-for-reading-quest-and-pet). | CrossNext |
 | **Wallpaper Finder** | A random e-ink wallpaper from a few free wallpaper sites you can turn on or off. SAVE keeps it in `/sleep/` for the Custom sleep screen; NEXT shows another. See [docs/apps/wallfind.md](docs/apps/wallfind.md). | CrossRetro |
 | **Bible** | SWORD Bible modules you copy to `/Bible/` on the card, read a chapter at a time. Books, chapters and verses as big tiles, so John 3:16 is three taps; it reopens where you stopped, and BIBLES switches translation at the same verse. Nothing is downloaded. See [docs/apps/bible.md](docs/apps/bible.md). | CrossRetro |

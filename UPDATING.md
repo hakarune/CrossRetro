@@ -12,12 +12,39 @@ This file is the policy: **what must survive a merge**.
 
 | Upstream | How it arrives | Merge it? |
 | --- | --- | --- |
-| [CrossPoint Reader](https://github.com/crosspoint-reader/crosspoint-reader) | remote `crosspoint`, branch `develop`, by way of CrossPlay | Yes, through CrossPlay (never straight into `crossretro/main`) |
-| [CrossPlay](https://github.com/ma-r-s/crossplay) (ma-r-s) | remote `upstream`, branch `xteink` | Yes, with the rules below |
-| [freeink-sdk](https://github.com/ma-r-s/freeink-sdk) | submodule; our fork `hakarune/freeink-sdk`, branch `gb/main` | Yes, into `gb/main` |
+| [CrossPoint Reader](https://github.com/crosspoint-reader/crosspoint-reader) | remote `crosspoint`, branch `develop` | Yes, merged straight into `crossretro/main` (since 2026-12-19) |
+| [CrossPlay](https://github.com/ma-r-s/crossplay) (ma-r-s) | remote `upstream`, branch `xteink` | Picked, not merged (since 2026-12-19): read each release, cherry-pick what we want |
+| [freeink-sdk](https://github.com/Free-Ink/freeink-sdk) | submodule; our fork `hakarune/freeink-sdk`, branch `gb/main`. Its upstream is `Free-Ink/freeink-sdk` `main`, the one CrossPoint pins. CrossPlay's fork `ma-r-s/freeink-sdk` is picked from the same way CrossPlay is | Yes, `Free-Ink` `main` into `gb/main` |
 | [Peanut-GB](https://github.com/deltabeard/Peanut-GB), [Walnut-CGB](https://github.com/Mr-PauI) | single headers copied into `lib/PeanutGB`, `lib/WalnutCGB`, unmodified | Copy the new header in |
 | [Ink-boy](https://github.com/hellominecraft913-dev/Ink-boy) | `reference/inkboy`, gitignored | Never. Read and rewrite |
 | [CrossNext](https://github.com/manuelx900/CrossNext) | ported by hand: Flashcards, Reading Quest, 2048, Othello, The Intercept, the Home styles, Study's long-card paging | Never merged. Port a fix by hand, credit it in THIRD-PARTY-NOTICES.md |
+
+## Why CrossPlay is picked from, not merged
+
+Until 2026-12-19 CrossPoint reached us only through CrossPlay, and CrossPlay
+was merged whole. That stopped working for three reasons: CrossRetro has
+changed or removed so much of CrossPlay (the counts below) that a whole merge
+is mostly conflicts and re-removals; CrossPlay takes CrossPoint `develop` in
+large batches weeks apart, so CrossPoint's fixes waited on it; and much of what
+CrossPlay now ships (its board servers, Instapaper, xkcd, its site and release
+tooling) is Rule 1 or Rule 3 material we drop anyway.
+
+CrossPlay still matters. About half the tree came from it and is unchanged
+(the Shelf, the Toybox UI, Link, most of the games and apps), and 89 core files
+match CrossPlay's version rather than CrossPoint's. So its fixes to that code
+apply to us directly. The working rule:
+
+1. **CrossPoint `develop`**: merge it into `crossretro/main` directly.
+2. **CrossPlay**: for each new release, `git log HEAD..upstream/xteink` and
+   sort every commit into *take* (fixes to code we ship, new apps we want),
+   *skip* (Rule 1 and Rule 3 paths, release notes, version bumps) or
+   *already have* (CrossPoint backports, which arrive through step 1). Take
+   with `git cherry-pick -x`, so the commit names its CrossPlay original.
+3. **CrossPlay's CrossPoint merges** are a guide, not a source. When a
+   CrossPoint merge conflicts in CrossPlay's code (the Shelf, `apps_local/ui`,
+   the reader hooks), look at how CrossPlay resolved the same commits in its
+   own merge before deciding.
+4. Record every look in the merge log below, including "looked, took nothing".
 
 ## How much of the tree is whose
 
@@ -55,7 +82,9 @@ unaffected.
 | --- | --- | --- |
 | 2026-12-13 | CrossPlay `xteink` at 1.16.3 (`ca367cb8`, 10 commits) | Train Tracks, Pomodoro, Sign and the EEGO A4 board accepted (no network code). 13 conflicts: xkcd `git rm`'d (Rule 1), `site/` theirs (Rule 3), Shelf rows, icons and docs kept both sides, `main.cpp` took the wolfSSL-in-PSRAM fix without the device report include. |
 | checked 2026-12-18 | CrossPlay `xteink` | Nothing new: `upstream/xteink` is still `ca367cb8`, the commit merged on 2026-12-13. |
-| not yet | CrossPoint `develop` (116 commits past CrossPlay, as of 2026-12-18) | CrossPlay has not merged these itself. When last measured (at 103 commits) merging them meant 31 conflicts in CrossPlay's own files and an SDK merge (106 commits) whose X4 Pro display driver changes collide with Turbo in `Uc8279X4Driver.cpp`. Recount before starting. |
+| 2026-12-19 | Policy change | CrossPoint `develop` is merged directly from now on and CrossPlay is picked from; see "Why CrossPlay is picked from, not merged". |
+| 2026-12-19 | CrossPlay `xteink` at 1.16.5 (`4e5e93b5`, 8 commits), picked | Took: Sketchpad (`cc45ebf3`, X4 Pro only: it draws by touch), Wikipedia CLEAR (`5bef3ef8`, without its xkcd half). Already have through CrossPoint: the EEGO VCOM work in 1.16.4 (`9b083e85`). Skipped: board row-level security (`93a7f2cb`, `server/board`), Instapaper (`75e64d29`, Rule 1), release-notes tooling and notes. |
+| 2026-12-19 | CrossPoint `develop` (120 commits past what CrossPlay had taken) and its SDK, `Free-Ink/freeink-sdk` `main` (197 commits past ours) | See the commit for conflicts and how each was resolved. |
 
 Recount any time:
 
@@ -225,9 +254,10 @@ A merge from CrossPlay can touch these; keep CrossRetro's side.
 
 1. `scripts_local/merge_state.sh` (refuses to start mid-conflict).
 2. Fetch: `git fetch upstream crosspoint`.
-3. Merge CrossPlay: `git merge upstream/xteink`. (CrossPoint arrives inside it.
-   To take CrossPoint ahead of CrossPlay, see upstreams.md: never merge
-   `crosspoint/develop` straight into `crossretro/main`.)
+3. Merge the SDK first (step 8 has the submodule rules), then CrossPoint:
+   `git merge crosspoint/develop`. Then pick from CrossPlay:
+   `git log --oneline HEAD..upstream/xteink`, sort each commit as "Why
+   CrossPlay is picked from" says, `git cherry-pick -x` the ones taken.
 4. Resolve with the rules above. Modify/delete on a Rule 1 path: `git rm`.
 5. `bash host-tests/forkguard/run.sh`: nothing removed came back, no upstream
    host in code.

@@ -16,18 +16,25 @@ that one is the what.
 
 ```
 crosspoint-reader/crosspoint-reader   (develop)        the original e-reader firmware
-          |
-          v   fork
-    ma-r-s/crossplay                  (xteink)         + games, apps, X4 Pro/Sticky support
-          |
-          v   fork
-   hakarune/CrossRetro                   (crossretro/main) + Game Boy, BLE gamepad, Turbo
+          |                \
+          v   fork          \  merged directly (since 2026-12-19)
+    ma-r-s/crossplay  (xteink)  \   + games, apps, X4 Pro/Sticky support
+          |                     \
+          v   picked from        v
+   hakarune/CrossRetro                   (crossretro/main) + Game Boy, Apple II, kids games, X4 edition
 ```
+
+CrossRetro began as a fork of CrossPlay, and about half the tree still is
+CrossPlay's code, unchanged. Since 2026-12-19 it no longer merges CrossPlay
+whole: CrossPoint is merged directly and CrossPlay's releases are read and
+cherry-picked. [UPDATING.md](../../UPDATING.md) says why and how to sort a
+CrossPlay commit.
 
 and alongside the firmware, a submodule and two vendored emulator cores:
 
 ```
-   ma-r-s/freeink-sdk  (main)  --fork-->  hakarune/freeink-sdk  (gb/main)   submodule
+   Free-Ink/freeink-sdk (main) --fork-->  hakarune/freeink-sdk  (gb/main)   submodule
+   ma-r-s/freeink-sdk  (main)  --picked from (CrossPlay's own SDK fork)
    deltabeard/Peanut-GB        --vendor-> lib/PeanutGB/                     copied in
    Mr-PauI/Walnut-CGB          --vendor-> lib/WalnutCGB/                    copied in
    hellominecraft913-dev/Ink-boy  --read-> reference/inkboy                 reference only
@@ -37,9 +44,9 @@ and alongside the firmware, a submodule and two vendored emulator cores:
 
 | # | Project | Owner | How it reaches us | Watch for |
 | --- | --- | --- | --- | --- |
-| 1 | [crosspoint-reader](https://github.com/crosspoint-reader/crosspoint-reader) | CrossPoint Reader | git remote `crosspoint`, branch `develop` | reader, EPUB, display, OTA |
-| 2 | [crossplay](https://github.com/ma-r-s/crossplay) | ma-r-s | git remote `upstream`, branch `xteink` | games, shelf, X4 Pro, Toybox UI |
-| 3 | [freeink-sdk](https://github.com/ma-r-s/freeink-sdk) | ma-r-s | submodule remote `crossplay-sdk`, branch `main` | panel drivers, BLE, touch |
+| 1 | [crosspoint-reader](https://github.com/crosspoint-reader/crosspoint-reader) | CrossPoint Reader | git remote `crosspoint`, branch `develop`, merged | reader, EPUB, display, OTA |
+| 2 | [crossplay](https://github.com/ma-r-s/crossplay) | ma-r-s | git remote `upstream`, branch `xteink`, cherry-picked | fixes to its games, shelf and Toybox UI; new apps |
+| 3 | [freeink-sdk](https://github.com/Free-Ink/freeink-sdk) | Free-Ink | submodule remote `freeink`, branch `main`, merged; CrossPlay's fork (`crossplay-sdk`) picked from | panel drivers, BLE, touch |
 | 4 | [Peanut-GB](https://github.com/deltabeard/Peanut-GB) | Mahyar Koshkouei | vendored header | emulator accuracy fixes |
 | 5 | [Walnut-CGB](https://github.com/Mr-PauI) | Mr. Paul (Mr-PauI) | vendored header | colour emulator fixes |
 | 6 | [Ink-boy](https://github.com/hellominecraft913-dev/Ink-boy) | thebitsworld | `reference/inkboy`, pinned | ideas only, never code |
@@ -84,6 +91,23 @@ upstreams are where a fix would appear.
 ## Keeping current
 
 ### 1 and 2: the firmware (CrossPoint, then CrossPlay)
+
+> **Changed 2026-12-19.** What follows down to "Before any merge" describes
+> the old two-level chain, kept because CrossPlay's tooling still works that
+> way. CrossRetro now does this instead:
+>
+> ```bash
+> git fetch crosspoint upstream
+> # the SDK first (section 3), then:
+> git merge crosspoint/develop                 # CrossPoint, directly
+> git log --oneline HEAD..upstream/xteink      # CrossPlay: sort each commit
+> git cherry-pick -x <each one taken>
+> ```
+>
+> "Never skip a level" no longer applies: the `base..xteink` diff it protected
+> is CrossPlay's, and CrossRetro's own diff against CrossPlay is far past the
+> point where it answers "mine or theirs" cheaply. `git log -x` trailers on
+> the picked commits do that job now.
 
 CrossPlay already owns tooling for pulling CrossPoint forward, and it runs on a
 mirror discipline worth understanding before using it:
@@ -148,8 +172,13 @@ point:
 
 | | Remote | Branch |
 | --- | --- | --- |
-| upstream | `crossplay-sdk` -> ma-r-s/freeink-sdk | `main` |
+| upstream | `freeink` -> Free-Ink/freeink-sdk (what CrossPoint pins) | `main` |
+| picked from | `crossplay-sdk` -> ma-r-s/freeink-sdk | `main` |
 | ours | `origin` -> hakarune/freeink-sdk | `gb/main` |
+
+Until 2026-12-19 the upstream was ma-r-s's fork. CrossPoint moved to
+`Free-Ink/freeink-sdk`, and since CrossPoint is now merged directly its SDK
+is too. `git -C freeink-sdk remote add freeink https://github.com/Free-Ink/freeink-sdk.git`.
 
 A checkout made before `.gitmodules` moved to `hakarune/freeink-sdk` still has
 `origin` -> ma-r-s/freeink-sdk inside `freeink-sdk/` (this one did, on
@@ -158,9 +187,9 @@ A checkout made before `.gitmodules` moved to `hakarune/freeink-sdk` still has
 
 ```bash
 cd freeink-sdk
-git fetch crossplay-sdk
-git checkout main && git merge --ff-only crossplay-sdk/main
-git checkout gb/main && git merge main
+git fetch freeink
+git checkout gb/main && git merge freeink/main
+# CrossPlay SDK fixes we want: git cherry-pick -x <sha> from crossplay-sdk
 # then, back in the superproject, record the new pin:
 cd .. && git add freeink-sdk && git commit
 ```
@@ -246,7 +275,7 @@ Reference for both:
 Short, because the long version is in `sync.sh` and `merge_state.sh`.
 
 1. `scripts_local/merge_state.sh` -- not mid-conflict.
-2. Merge one level at a time, upstream-most first. Resolve with
+2. SDK first, then CrossPoint, then the CrossPlay picks. Resolve with
    [UPDATING.md](../../UPDATING.md)'s rules; `git rm` a removed app that
    upstream edited.
 2a. `bash host-tests/forkguard/run.sh` -- nothing removed came back.

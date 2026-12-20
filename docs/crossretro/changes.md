@@ -293,6 +293,20 @@ The MUST TAKE captions are gone. The computer's search keeps its move lists in
 the activity rather than on the stack, which the X4's smaller stack needs now
 that a sliding king has many more moves.
 
+### CrossPoint merged directly, and two picks from CrossPlay (2026-12-19)
+
+CrossPoint `develop` is now merged straight into CrossRetro rather than
+waiting for CrossPlay to take it, and CrossPlay's releases are picked from
+commit by commit ([UPDATING.md](../../UPDATING.md) says why). The first such
+merge brought 120 CrossPoint commits and the SDK CrossPoint pins
+(`Free-Ink/freeink-sdk`, 197 commits): edge swipes for the light, short and
+long power presses, queued page turns, embedded EPUB fonts, sync on sleep,
+faster image and page drawing on the X4 Pro, and a smaller firmware (the X4
+Pro image went from 94.6% to 94.0% of flash, the X4 from 97.0% to 95.3%).
+Turbo's register writes are kept inside the new X4 Pro display driver.
+From CrossPlay 1.16.5: **Sketchpad** (X4 Pro only, it draws by touch) and
+CLEAR on Wikipedia's RECENT list.
+
 ### The jigsaw takes the sliding puzzle's place (2026-12-19)
 
 The Sliding Picture puzzle is gone; a **Jigsaw** is in its place on the

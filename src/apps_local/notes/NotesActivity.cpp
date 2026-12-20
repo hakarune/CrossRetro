@@ -583,7 +583,7 @@ void NotesActivity::startPhone() {
     return;
   }
   server_->setNotesFile(std::string("/notes/") + openName_ + ".md", openName_, !openIsPage());
-  server_->begin();
+  server_->begin(renderer);
   // The simulator has no networking shim, so begin() never leaves the server
   // running there. The SCREEN is still drawn, because its layout is the half
   // that can be checked without hardware; what cannot be checked on a laptop is

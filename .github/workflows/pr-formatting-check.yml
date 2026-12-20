@@ -12,7 +12,7 @@ name: "PR Formatting"
 # upstream. Re-enable it in the Actions tab if the fork ever adopts the title
 # convention; the trigger is untouched on purpose.
 on:
-  pull_request_target:
+  pull_request:
     types:
       - opened
       - reopened

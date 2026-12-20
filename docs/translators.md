@@ -97,3 +97,6 @@ The keys most affected are the hints: `STR_RECOVERY_MODE_HINT`,
 `STR_POWER_ON_HINT`, `STR_SYNC_READY`, `STR_CLEAR_CACHE_WARNING_1`. If yours is
 over, prefer a shorter sentence that keeps the ACTION over a faithful
 translation that keeps the explanation. The reader needs to know what to do.
+
+## Lithuanian
+- [aurimasrim](https://github.com/aurimasrim)

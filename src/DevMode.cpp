@@ -15,6 +15,9 @@
 #include "WifiCredentialStore.h"
 #include "network/CrossPointWebServer.h"
 
+// main.cpp's; CrossPointWebServer::begin releases SD fonts through it.
+extern GfxRenderer renderer;
+
 namespace devmode {
 namespace {
 
@@ -333,7 +336,7 @@ void update() {
         state = State::Waiting;
         return;
       }
-      server->begin();
+      server->begin(::renderer);
       if (!server->isRunning()) {
         LOG_ERR("DEVMODE", "control server failed to start (free heap %u)", ESP.getFreeHeap());
         server.reset();

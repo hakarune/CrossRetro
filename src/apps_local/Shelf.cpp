@@ -73,12 +73,12 @@
 #include "kids/dots/DotsActivity.h"
 #include "kids/dottodot/DotToDotActivity.h"
 #include "kids/gofish/GoFishActivity.h"
+#include "kids/jigsaw/JigsawActivity.h"
 #include "kids/lights/LightsActivity.h"
 #include "kids/maze/MazeActivity.h"
 #include "kids/memory/MemoryActivity.h"
 #include "kids/nim/NimActivity.h"
 #include "kids/oldmaid/OldMaidActivity.h"
-#include "kids/sliding/SlidingActivity.h"
 #include "kids/snakes/SnakesActivity.h"
 #include "kids/war/WarActivity.h"
 #include "knucklebones/KnucklebonesActivity.h"
@@ -202,7 +202,7 @@ constexpr shelf::Item kGames[] = {
     {"MAZES", &icon_mazes_32, &MazeActivity::create},
     {"DOT TO DOT", &icon_dottodot_32, &DotToDotActivity::create},
     {"COLOURING", &icon_colouring_32, &ColouringActivity::create},
-    {"SLIDING PICTURE", &icon_sliding_32, &SlidingActivity::create},
+    {"JIGSAW", &icon_jigsaw_32, &JigsawActivity::create},
     {"NIGHT LIGHTS", &icon_nightlights_32, &LightsActivity::create},
 #endif
 };

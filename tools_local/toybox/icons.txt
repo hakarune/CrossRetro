@@ -544,5 +544,5 @@ nim         = apple
 mazes       = route
 dottodot    = spline
 colouring   = palette
-sliding     = puzzle
+jigsaw      = puzzle
 nightlights = lightbulb

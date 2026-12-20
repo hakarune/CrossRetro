@@ -17,12 +17,12 @@
 #include "dots/DotsCore.h"
 #include "dottodot/DotToDotCore.h"
 #include "gofish/GoFishCore.h"
+#include "jigsaw/JigsawCore.h"
 #include "lights/LightsCore.h"
 #include "maze/MazeCore.h"
 #include "memory/MemoryCore.h"
 #include "nim/NimCore.h"
 #include "oldmaid/OldMaidCore.h"
-#include "sliding/SlidingCore.h"
 #include "snakes/SnakesCore.h"
 #include "war/WarCore.h"
 
@@ -496,43 +496,220 @@ void testColouring() {
   }
 }
 
-// --- Sliding picture ---------------------------------------------------------------
+// --- Jigsaw ------------------------------------------------------------------------
 
-void testSliding() {
-  kids::Rng rng;
-  rng.seed(29);
-  const kids::Level levels[3] = {kids::Level::Easy, kids::Level::Normal, kids::Level::Hard};
-  for (int g = 0; g < 90; ++g) {
-    sliding::Game game;
-    sliding::start(game, levels[g % 3], rng, 0);
-    const int n = game.side * game.side;
-    CHECK(!sliding::solved(game));
-    bool seen[sliding::kMaxSide * sliding::kMaxSide] = {};
-    int gaps = 0;
-    for (int i = 0; i < n; ++i) {
-      if (game.tile[i] == sliding::kGap) {
-        ++gaps;
-      } else {
-        CHECK(game.tile[i] < n - 1 && !seen[game.tile[i]]);
-        seen[game.tile[i]] = true;
+void testJigsawPicture() {
+  // A wallpaper loses its top and bottom down to 3 by 4, then fills the height.
+  jigsaw::Fit f = jigsaw::fit(480, 800, 448, 381);
+  CHECK(f.cropW == 480 && f.cropH == 640 && f.cropY == 80 && f.cropX == 0);
+  CHECK(f.h == 381 && f.w == 285);
+  // A square picture is as tall as the room.
+  f = jigsaw::fit(200, 200, 448, 381);
+  CHECK(f.w == 381 && f.h == 381 && f.cropW == 200);
+  // A wide one loses its sides down to the room's shape.
+  f = jigsaw::fit(1600, 900, 448, 381);
+  CHECK(f.h == 381 && f.w <= 448 && f.w >= 446 && f.cropX > 0 && f.cropY == 0);
+  CHECK(f.cropX + f.cropW <= 1600);
+
+  // Black on the left, white on the right, a mid grey band at the bottom.
+  const int sw = 600;
+  const int sh = 800;
+  static uint8_t gray[600];
+  static uint8_t bits[jigsaw::strideFor(jigsaw::kMaxWidth) * jigsaw::kMaxHeight];
+  static jigsaw::Shrinker shrinker;
+  f = jigsaw::fit(sw, sh, 448, 381);
+  int reads = 0;
+  CHECK(shrinker.run(
+      f,
+      [&](const int sy, uint8_t* out) {
+        ++reads;
+        for (int x = 0; x < sw; ++x) out[x] = sy >= 600 ? 128 : (x < sw / 2 ? 0 : 255);
+        return sy >= 0 && sy < sh;
+      },
+      gray, bits));
+  CHECK(reads == f.cropH);
+  const int stride = jigsaw::strideFor(f.w);
+  int leftInk = 0;
+  int rightInk = 0;
+  int greyInk = 0;
+  int greyAll = 0;
+  for (int y = 0; y < f.h; ++y) {
+    const int sy = f.cropY + y * f.cropH / f.h;
+    for (int x = 0; x < f.w; ++x) {
+      const bool ink = jigsaw::inkAt(bits, stride, x, y);
+      if (sy >= 600) {
+        ++greyAll;
+        greyInk += ink ? 1 : 0;
+      } else if (x < f.w / 2 - 1) {
+        leftInk += ink ? 0 : 1;
+      } else if (x > f.w / 2 + 1) {
+        rightInk += ink ? 1 : 0;
       }
     }
-    CHECK(gaps == 1);
   }
-  // Slide a row, then slide it back.
-  sliding::Game game;
-  sliding::start(game, kids::Level::Easy, rng, 0);
-  const sliding::Game before = game;
-  const int gap = sliding::gapAt(game);
-  const int far = gap % 3 == 0 ? gap + 2 : gap - gap % 3;
-  CHECK(sliding::move(game, far));
-  CHECK(sliding::gapAt(game) == far);
-  CHECK(sliding::move(game, gap));
-  CHECK(std::memcmp(before.tile, game.tile, sizeof(game.tile)) == 0);
-  CHECK(game.moves == 2);
-  const int diagonal = gap % 3 == 0 ? (gap / 3 == 0 ? gap + 4 : gap - 2) : (gap / 3 == 0 ? gap + 2 : gap - 4);
-  if (diagonal >= 0 && diagonal < 9 && diagonal % 3 != gap % 3 && diagonal / 3 != gap / 3) {
-    CHECK(!sliding::move(game, diagonal));
+  CHECK(leftInk == 0 && rightInk == 0);
+  CHECK(greyAll > 0 && greyInk * 10 > greyAll * 4 && greyInk * 10 < greyAll * 6);
+  // A failed read stops it.
+  CHECK(!shrinker.run(f, [](int, uint8_t*) { return false; }, gray, bits));
+}
+
+void testJigsawCut() {
+  CHECK(jigsaw::piecesFor(kids::Level::Easy) == 6);
+  CHECK(jigsaw::piecesFor(kids::Level::Hard) == 24);
+  int cols = 0;
+  int rows = 0;
+  jigsaw::gridFor(6, 285, 381, cols, rows);
+  CHECK(cols == 2 && rows == 3);
+  jigsaw::gridFor(12, 285, 381, cols, rows);
+  CHECK(cols == 3 && rows == 4);
+  jigsaw::gridFor(24, 285, 381, cols, rows);
+  CHECK(cols == 4 && rows == 6);
+  jigsaw::gridFor(24, 448, 300, cols, rows);
+  CHECK(cols == 6 && rows == 4);
+
+  kids::Rng rng;
+  rng.seed(61);
+  const kids::Level levels[3] = {kids::Level::Easy, kids::Level::Normal, kids::Level::Hard};
+  const int sizes[4][2] = {{285, 381}, {381, 381}, {448, 381}, {200, 333}};
+  static int16_t map[jigsaw::kMaxWidth * jigsaw::kMaxHeight];
+  static int stack[jigsaw::kMaxWidth * jigsaw::kMaxHeight];
+  for (int g = 0; g < 24; ++g) {
+    jigsaw::Game game;
+    const int w = sizes[g % 4][0];
+    const int h = sizes[g % 4][1];
+    jigsaw::start(game, levels[g % 3], rng, w, h);
+    const int n = jigsaw::pieceCount(game);
+    CHECK(n == jigsaw::piecesFor(levels[g % 3]));
+    CHECK(game.trayCount == n && !jigsaw::solved(game));
+    bool seen[jigsaw::kMaxPieces] = {};
+    for (int i = 0; i < n; ++i) {
+      CHECK(game.tray[i] < n && !seen[game.tray[i]]);
+      seen[game.tray[i]] = true;
+    }
+    // Every pixel has one piece, inside that piece's box.
+    int area[jigsaw::kMaxPieces] = {};
+    for (int y = 0; y < h; ++y) {
+      for (int x = 0; x < w; ++x) {
+        const int p = jigsaw::owner(game, x, y);
+        map[y * w + x] = static_cast<int16_t>(p);
+        CHECK(p >= 0 && p < n);
+        if (p < 0 || p >= n) continue;
+        ++area[p];
+        const jigsaw::Box b = jigsaw::pieceBox(game, p);
+        CHECK(x >= b.x0 && x < b.x1 && y >= b.y0 && y < b.y1);
+      }
+    }
+    CHECK(jigsaw::owner(game, -1, 0) == -1 && jigsaw::owner(game, w, 0) == -1);
+    // Each piece is about a cell big and all in one part.
+    const int cell = (w / game.cols) * (h / game.rows);
+    for (int p = 0; p < n; ++p) {
+      CHECK(area[p] * 100 > cell * 55 && area[p] * 100 < cell * 150);
+      const int c = p % game.cols;
+      const int r = p / game.cols;
+      const int sx = (jigsaw::edgeX(game, c) + jigsaw::edgeX(game, c + 1)) / 2;
+      const int sy = (jigsaw::edgeY(game, r) + jigsaw::edgeY(game, r + 1)) / 2;
+      CHECK(map[sy * w + sx] == p);
+      int top = 0;
+      int reached = 0;
+      stack[top++] = sy * w + sx;
+      map[sy * w + sx] = -2;
+      while (top > 0) {
+        const int at = stack[--top];
+        ++reached;
+        const int x = at % w;
+        const int y = at / w;
+        const int next[4] = {x > 0 ? at - 1 : -1, x + 1 < w ? at + 1 : -1, y > 0 ? at - w : -1,
+                             y + 1 < h ? at + w : -1};
+        for (const int q : next) {
+          if (q >= 0 && map[q] == p) {
+            map[q] = -2;
+            stack[top++] = q;
+          }
+        }
+      }
+      CHECK(reached == area[p]);
+    }
+    // Every inside edge has its tab, poking the way its sign says.
+    const int off = jigsaw::knobRadius(game) * 4 / 5;
+    for (int r = 0; r < game.rows; ++r) {
+      for (int c = 0; c + 1 < game.cols; ++c) {
+        const int s = game.across[r * jigsaw::kMaxSide + c];
+        const int y = (jigsaw::edgeY(game, r) + jigsaw::edgeY(game, r + 1)) / 2;
+        const int x = jigsaw::edgeX(game, c + 1) + (s > 0 ? off : -off - 1);
+        CHECK(jigsaw::owner(game, x, y) == r * game.cols + (s > 0 ? c : c + 1));
+      }
+    }
+    for (int r = 0; r + 1 < game.rows; ++r) {
+      for (int c = 0; c < game.cols; ++c) {
+        const int s = game.down[r * jigsaw::kMaxSide + c];
+        const int x = (jigsaw::edgeX(game, c) + jigsaw::edgeX(game, c + 1)) / 2;
+        const int y = jigsaw::edgeY(game, r + 1) + (s > 0 ? off : -off - 1);
+        CHECK(jigsaw::owner(game, x, y) == (s > 0 ? r : r + 1) * game.cols + c);
+      }
+    }
+  }
+}
+
+void testJigsawPlay() {
+  kids::Rng rng;
+  rng.seed(5);
+  for (int g = 0; g < 9; ++g) {
+    const kids::Level level = g % 3 == 0 ? kids::Level::Easy : g % 3 == 1 ? kids::Level::Normal : kids::Level::Hard;
+    const int slots = jigsaw::traySlots(level);
+    jigsaw::Game game;
+    jigsaw::start(game, level, rng, 285, 381);
+    const int n = jigsaw::pieceCount(game);
+    CHECK(jigsaw::morePieces(game, slots) == (n > slots));
+    // Nothing picked up: a tap on the board does nothing.
+    CHECK(jigsaw::drop(game, 10, 10) == jigsaw::Drop::Nothing);
+    // MORE PIECES goes round and back to the start.
+    if (jigsaw::morePieces(game, slots)) {
+      int turns = 0;
+      do {
+        jigsaw::nextPieces(game, slots);
+        ++turns;
+      } while (game.trayStart != 0 && turns < 10);
+      CHECK(turns == (n + slots - 1) / slots);
+    }
+    // Pick up, put down.
+    CHECK(jigsaw::select(game, slots, 0));
+    CHECK(game.selected == game.tray[0]);
+    CHECK(jigsaw::select(game, slots, 0));
+    CHECK(game.selected == -1);
+    CHECK(!jigsaw::select(game, slots, slots));
+    int placed = 0;
+    while (!jigsaw::solved(game) && placed < 100) {
+      const int slot = rng.below(slots);
+      const int piece = jigsaw::trayPiece(game, slots, slot);
+      if (piece < 0) {
+        jigsaw::nextPieces(game, slots);
+        continue;
+      }
+      CHECK(jigsaw::select(game, slots, slot));
+      // Somewhere else first: no good, and counted.
+      const int other = (piece + 1) % n;
+      if (!game.placed[other]) {
+        const int ox = (jigsaw::edgeX(game, other % game.cols) + jigsaw::edgeX(game, other % game.cols + 1)) / 2;
+        const int oy = (jigsaw::edgeY(game, other / game.cols) + jigsaw::edgeY(game, other / game.cols + 1)) / 2;
+        const int before = game.wrong;
+        CHECK(jigsaw::drop(game, ox, oy) == jigsaw::Drop::Wrong);
+        CHECK(game.wrong == before + 1 && game.selected == piece);
+      }
+      const int x = (jigsaw::edgeX(game, piece % game.cols) + jigsaw::edgeX(game, piece % game.cols + 1)) / 2;
+      const int y = (jigsaw::edgeY(game, piece / game.cols) + jigsaw::edgeY(game, piece / game.cols + 1)) / 2;
+      const int left = game.trayCount;
+      CHECK(jigsaw::drop(game, x, y) == jigsaw::Drop::Placed);
+      CHECK(game.trayCount == left - 1 && game.placed[piece] && game.selected == -1);
+      for (int i = 0; i < game.trayCount; ++i) CHECK(game.tray[i] != piece);
+      // A placed piece's place takes nothing more.
+      if (!jigsaw::solved(game)) {
+        jigsaw::select(game, slots, 0);
+        CHECK(jigsaw::drop(game, x, y) == jigsaw::Drop::Nothing);
+        game.selected = -1;
+      }
+      ++placed;
+    }
+    CHECK(jigsaw::solved(game) && placed == n);
   }
 }
 
@@ -670,7 +847,9 @@ int main(int argc, char** argv) {
   testMazes();
   testDotToDot();
   testColouring();
-  testSliding();
+  testJigsawPicture();
+  testJigsawCut();
+  testJigsawPlay();
   testLights();
   testScreens(dir);
   std::printf("%d checks, %d failed\n", checks, failures);

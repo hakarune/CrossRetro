@@ -268,7 +268,7 @@ Twelve of them are for young children, with big pictures and few words:
   and things, drawn for the owner's own children's card games.
 - **War**, with cards you can count the spots on; **Snakes & Ladders**;
   **Dots & Boxes**; and **Nim**, as rows of apples.
-- **Mazes**, **Dot to Dot**, **Colouring**, a **Sliding Picture** puzzle and
+- **Mazes**, **Dot to Dot**, **Colouring**, a **Jigsaw** of any picture and
   **Night Lights**, where you put out every light in town.
 
 Every one of them has three levels. The seven two-player games are played
@@ -358,7 +358,7 @@ reading companions (x4-both) also leaves out the twelve kids games to fit.
 | **Mazes**        | A new maze every time: walk your friend to the star.                        | CrossRetro |
 | **Dot to Dot**   | Join the numbers and see what the picture is. 10, 20 or 40 dots.            | CrossRetro |
 | **Colouring**    | Pick a shade, tap a space to fill it. Pictures with big or small spaces.    | CrossRetro |
-| **Sliding Picture** | Slide the squares back into a picture. 3x3, 4x4 or 5x5.                 | CrossRetro |
+| **Jigsaw**       | Real jigsaw pieces cut from your own picture or a wallpaper. 6, 12 or 24. | CrossRetro |
 | **Night Lights** | Each tap switches a window and its neighbours. Put every light out.         | CrossRetro |
 
 ### Apps

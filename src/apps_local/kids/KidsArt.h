@@ -32,7 +32,7 @@ constexpr int kBackHeight = 92;
 const uint8_t* backBits(Back back);
 
 // The big pictures, 200 pixels square, outline style: Colouring, Dot to Dot and
-// the sliding puzzle use these. Stored run-length coded; decode one into a
+// the jigsaw use these. Stored run-length coded; decode one into a
 // caller's buffer of kBigBytes.
 constexpr int kBigSide = 200;
 constexpr int kBigBytes = kBigSide * kBigSide / 8;

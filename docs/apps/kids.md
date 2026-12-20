@@ -16,7 +16,7 @@ with three levels.
 | **Mazes** | 5x7, 8x11 or 11x15 squares | one player |
 | **Dot to Dot** | 10, 20 or 40 dots | one player |
 | **Colouring** | pictures with a few big spaces, or many small ones | one player |
-| **Sliding Picture** | 3x3, 4x4 or 5x5 | one player |
+| **Jigsaw** | 6, 12 or 24 pieces; a faint picture to help on the first two | one player |
 | **Night Lights** | 3x3, 4x4 or 5x5 windows, and how jumbled they start | one player |
 
 The level is remembered per game in `/.crosspoint/kids.lvl`.
@@ -67,14 +67,30 @@ which were left out.
 
 - 40 card pictures at 80x80;
 - three card backs and the Old Maid card;
-- twelve 200x200 outline pictures for Dot to Dot, Colouring and the Sliding
-  Picture, run-length coded, each with 40 points traced round its outline for
+- twelve 200x200 outline pictures for Dot to Dot, Colouring and the Jigsaw,
+  run-length coded, each with 40 points traced round its outline for
   the dots.
 
 That is about 51 KB of flash in all. Colouring stores each fill as the point
 tapped and a shade, and finds the space again by flood fill whenever the page
 is drawn, so a page costs a few bytes per fill instead of a second copy of
 the picture.
+
+## The jigsaw's pictures
+
+Before each puzzle the jigsaw asks for a picture: first the BMPs in
+`/puzzles` on the card (the folder is made the first time the game is
+opened), then the wallpapers in `/sleep`, then the twelve built-in pictures,
+so there is always something to play. Any size of BMP works. The picture is
+cropped to no taller than 3 by 4 (a 480x800 wallpaper loses 80 pixels off
+the top and the bottom), scaled to the board as it is read, one row at a
+time, and dithered to black and white; only the board-sized copy is kept, a
+little over 20 KB. Bold pictures with big shapes make the best puzzles.
+
+Every inside edge gets one round tab, poking into one piece or the other at
+random, so no two puzzles cut alike. Tap a piece in the tray under the board,
+then tap where it goes; a piece only goes in its own place. The tray shows 6,
+8 or 10 pieces; **MORE PIECES** (or the side keys) shows the rest.
 
 ## Source
 

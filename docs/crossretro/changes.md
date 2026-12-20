@@ -293,6 +293,18 @@ The MUST TAKE captions are gone. The computer's search keeps its move lists in
 the activity rather than on the stack, which the X4's smaller stack needs now
 that a sliding king has many more moves.
 
+### The jigsaw takes the sliding puzzle's place (2026-12-19)
+
+The Sliding Picture puzzle is gone; a **Jigsaw** is in its place on the
+shelf. It cuts a picture into real jigsaw pieces, with a round tab or hollow
+on every shared edge, in 6, 12 or 24 pieces. The picture is any BMP in
+`/puzzles` on the card, any wallpaper in `/sleep`, or one of the kids games'
+own pictures, scaled to the board and dithered as it is read. Tap a piece,
+then tap its place. `host-tests/kids` checks the cut (every pixel in exactly
+one piece, each piece in one part and about a cell in size, every tab where
+its edge says), the scaling and a whole game at each level. See
+[docs/apps/kids.md](../apps/kids.md).
+
 ### Twelve games for young children (2026-12-19)
 
 Memory, Go Fish, Old Maid, War, Snakes & Ladders, Dots & Boxes, Nim, Mazes,

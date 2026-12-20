@@ -30,12 +30,12 @@ And at the tree root:
 
 ## Four things worth knowing immediately
 
-1. **The device glue compiles and links for the X4 Pro's ESP32-S3 and the X4's
-   ESP32-C3, but nothing has run on hardware.** It builds on Windows (see
-   building.md); the first `pio run`, on 2026-12-08, found and fixed two compile
-   bugs. Everything freestanding is host-tested, every screen is drawn and
-   measured by `host-tests/ui` on every push; the parts that need a panel,
-   radio or card have not been run.
+1. **CrossRetro is finished:** since 1.24.0 it gets only important fixes and
+   upstream merges, no new apps, because both images are nearly full. The X4
+   Pro images run on the author's device; the X4 edition has never run on
+   hardware. It builds on Windows (see building.md). Everything freestanding
+   is host-tested, and every screen is drawn and measured by `host-tests/ui`
+   on every push; CHECKPOINTS.md lists the hardware checks still to do.
 2. **Turbo drives the panel outside its rated limits** and may shorten the
    screen's life. It is off by default, resets to off at every boot, arms only
    on the emulator screen, and refuses any panel but the one it was validated

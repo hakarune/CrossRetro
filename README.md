@@ -48,18 +48,22 @@ it instead.
 
 ## Status: what works and what has not been tested
 
-**This fork is unfinished, and the honest state matters more than the feature
-list.** It was started on an Android tablet in Termux, where no ESP32 toolchain
-exists, and is now built and gated on Windows, but it still has not run on a
-device:
+**CrossRetro is finished.** Since 1.24.0 (December 2026) it gets only
+important fixes and merges from CrossPoint and CrossPlay, no new apps: both
+images are nearly full (the X4 Pro's at 94.3% of flash, the X4's at 95.3%).
+New ideas go to a separate project.
+
+The honest state matters more than the feature list. It was started on an
+Android tablet in Termux, where no ESP32 toolchain exists, and is built and
+gated on Windows:
 
 | | |
 | --- | --- |
-| **Compiles; not yet run on hardware** | Every logic layer is host-tested and mutation-checked -- the emulator cores, the app's rules, the HID parser, the controller mapping, the panel-driver register writes -- and every screen is drawn and measured by the screen tests on every push. The device glue **builds and links clean** for the X4 Pro's ESP32-S3 (`pio run -e x4pro`, flash 93.1% on 2026-12-18) and the X4's ESP32-C3. Nothing has run on a device yet; CHECKPOINTS.md is the test plan. |
+| **Runs on the X4 Pro; parts untested** | Every logic layer is host-tested and mutation-checked -- the emulator cores, the app's rules, the HID parser, the controller mapping, the panel-driver register writes -- and every screen is drawn and measured by the screen tests on every push. The device glue **builds and links clean** for the X4 Pro's ESP32-S3 (`pio run -e x4pro`, flash 94.3% on 2026-12-19) and the X4's ESP32-C3. The X4 Pro images run on the author's own device and update over the air; the items below and the rest of CHECKPOINTS.md have not been checked on it. |
 | **Turbo is written but unmeasured** | The panel driver really does change the temperature, frame rate and waveform, and turbo-off is asserted byte-identical to stock. Nobody has watched it run. The 2-3x figure is Ink-boy's measurement, not ours. |
 | **Gamepads are implemented; not yet on hardware** | The descriptor parser, the scan, the radio handover, the button mapping and the in-app Controllers screen are written and host-tested. Pairing and mapping have never run against a real pad; CHECKPOINT 3a/3b is the test plan. The Stadia descriptor is still constructed until 3a captures it. |
 | **The X4 edition is built, never run** | Four images for the original X4 (ESP32-C3, no PSRAM, no touch) since 2026-12-15: the whole shelf except the Game Boy and Apple II, which need the X4 Pro's memory. Its memory budget is measured on the host; no X4 has run one. |
-| **Alpha releases, built by GitHub** | Every push builds eight images, four for the X4 Pro and four for the X4, and a `v` tag publishes them as a release ([docs/crossretro/releasing.md](docs/crossretro/releasing.md)). They are alphas: nobody has run one on a device yet. |
+| **Releases, built by GitHub** | Every push builds eight images, four for the X4 Pro and four for the X4, and a `v` tag publishes them as a release ([docs/crossretro/releasing.md](docs/crossretro/releasing.md)). Only the X4 Pro images have run on a device. |
 
 [PROGRESS.md](PROGRESS.md) is the per-item status,
 [CHECKPOINTS.md](CHECKPOINTS.md) the hardware test plan, and

@@ -29,8 +29,8 @@ And at the tree root:
 
 ## Four things worth knowing immediately
 
-1. **CrossRetro is finished:** since 1.24.0 it gets only important fixes and
-   upstream merges, no new apps, because both images are nearly full. The X4
+1. **Both images are nearly full** (94% and 95% of flash), so a new app has
+   to make room for itself. The X4
    Pro images run on the author's device; the X4 edition has never run on
    hardware. It builds on Windows (see building.md). Everything freestanding
    is host-tested, and every screen is drawn and measured by `host-tests/ui`

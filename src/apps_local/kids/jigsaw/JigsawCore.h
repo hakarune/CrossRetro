@@ -268,6 +268,68 @@ inline bool onCut(const Game& g, const int piece, const int x, const int y, cons
          owner(g, x, y + width) != piece;
 }
 
+// owner() and onCut() worked out once per puzzle instead of once per pixel:
+// the cell of every column and row and the edges, so drawing asks no
+// divisions. Drawing a board asks owner() five times a pixel, which on the
+// device took over a second a tap; ownerAt() gives the same answers.
+struct Cuts {
+  uint16_t w = 0;
+  uint16_t h = 0;
+  uint8_t cols = 0;
+  uint8_t rows = 0;
+  int16_t radius = 0;
+  int16_t off = 0;
+  int16_t edgeX[kMaxSide + 1] = {};
+  int16_t edgeY[kMaxSide + 1] = {};
+  uint8_t colOf[kMaxWidth] = {};
+  uint8_t rowOf[kMaxHeight] = {};
+};
+
+inline bool cutsMatch(const Cuts& k, const Game& g) {
+  return k.cols == g.cols && k.rows == g.rows && k.w == g.w && k.h == g.h;
+}
+
+inline void makeCuts(Cuts& k, const Game& g) {
+  k = Cuts{};
+  k.w = g.w;
+  k.h = g.h;
+  k.cols = g.cols;
+  k.rows = g.rows;
+  if (g.cols == 0 || g.rows == 0 || g.w > kMaxWidth || g.h > kMaxHeight) return;
+  k.radius = static_cast<int16_t>(knobRadius(g));
+  k.off = static_cast<int16_t>(k.radius * 4 / 5);
+  for (int c = 0; c <= g.cols; ++c) k.edgeX[c] = static_cast<int16_t>(edgeX(g, c));
+  for (int r = 0; r <= g.rows; ++r) k.edgeY[r] = static_cast<int16_t>(edgeY(g, r));
+  for (int x = 0; x < g.w; ++x) k.colOf[x] = static_cast<uint8_t>(detail::cellOf(x, g.cols, g.w));
+  for (int y = 0; y < g.h; ++y) k.rowOf[y] = static_cast<uint8_t>(detail::cellOf(y, g.rows, g.h));
+}
+
+// owner(g, x, y), for cuts made by makeCuts(k, g).
+inline int ownerAt(const Game& g, const Cuts& k, const int x, const int y) {
+  if (k.cols == 0 || x < 0 || y < 0 || x >= k.w || y >= k.h) return -1;
+  const int c = k.colOf[x];
+  const int r = k.rowOf[y];
+  const int radius = k.radius;
+  const int off = k.off;
+  const int midX = (k.edgeX[c] + k.edgeX[c + 1]) / 2;
+  const int midY = (k.edgeY[r] + k.edgeY[r + 1]) / 2;
+  if (c > 0 && g.across[r * kMaxSide + c - 1] > 0 && detail::inCircle(x, y, k.edgeX[c] + off, midY, radius))
+    return r * k.cols + c - 1;
+  if (c + 1 < k.cols && g.across[r * kMaxSide + c] < 0 && detail::inCircle(x, y, k.edgeX[c + 1] - off, midY, radius))
+    return r * k.cols + c + 1;
+  if (r > 0 && g.down[(r - 1) * kMaxSide + c] > 0 && detail::inCircle(x, y, midX, k.edgeY[r] + off, radius))
+    return (r - 1) * k.cols + c;
+  if (r + 1 < k.rows && g.down[r * kMaxSide + c] < 0 && detail::inCircle(x, y, midX, k.edgeY[r + 1] - off, radius))
+    return (r + 1) * k.cols + c;
+  return r * k.cols + c;
+}
+
+// onCut(g, piece, x, y, width), for cuts made by makeCuts(k, g).
+inline bool onCutAt(const Game& g, const Cuts& k, const int piece, const int x, const int y, const int width = 1) {
+  return ownerAt(g, k, x - width, y) != piece || ownerAt(g, k, x + width, y) != piece ||
+         ownerAt(g, k, x, y - width) != piece || ownerAt(g, k, x, y + width) != piece;
+}
+
 // The rectangle that holds all of a piece, tabs included: [x0, x1) by [y0, y1).
 struct Box {
   int x0 = 0;

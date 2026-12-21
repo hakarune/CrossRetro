@@ -318,6 +318,27 @@ one piece, each piece in one part and about a cell in size, every tab where
 its edge says), the scaling and a whole game at each level. See
 [docs/apps/kids.md](../apps/kids.md).
 
+### Faster taps in the jigsaw and the Apple II keyboard (2026-12-20)
+
+Filmed at 240 frames a second on the X4 Pro, picking up a jigsaw piece took
+1.56 s from finger down to the new picture: 0.15 s of tap, 0.12 s for the
+touch chip to report the lift, about 1.2 s before the panel began to change
+and 0.1 s of visible change. Every tap drew the whole board again pixel by
+pixel, asking which piece each pixel belongs to five times, with divisions
+each time. The jigsaw now keeps the drawn board as a 1-bit picture (at most
+32 KB, the size of the picture it already holds) and draws it again only when
+a piece is placed or a puzzle starts; picking a piece up redraws only the
+tray. When the board is drawn, the cut comes from a table made once per
+puzzle (`jigsaw::Cuts`, about 1 KB), about 3 times faster on a PC; without
+memory for the picture it is drawn from the pieces as before.
+`host-tests/kids` checks the table gives the same piece and cut as before for
+every pixel of 24 puzzles.
+
+The Apple II keyboard types when the finger lands (held 90 ms without
+moving) rather than when it lifts, and checks the screen for the echoed key
+30 ms after a keystroke instead of up to 120 ms. A tap too quick for that
+still types on the lift.
+
 ### Twelve games for young children (2026-12-19)
 
 Memory, Go Fish, Old Maid, War, Snakes & Ladders, Dots & Boxes, Nim, Mazes,

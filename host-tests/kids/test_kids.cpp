@@ -600,6 +600,26 @@ void testJigsawCut() {
       }
     }
     CHECK(jigsaw::owner(game, -1, 0) == -1 && jigsaw::owner(game, w, 0) == -1);
+    // The precomputed cuts the device draws with agree with owner() and
+    // onCut() on every pixel and just off the picture.
+    static jigsaw::Cuts cuts;
+    jigsaw::makeCuts(cuts, game);
+    CHECK(jigsaw::cutsMatch(cuts, game));
+    bool cutsAgree = true;
+    for (int y = -2; y < h + 2 && cutsAgree; ++y) {
+      for (int x = -2; x < w + 2; ++x) {
+        const int p = jigsaw::owner(game, x, y);
+        if (jigsaw::ownerAt(game, cuts, x, y) != p) {
+          cutsAgree = false;
+          break;
+        }
+        if (p < 0) continue;
+        for (int width = 1; width <= 3; ++width) {
+          if (jigsaw::onCutAt(game, cuts, p, x, y, width) != jigsaw::onCut(game, p, x, y, width)) cutsAgree = false;
+        }
+      }
+    }
+    CHECK(cutsAgree);
     // Each piece is about a cell big and all in one part.
     const int cell = (w / game.cols) * (h / game.rows);
     for (int p = 0; p < n; ++p) {

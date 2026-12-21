@@ -40,6 +40,9 @@ class JigsawActivity final : public kids::KidsSolo<jigsaw::Game> {
   bool loadBuiltIn(int index);
   void buildChooser(toybox::Screen& screen);
   void drawBoard(toybox::Screen& screen, int x, int y);
+  // What the board shows depends on only these; a change means redrawing it.
+  uint32_t boardKey() const;
+  void renderBoard(uint8_t* out) const;
   void drawTray(toybox::Screen& screen, const freeink::ui::Rect& area);
   freeink::ui::Rect slotRect(const freeink::ui::Rect& area, int slot) const;
   int slots() const { return jigsaw::traySlots(level); }
@@ -58,6 +61,19 @@ class JigsawActivity final : public kids::KidsSolo<jigsaw::Game> {
   int bitsBytes = 0;
   int pictureW = 0;
   int pictureH = 0;
+  // Bumped whenever `bits` gets a new picture, so the board cache knows.
+  uint32_t pictureSerial = 0;
+  // owner() and onCut() precomputed for the current puzzle (about 1 KB).
+  jigsaw::Cuts cuts;
+  // The board as last drawn, BW1, the same size as `bits` (at most 32 KB).
+  // Kept because drawing it from the pieces is the slow part of a tap and
+  // picking a piece up does not change it. Null if memory was short: then
+  // the board is drawn from the pieces every time, as before.
+  std::unique_ptr<uint8_t[]> boardBits;
+  // drawTray's picture column for each drawn column of a piece (1 KB).
+  int16_t trayColumn[jigsaw::kMaxWidth] = {};
+  uint32_t boardBitsKey = 0;
+  bool boardBitsValid = false;
   // A line for the status capsule after a tap ("NOT THERE").
   const char* note = nullptr;
 

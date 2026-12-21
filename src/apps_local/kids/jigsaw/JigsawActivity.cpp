@@ -229,6 +229,8 @@ void JigsawActivity::choose(const int index) {
   current = count < 1 ? 0 : ((index % count) + count) % count;
   name[0] = '\0';
   loaded = false;
+  ++pictureSerial;
+  boardBitsValid = false;
   if (!bits) {
     int16_t boxW = 0;
     int16_t boxH = 0;
@@ -314,23 +316,93 @@ void JigsawActivity::onPlayTap(const fui::ActionEvent& event, const int x, const
   }
 }
 
-void JigsawActivity::drawBoard(toybox::Screen& screen, const int x, const int y) {
+uint32_t JigsawActivity::boardKey() const {
+  // FNV-1a over everything renderBoard reads besides the picture itself,
+  // which pictureSerial stands for.
+  uint32_t h = 2166136261u;
+  const auto mix = [&h](const void* data, const size_t size) {
+    const auto* p = static_cast<const uint8_t*>(data);
+    for (size_t i = 0; i < size; ++i) {
+      h ^= p[i];
+      h *= 16777619u;
+    }
+  };
+  mix(&pictureSerial, sizeof(pictureSerial));
+  mix(&pictureW, sizeof(pictureW));
+  mix(&pictureH, sizeof(pictureH));
+  const uint8_t lv = static_cast<uint8_t>(level);
+  mix(&lv, 1);
+  mix(&game.cols, 1);
+  mix(&game.rows, 1);
+  mix(&game.w, sizeof(game.w));
+  mix(&game.h, sizeof(game.h));
+  mix(game.across, sizeof(game.across));
+  mix(game.down, sizeof(game.down));
+  mix(game.placed, sizeof(game.placed));
+  return h;
+}
+
+void JigsawActivity::renderBoard(uint8_t* out) const {
   const int stride = jigsaw::strideFor(pictureW);
   const uint8_t* picture = bits.get();
   // A faint picture in the empty places on the easier two levels, every other
   // dot of the real one, so a young player can see where a piece goes.
   const bool ghost = level != kids::Level::Hard;
+  std::memset(out, 0, static_cast<size_t>(stride) * pictureH);
+  for (int py = 0; py < pictureH; ++py) {
+    uint8_t* row = out + py * stride;
+    for (int px = 0; px < pictureW; ++px) {
+      const bool ink = jigsaw::inkAt(picture, stride, px, py);
+      const int piece = jigsaw::ownerAt(game, cuts, px, py);
+      bool black;
+      if (piece < 0 || game.placed[piece]) {
+        black = ink;
+      } else {
+        black = jigsaw::onCutAt(game, cuts, piece, px, py) || (ghost && ink && ((px ^ py) & 1) == 0 && (py & 1) == 0);
+      }
+      if (black) row[px >> 3] |= static_cast<uint8_t>(0x80 >> (px & 7));
+    }
+  }
+}
+
+void JigsawActivity::drawBoard(toybox::Screen& screen, const int x, const int y) {
+  if (!jigsaw::cutsMatch(cuts, game)) jigsaw::makeCuts(cuts, game);
+  // Same size as `bits`, which already holds a board-sized picture.
+  if (!boardBits && bitsBytes > 0) boardBits = makeUniqueNoThrow<uint8_t[]>(static_cast<size_t>(bitsBytes));
+  if (boardBits) {
+    const uint32_t key = boardKey();
+    if (!boardBitsValid || key != boardBitsKey) {
+      renderBoard(boardBits.get());
+      boardBitsKey = key;
+      boardBitsValid = true;
+    }
+    const fui::Rect rect = fui::makeRect(static_cast<int16_t>(x), static_cast<int16_t>(y),
+                                         static_cast<int16_t>(pictureW), static_cast<int16_t>(pictureH));
+    fui::BitmapRef bitmap;
+    bitmap.width = static_cast<uint16_t>(pictureW);
+    bitmap.height = static_cast<uint16_t>(pictureH);
+    bitmap.format = fui::BitmapFormat::BW1;
+    bitmap.data = boardBits.get();
+    screen.target().fill(rect, fui::Paint::solid(fui::Color::White));
+    screen.target().bitmap(rect, bitmap, fui::BitmapMode::Center, fui::Paint::solid(fui::Color::Black));
+    return;
+  }
+  // No memory for the cache: draw from the pieces, a band at a time.
+  const int stride = jigsaw::strideFor(pictureW);
+  const uint8_t* picture = bits.get();
+  const bool ghost = level != kids::Level::Hard;
   paint(screen, x, y, pictureW, pictureH, [&](const int px, const int py) {
     const bool ink = jigsaw::inkAt(picture, stride, px, py);
-    const int piece = jigsaw::owner(game, px, py);
+    const int piece = jigsaw::ownerAt(game, cuts, px, py);
     if (piece < 0 || game.placed[piece]) return ink ? Texel::Black : Texel::White;
-    if (jigsaw::onCut(game, piece, px, py)) return Texel::Black;
+    if (jigsaw::onCutAt(game, cuts, piece, px, py)) return Texel::Black;
     if (ghost && ink && ((px ^ py) & 1) == 0 && (py & 1) == 0) return Texel::Black;
     return Texel::White;
   });
 }
 
 void JigsawActivity::drawTray(toybox::Screen& screen, const fui::Rect& area) {
+  if (!jigsaw::cutsMatch(cuts, game)) jigsaw::makeCuts(cuts, game);
   const int stride = jigsaw::strideFor(pictureW);
   const uint8_t* picture = bits.get();
   for (int slot = 0; slot < slots(); ++slot) {
@@ -355,13 +427,21 @@ void JigsawActivity::drawTray(toybox::Screen& screen, const fui::Rect& area) {
         dw = bw * roomH / bh;
       }
     }
-    if (dw < 1 || dh < 1) continue;
+    if (dw < 1 || dh < 1 || dw > jigsaw::kMaxWidth) continue;
     const int cut = (bw + dw - 1) / dw;
+    // The picture column of each drawn column, worked out once, not per pixel.
+    int16_t* pxOf = trayColumn;
+    for (int dx = 0; dx < dw; ++dx) pxOf[dx] = static_cast<int16_t>(box.x0 + dx * bw / dw);
+    int lastDy = -1;
+    int py = 0;
     paint(screen, r.x + (r.width - dw) / 2, r.y + (r.height - dh) / 2, dw, dh, [&](const int dx, const int dy) {
-      const int px = box.x0 + dx * bw / dw;
-      const int py = box.y0 + dy * bh / dh;
-      if (jigsaw::owner(game, px, py) != piece) return Texel::Clear;
-      if (jigsaw::onCut(game, piece, px, py, cut)) return Texel::Black;
+      const int px = pxOf[dx];
+      if (dy != lastDy) {
+        lastDy = dy;
+        py = box.y0 + dy * bh / dh;
+      }
+      if (jigsaw::ownerAt(game, cuts, px, py) != piece) return Texel::Clear;
+      if (jigsaw::onCutAt(game, cuts, piece, px, py, cut)) return Texel::Black;
       return jigsaw::inkAt(picture, stride, px, py) ? Texel::Black : Texel::White;
     });
     if (piece == game.selected) screen.target().stroke(r, fui::Paint::solid(fui::Color::Black), 4);

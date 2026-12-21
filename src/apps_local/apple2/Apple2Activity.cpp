@@ -37,6 +37,9 @@ constexpr char kBasicState[] = "/Games/Apple2/BASIC.a2s";
 // How often the picture is compared for changes while playing. The panel takes
 // most of a second to refresh, so checking faster would only queue renders.
 constexpr unsigned long kVideoCheckMs = 120;
+// How soon after a keystroke the screen is checked: long enough for the
+// emulated program to echo the key, which takes it a few milliseconds.
+constexpr unsigned long kKeyEchoMs = 30;
 // Disk writes reach the card this often while playing, not only on exit, so a
 // flat battery loses at most this much of a game's save.
 constexpr unsigned long kFlushEveryMs = 30000;
@@ -631,27 +634,43 @@ void Apple2Activity::handlePlayingInput() {
 
   int x = 0;
   int y = 0;
-  if (mappedInput.wasScreenTapped(x, y)) {
+  // A key types when the finger lands (held 90 ms, not moving), not when it
+  // lifts: the lift came 0.15 to 0.3 s later and every keystroke waited for
+  // it. The rest of that contact is swallowed so its lift does not type the
+  // key again. A tap too quick for that still types on the lift, below.
+  const kbd::Key* key = nullptr;
+  if (mappedInput.wasScreenTouchDown(x, y)) {
+    key = kbd::hit(keys, keyCount, x, y);
+    if (key != nullptr) mappedInput.swallowCurrentTouch();
+  }
+  if (key == nullptr && mappedInput.wasScreenTapped(x, y)) {
     if (y >= lay::kStatusTop && y < lay::kStatusTop + lay::kStatusHeight && x >= lay::kMenuX) {
       goTo(Screen::Menu);
       return;
     }
-    const kbd::Key* key = kbd::hit(keys, keyCount, x, y);
-    if (key != nullptr) {
-      if (key->code == kbd::kSym) {
-        symbols = !symbols;
-        keyCount = kbd::build(symbols, keys, kbd::kMaxKeys);
-        requestUpdate();
-      } else {
-        const bool wasCtrl = ctrl;
-        const uint8_t out = kbd::press(key->code, ctrl);
-        if (out != 0) machine->pressKey(out);
-        if (ctrl != wasCtrl) requestUpdate();
+    key = kbd::hit(keys, keyCount, x, y);
+  }
+  bool typed = false;
+  if (key != nullptr) {
+    if (key->code == kbd::kSym) {
+      symbols = !symbols;
+      keyCount = kbd::build(symbols, keys, kbd::kMaxKeys);
+      requestUpdate();
+    } else {
+      const bool wasCtrl = ctrl;
+      const uint8_t out = kbd::press(key->code, ctrl);
+      if (out != 0) {
+        machine->pressKey(out);
+        typed = true;
       }
+      if (ctrl != wasCtrl) requestUpdate();
     }
   }
 
   const unsigned long nowMs = millis();
+  // After a keystroke, look for the program's answer (the echoed letter) in
+  // kKeyEchoMs instead of up to a whole kVideoCheckMs later.
+  if (typed) lastVideoCheckMs = nowMs - kVideoCheckMs + kKeyEchoMs;
   if (nowMs - lastVideoCheckMs >= kVideoCheckMs) {
     lastVideoCheckMs = nowMs;
     if (machine->takeVideoDirty()) requestUpdate();

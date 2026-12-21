@@ -472,8 +472,7 @@ short version of one of them:
 > Seeed reTerminal Sticky and the M5Stack PaperMono / Lite, and those builds
 > still compile here, but none of CrossRetro's work has been near them.
 
-**Releases are on [github.com/hakarune/CrossRetro/releases](https://github.com/hakarune/CrossRetro/releases)**,
-alphas for now. Each comes in four images per device, which differ only in the
+**Releases are on [github.com/hakarune/CrossRetro/releases](https://github.com/hakarune/CrossRetro/releases)**. Each comes in four images per device, which differ only in the
 shelf:
 
 | Image | Carries | X4 Pro app file | X4 app file |

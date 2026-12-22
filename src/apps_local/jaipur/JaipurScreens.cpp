@@ -279,7 +279,7 @@ const char* startRowLabel(const StartRow row) {
 }
 
 fui::Rect buildStartMenu(toybox::Screen& screen, const StartModel& model) {
-  toyboxChrome(screen, "JAIPUR");
+  toyboxChrome(screen, "CAMEL MARKET");
 
   char record[64];
   std::snprintf(record, sizeof(record), "%d PLAYED   %d WON", model.played, model.won);
@@ -320,7 +320,7 @@ fui::Rect buildStartMenu(toybox::Screen& screen, const StartModel& model) {
 }
 
 fui::Rect buildBoardChrome(toybox::Screen& screen, const BoardModel& model) {
-  toyboxChrome(screen, "JAIPUR");
+  toyboxChrome(screen, "CAMEL MARKET");
 
   // The narration sits at the top, under the rule: it is read once and then the
   // eye belongs to the market. One element acts, one element reports.
@@ -351,7 +351,7 @@ fui::Rect buildBoardChrome(toybox::Screen& screen, const BoardModel& model) {
 fui::Rect buildRoundOver(toybox::Screen& screen, const RoundModel& model) {
   char title[32];
   std::snprintf(title, sizeof(title), "ROUND %d", model.round);
-  toyboxChrome(screen, model.matchOver ? "JAIPUR" : title);
+  toyboxChrome(screen, model.matchOver ? "CAMEL MARKET" : title);
 
   char waiting[40];
   fui::ButtonProps go;

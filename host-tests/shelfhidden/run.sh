@@ -10,5 +10,5 @@ BUILD_DIR="${TMPDIR:-/tmp}/$(basename "${CXX:-c++}")-shelfhidden-tests-$(cd ../.
 mkdir -p "$BUILD_DIR"
 SRC=../../src/apps_local
 "${CXX:-c++}" -std=c++17 -Wall -Wextra -Werror -O2 -I$SRC \
-  test_shelfhidden.cpp $SRC/ShelfHidden.cpp -o "$BUILD_DIR/test_shelfhidden"
+  test_shelfhidden.cpp $SRC/ShelfHidden.cpp $SRC/ShelfState.cpp -o "$BUILD_DIR/test_shelfhidden"
 "$BUILD_DIR/test_shelfhidden"

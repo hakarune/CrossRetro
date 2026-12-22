@@ -86,7 +86,7 @@ const char* statusLabel(const o::State& state, const bool awaitingTap) {
 }
 
 void buildMenu(toybox::Screen& screen, const Model& model) {
-  toybox::backChrome(screen, "OTHELLO", ActionBack);
+  toybox::backChrome(screen, "REVERSI", ActionBack);
   const o::State& state = *model.state;
   const bool resume = o::inProgress(state);
 
@@ -156,7 +156,7 @@ void buildHowTo(toybox::Screen& screen) {
 
 void buildBoard(toybox::Screen& screen, const Model& model) {
   const o::State& state = *model.state;
-  toybox::backChrome(screen, "OTHELLO", ActionBack, state.twoPlayers ? "2 PLAYERS" : levelLabel(state.level));
+  toybox::backChrome(screen, "REVERSI", ActionBack, state.twoPlayers ? "2 PLAYERS" : levelLabel(state.level));
   const fui::DeviceContext device = screen.device();
   const fui::Rect board = boardRect(device);
 

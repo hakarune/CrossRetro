@@ -25,7 +25,7 @@ class YahtzeeActivity final : public linkplay::LinkActivity {
  protected:
   linkplay::PlayBase& linkState() override { return play; }
   const linkplay::PlayBase& linkState() const override { return play; }
-  const char* linkGameTitle() const override { return "YAHTZEE"; }
+  const char* linkGameTitle() const override { return "FIVE DICE"; }
   const char* linkHeadline() const override;
   void onMatchStart(bool goesFirst) override;
   bool takeOpponentState() override;

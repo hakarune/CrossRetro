@@ -50,7 +50,7 @@ void parseHidden(const char* text, HiddenSet& out) {
     const std::string title = trimmed(cursor, end);
     // A title too long to be any item's is not truncated to one that might be:
     // the wake-resume learned that lesson on the same card (ShelfState.h).
-    if (!title.empty() && title.size() <= MAX_ITEM_TITLE && out.set(title.c_str(), true)) ++taken;
+    if (!title.empty() && title.size() <= MAX_ITEM_TITLE && out.set(currentTitle(title.c_str()), true)) ++taken;
     if (*end == '\0') break;
     cursor = end + 1;
   }

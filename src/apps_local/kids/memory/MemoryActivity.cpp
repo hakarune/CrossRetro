@@ -19,7 +19,7 @@ const char* const kHowTo[] = {
 
 const kids::Spec kSpec = [] {
   kids::Spec spec;
-  spec.title = "MEMORY";
+  spec.title = "MATCHING PAIRS";
   spec.levels[0] = "6 PAIRS";
   spec.levels[1] = "8 PAIRS";
   spec.levels[2] = "15 PAIRS";
@@ -102,7 +102,7 @@ void MemoryActivity::drawTable(toybox::Screen& screen, const fui::Rect& area, co
 }
 
 void MemoryActivity::buildPlay(toybox::Screen& screen) {
-  kidsui::playChrome(screen, "MEMORY");
+  kidsui::playChrome(screen, "MATCHING PAIRS");
 
   char status[40];
   if (mode == kids::Mode::Device) {

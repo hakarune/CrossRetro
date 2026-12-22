@@ -90,7 +90,7 @@ void buildLibrary(toybox::Screen& screen, const LibraryModel& model) {
     std::snprintf(counter, sizeof(counter), "%d/%d", model.topRow / kRowsPerPage + 1,
                   (rows + kRowsPerPage - 1) / kRowsPerPage);
   }
-  chrome(screen, model.swapping ? "INSERT DISK" : "APPLE II", counter[0] != '\0' ? counter : nullptr);
+  chrome(screen, model.swapping ? "INSERT DISK" : "A2 EMULATOR", counter[0] != '\0' ? counter : nullptr);
 
   if (!model.hasRom) {
     // The ROM is Apple's and copyrighted, so the app cannot ship one: say
@@ -159,7 +159,7 @@ void buildLibrary(toybox::Screen& screen, const LibraryModel& model) {
 }
 
 void buildMenu(toybox::Screen& screen, const MenuModel& model) {
-  chrome(screen, model.title != nullptr && model.title[0] != '\0' ? model.title : "APPLE II");
+  chrome(screen, model.title != nullptr && model.title[0] != '\0' ? model.title : "A2 EMULATOR");
 
   constexpr int n = static_cast<int>(MenuRow::Count);
   fui::ListItem rows[n] = {};

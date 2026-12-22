@@ -1269,7 +1269,7 @@ void renderMenu(toybox::Screen& screen, const MenuModel& model) {
   const fui::Rect headline =
       besideBack(fui::makeRect(toybox::kMargin, static_cast<int16_t>(screen.body().y + kEdgeTop), inner, titleH));
   backArrow(screen, headline.y, titleH);
-  // The display cut, not the huge one: WAVELENGTH is ten characters and the
+  // The display cut, not the huge one: the old title was ten characters and the
   // huge cut truncated it to WAVELE. The headline is still the loudest thing
   // here because nothing else on the screen is near its size.
   //
@@ -1277,7 +1277,7 @@ void renderMenu(toybox::Screen& screen, const MenuModel& model) {
   // title slot the moment a round had been played, so the app you had opened
   // stopped naming itself and the state was said twice: once where the name
   // belongs and again in the row below.
-  caps(screen, headline, "WAVELENGTH", toybox::kBodyFont, fui::TextAlign::Left);
+  caps(screen, headline, "SPECTRUM", toybox::kBodyFont, fui::TextAlign::Left);
   screen.frame().hit(fui::makeRect(headline.x, headline.y, headline.width, static_cast<int16_t>(headline.height + 40)),
                      ActionStartRound);
 
@@ -1392,7 +1392,7 @@ void renderResume(toybox::Screen& screen, const ResumeModel& model) {
   // door uses. A screen that opens on a question with no title reads as an
   // error dialogue rather than as the game starting up.
   backArrow(screen, y, titleH);
-  caps(screen, besideBack(fui::makeRect(toybox::kMargin, y, inner, titleH)), "WAVELENGTH", toybox::kBodyFont,
+  caps(screen, besideBack(fui::makeRect(toybox::kMargin, y, inner, titleH)), "SPECTRUM", toybox::kBodyFont,
        fui::TextAlign::Left);
   y = static_cast<int16_t>(y + titleH + 11);
   caps(screen, fui::makeRect(toybox::kMargin, y, inner, lineH), "A GAME WAS LEFT UNFINISHED.", toybox::kSmallFont,

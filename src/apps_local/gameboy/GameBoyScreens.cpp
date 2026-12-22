@@ -83,7 +83,7 @@ void buildLibrary(toybox::Screen& screen, const LibraryModel& model) {
     const int pages = (rows + kRowsPerPage - 1) / kRowsPerPage;
     std::snprintf(counter, sizeof(counter), "%d/%d", page, pages);
   }
-  toyboxChrome(screen, "GAME BOY", counter[0] != '\0' ? counter : nullptr);
+  toyboxChrome(screen, "GB EMULATOR", counter[0] != '\0' ? counter : nullptr);
 
   if (model.library == nullptr || rows == 0) {
     // Where to put a ROM, rather than an empty list. The folder is created on
@@ -142,7 +142,7 @@ void buildLibrary(toybox::Screen& screen, const LibraryModel& model) {
 }
 
 void buildMenu(toybox::Screen& screen, const MenuModel& model) {
-  toyboxChrome(screen, model.title != nullptr && model.title[0] != '\0' ? model.title : "GAME BOY",
+  toyboxChrome(screen, model.title != nullptr && model.title[0] != '\0' ? model.title : "GB EMULATOR",
                model.saved ? "SAVED" : nullptr);
 
   fui::ListItem rows[static_cast<int>(MenuRow::Count)] = {};
@@ -173,7 +173,7 @@ void buildMenu(toybox::Screen& screen, const MenuModel& model) {
 }
 
 void buildSaveChoice(toybox::Screen& screen, const SaveChoiceModel& model) {
-  toyboxChrome(screen, model.title != nullptr && model.title[0] != '\0' ? model.title : "GAME BOY", "CONTINUE FROM");
+  toyboxChrome(screen, model.title != nullptr && model.title[0] != '\0' ? model.title : "GB EMULATOR", "CONTINUE FROM");
 
   // SAVE first, always: the rows do not swap places depending on which is
   // newer, so the player's own slot is always in the same spot. NEWER says

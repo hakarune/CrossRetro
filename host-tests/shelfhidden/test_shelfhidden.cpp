@@ -54,15 +54,21 @@ void testOneTitlePerLine() {
   check(set.contains("MINESWEEPER"), "first title held");
   check(set.contains("XKCD"), "second title held");
   check(!set.contains("CHESS"), "a title not in the file is not hidden");
-  // Titles have spaces in them -- SEA SALT, CONNECT FOUR, HACKER NEWS -- so the
+  // Titles have spaces in them -- GO FISH, OLD MAID, HACKER NEWS -- so the
   // line is the unit and the space is not a separator.
-  const shelf::HiddenSet spaced = parsed("SEA SALT\nCONNECT FOUR\n");
-  check(spaced.contains("SEA SALT"), "a title with a space survives");
-  check(spaced.contains("CONNECT FOUR"), "and so does the one after it");
+  const shelf::HiddenSet spaced = parsed("GO FISH\nOLD MAID\n");
+  check(spaced.contains("GO FISH"), "a title with a space survives");
+  check(spaced.contains("OLD MAID"), "and so does the one after it");
+
+  // Renamed on 2026-12-21: what an older firmware hid stays hidden.
+  const shelf::HiddenSet renamed = parsed("SEA SALT\nCONNECT FOUR\nFOUR IN A ROW\n");
+  check(renamed.contains("SEASHORE"), "a renamed item is hidden under its new title");
+  check(renamed.contains("FOUR IN A ROW") && !renamed.contains("CONNECT FOUR"), "and not under its old one");
+  check(renamed.size() == 2, "old and new title together are one item");
 }
 
 void testTheRoundTrip() {
-  const char* file = "MINESWEEPER\nSEA SALT\nXKCD\n";
+  const char* file = "MINESWEEPER\nGO FISH\nXKCD\n";
   check(shelf::formatHidden(parsed(file)) == file, "what was read is what is written back");
 
   // The property that matters more than the literal bytes: parse, write, parse
@@ -110,7 +116,7 @@ void testJunkHidesNothingReal() {
   const shelf::HiddenSet set = parsed("\x01\x02\x03\n!!!!\n@@@ @@@\n");
   check(!set.contains("CHESS"), "junk does not hide CHESS");
   check(!set.contains("XKCD"), "junk does not hide XKCD");
-  check(!set.contains("WIKIPEDIA"), "junk does not hide WIKIPEDIA");
+  check(!set.contains("ENCYCLOPEDIA"), "junk does not hide ENCYCLOPEDIA");
 
   std::string many;
   for (size_t i = 0; i < shelf::MAX_HIDDEN + 50; ++i) many += "JUNK" + std::to_string(i) + "\n";

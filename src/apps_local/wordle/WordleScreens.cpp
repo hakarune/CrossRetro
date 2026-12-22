@@ -174,7 +174,7 @@ KeyboardLayout buildGame(toybox::Screen& screen, const GameModel& model) {
     }
     chrome(screen, answer, result);
   } else {
-    chrome(screen, "WORDLE", model.date);
+    chrome(screen, "FIVE LETTERS", model.date);
   }
 
   // The first row this screen owns is the body's top, which the header band
@@ -263,7 +263,7 @@ KeyboardLayout buildGame(toybox::Screen& screen, const GameModel& model) {
 }
 
 void buildMenu(toybox::Screen& screen, const MenuModel& model) {
-  chrome(screen, "WORDLE", nullptr);
+  chrome(screen, "FIVE LETTERS", nullptr);
   screen.insetContent(fui::Insets{toybox::kGutter * 3, toybox::kMargin, toybox::kMargin, toybox::kMargin});
   fui::DrawTarget& target = screen.target();
   const fui::Rect body = screen.body();

@@ -798,7 +798,7 @@ void Apple2Activity::renderChrome() {
 void Apple2Activity::renderPlaying() {
   if (machine == nullptr || frameNext == nullptr || frameShown == nullptr || machineLock == nullptr) {
     renderer.clearScreen();
-    renderer.drawCenteredText(UI_12_FONT_ID, renderer.getScreenHeight() / 2 - 32, "APPLE II", true,
+    renderer.drawCenteredText(UI_12_FONT_ID, renderer.getScreenHeight() / 2 - 32, "A2 EMULATOR", true,
                               EpdFontFamily::BOLD);
     renderer.drawCenteredText(UI_10_FONT_ID, renderer.getScreenHeight() / 2 + 40, "Touch the screen to go back", true);
     renderer.displayBuffer();

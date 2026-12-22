@@ -40,12 +40,12 @@ apps, flashcards, two devices playing together), and adds:
 In all, the shelf holds **51 games and 15 apps**.
 
 <p align="center">
-  <img src="docs/images/screens/games.png" alt="The games shelf" width="200">
   <img src="docs/images/screens/chess.png" alt="Chess" width="200">
   <img src="docs/images/screens/sudoku.png" alt="Sudoku" width="200">
-  <img src="docs/images/screens/picross.png" alt="Picross" width="200">
+  <img src="docs/images/screens/checkers.png" alt="Checkers" width="200">
+  <img src="docs/images/screens/minesweeper.png" alt="Minesweeper" width="200">
 </p>
-<p align="center"><sub>The games shelf, Chess, Sudoku and Picross, from the desktop simulator.</sub></p>
+<p align="center"><sub>Chess, Sudoku, Checkers and Minesweeper, from the desktop simulator.</sub></p>
 
 ## Install it
 
@@ -91,45 +91,45 @@ play.
 |                  |                                                                              | From |
 | ---------------- | ---------------------------------------------------------------------------- | --- |
 | **Chess**        | A full engine on the device, or a board between two of them.                 | CrossPlay |
-| **Battleship**   | Lay out a fleet, then hunt someone else's. The computer plays at three levels; EASY is one a young child can beat. | CrossPlay |
-| **Connections**  | The daily word grid, with an archive of past boards.                         | CrossPlay |
+| **Sea Battle**   | Lay out a fleet, then hunt someone else's. The computer plays at three levels; EASY is one a young child can beat. | CrossPlay |
+| **Four Groups**  | The daily word grid, with an archive of past boards.                         | CrossPlay |
 | **Solitaire**    | Klondike, turned sideways because that is the shape of a tableau.            | CrossPlay |
 | **Hearts**       | Duck the tricks. Every heart costs one and the queen of spades costs 13.     | CrossPlay |
-| **D&Diagrams**   | A nonogram whose clues are a dungeon. 64 of them.                            | CrossPlay |
-| **Insider**      | A party game for a table and one device.                                     | CrossPlay |
-| **Jaipur**       | The two-player trading game, solo or nearby.                                 | CrossPlay |
-| **Murdle**       | A logic grid built through the solver, so you never have to guess.           | CrossPlay |
+| **Dungeon Grid** | A nonogram whose clues are a dungeon. 64 of them.                            | CrossPlay |
+| **Who Knew**     | A party game for a table and one device.                                     | CrossPlay |
+| **Camel Market** | The two-player trading game, solo or nearby.                                 | CrossPlay |
+| **Whodunit**     | A logic grid built through the solver, so you never have to guess.           | CrossPlay |
 | **Checkers**     | Draughts with flying kings; taking is your choice, a jump chain is one move. | CrossPlay |
-| **Connect Four** | Drop a disc, get four in a line. Seven columns, one tap each.                | CrossPlay |
-| **Yahtzee**      | Thirteen boxes, three rolls a turn, and the Joker rules in full.             | CrossPlay |
+| **Four in a Row** | Drop a disc, get four in a line. Seven columns, one tap each.                | CrossPlay |
+| **Five Dice**    | Thirteen boxes, three rolls a turn, and the Joker rules in full.             | CrossPlay |
 | **Knucklebones** | Cult of the Lamb's dice game. Matching dice multiply; yours destroy theirs.  | CrossPlay |
 | **Minesweeper**  | Tap to dig, hold to flag, tap a finished number to chord its neighbours.     | CrossPlay |
 | **Sudoku**       | Generated on the device and graded by the technique it needs, not the clues. | CrossPlay |
-| **Picross**     | Fill the grid from the clues and a picture appears. Wrong fills lock in.     | CrossPlay |
-| **Sea Salt**     | Sea Salt & Paper: collect duos, bet on STOP or LAST CHANCE.                  | CrossPlay |
+| **Nonograms**   | Fill the grid from the clues and a picture appears. Wrong fills lock in.     | CrossPlay |
+| **Seashore**     | A two-player card game: collect duos, bet on STOP or LAST CHANCE.                  | CrossPlay |
 | **Forehead**     | Screen against your forehead, the room shouts clues, sixty seconds.          | CrossPlay |
 | **Trivia**       | 50,000 questions off 42 years of Jeopardy. Read them out, or play alone.     | CrossPlay |
-| **Wavelength**   | A hidden point on a spectrum, one clue, and the whole table arguing.         | CrossPlay |
+| **Spectrum Guess** | A hidden point on a spectrum, one clue, and the whole table arguing.         | CrossPlay |
 | **Go**           | 9x9, 13x13 or 19x19, against the device or someone next to you. It counts.   | CrossPlay |
 | **Hex**          | Join your two edges before they join theirs. No captures, and no draws.      | CrossPlay |
-| **Wordle**       | Six guesses for the day's word, with every past day in an archive.           | CrossPlay |
+| **Five Letters** | Six guesses for the day's word, with every past day in an archive.           | CrossPlay |
 | **Tic Tac Toe**  | Against the device at two strengths, or two of you passing it across.        | CrossRetro |
 | **Hangman**      | Twelve lives and a word, from your own lists on the card or the built-in one.| CrossRetro |
-| **Game Boy**     | Your own .gb and .gbc dumps from `/Games/GB/`, saves beside them.            | CrossRetro |
-| **Apple II**     | Apple II+ disk images from `/Games/Apple2/`, with your own ROMs.             | CrossRetro |
+| **GB Emulator**  | Plays your own Game Boy .gb and .gbc dumps from `/Games/GB/`, saves beside them.            | CrossRetro |
+| **A2 Emulator**  | Apple II+ disk images from `/Games/Apple2/`, with your own ROMs.             | CrossRetro |
 | **2048**         | Slide the tiles, merge the pairs, by swipe or by arrow.                      | CrossNext |
-| **Othello**      | Flip the line you outflank, against the device at two strengths.             | CrossNext |
+| **Reversi**      | Flip the line you outflank, against the device at two strengths.             | CrossNext |
 | **The Intercept** | inkle's short interrogation story: what you say decides how it ends.       | CrossNext |
 | **Mahjong**      | Four sets and a pair, against three device players. Hong Kong scoring.       | CrossRetro |
 | **Mahjong Solitaire** | Match free pairs off a stacked layout. Every deal can be cleared.       | CrossRetro |
 | **FreeCell**     | The Windows patience, with its numbered deals: deal 1 is deal 1.             | CrossRetro |
 | **Train Tracks** | Connect the two stations with a single continuous set of train tracks that matches every edge count. | CrossPlay |
 | **Artillery** | A turn-based cannon duel: set angle and powder, mind the wind, and take three hits to topple the enemy castle. | CrossRetro |
-| **Ballerburg** | Arc over the central mountain and break the enemy castle: hit the king or powder magazine, or knock out both cannons. | CrossRetro |
+| **Castle Duel** | Arc over the central mountain and break the enemy castle: hit the king or powder magazine, or knock out both cannons. | CrossRetro |
 | **Shogi**        | Japanese chess, 9x9: captured pieces join your side. Three levels, or two players. | CrossRetro |
 | **Mancala**      | Sow the seeds round the board and fill your store. Three levels, or two players. | CrossRetro |
 | **Text Adventure** | Infocom-style Z-machine stories from `/Games/ZMachine/`: .z3, .z5, .z8 and .dat, with saves beside them. | CrossRetro |
-| **Memory**       | Turn two cards, find the pairs. 6, 8 or 15 pairs; the device remembers more at each level. | CrossRetro |
+| **Matching Pairs** | Turn two cards, find the pairs. 6, 8 or 15 pairs; the device remembers more at each level. | CrossRetro |
 | **Go Fish**      | Ask for a picture you hold; no luck, go fish. Pairs go down as they are made. | CrossRetro |
 | **Old Maid**     | Take a card from the other hand and pair it off. Do not be left with the Old Maid. | CrossRetro |
 | **War**          | Turn a card, the bigger number wins both. Each card has spots to count.     | CrossRetro |
@@ -147,7 +147,7 @@ play.
 |                 |                                                                          | From |
 | --------------- | ------------------------------------------------------------------------ | --- |
 | **Study**       | Anki decks with the FSRS scheduler, offline.                             | CrossPlay |
-| **Wikipedia**   | A Kiwix ZIM you convert and copy to the card, read like a book, offline.  | CrossPlay |
+| **Encyclopedia** | Wikipedia, from a Kiwix ZIM you convert and copy to the card, read like a book, offline.  | CrossPlay |
 | **Calculator**  | A calculator with keys the size of a thumb, and the sums you already did. | CrossPlay |
 | **Notes**       | Lists you tick with one hand, kept as plain text files on the card.      | CrossPlay |
 | **RSS**         | The sites you read, newest first, with their pictures. Feeds are added from a phone; links are sent over Bluetooth to read later. | CrossPlay |
@@ -155,22 +155,22 @@ play.
 | **Reading Stats** | Minutes read a day, this week's total, your streak, and the books you finished this year. | CrossPlay |
 | **Flashcards**  | Anki and CSV decks imported from the card, reviewed with Study's scheduler. | CrossNext |
 | **Reading Quest** | A role-playing campaign you advance by reading. Art and text live on the card; see [Art for Reading Quest and PET](#art-for-reading-quest-and-pet). | CrossNext |
-| **Pomodoro** | A focus timer: 15, 25 or 60 minutes, or type your own. Counts down inside a ring that empties as time passes, and rings the buzzer where the device has one. | CrossPlay |
+| **Focus Timer** | A focus timer: 15, 25 or 60 minutes, or type your own. Counts down inside a ring that empties as time passes, and rings the buzzer where the device has one. | CrossPlay |
 | **Sign** | A sign for your desk or door: BUSY, MEETING, ON CALL, OPEN TO TALK, AWAY, a BACK AT time, or your own words, full screen, turnable to landscape, and stamped with when you put it up. It stays on the screen while the device sleeps when the sleep screen is Quick Resume. | CrossPlay |
 | **Sketchpad** | A freehand drawing pad with three pen and eraser sizes, undo and redo, and a gallery of your sketches, kept as 1-bit BMPs in `/sketches/` on the card. X4 Pro only: it draws by touch. | CrossPlay |
 | **PET**         | A companion that grows with the minutes you read, with care, games, decorations and past generations. From CrossNext. Only in the pet and both images, and it needs its art on the card; see [Art for Reading Quest and PET](#art-for-reading-quest-and-pet). | CrossNext |
 | **Wallpaper Finder** | A random e-ink wallpaper from a few free wallpaper sites you can turn on or off. SAVE keeps it in `/sleep/` for the Custom sleep screen; NEXT shows another. See [docs/apps/wallfind.md](docs/apps/wallfind.md). | CrossRetro |
 | **Bible** | SWORD Bible modules you copy to `/Bible/` on the card, read a chapter at a time. Books, chapters and verses as big tiles, so John 3:16 is three taps; it reopens where you stopped, and BIBLES switches translation at the same verse. Nothing is downloaded. See [docs/apps/bible.md](docs/apps/bible.md). | CrossRetro |
 
-Eleven of the games play over **PLAY NEARBY**: Chess, Checkers, Connect Four,
-Yahtzee, Knucklebones, Battleship, Jaipur, Sea Salt, Go, Hex and Mahjong. Put
+Eleven of the games play over **PLAY NEARBY**: Chess, Checkers, Four in a
+Row, Five Dice, Knucklebones, Sea Battle, Camel Market, Seashore, Go, Hex and Mahjong. Put
 two devices next to each other and they find one another: no pairing, no room
 code, no internet. Seven of the kids games play nearby too: Memory, Go Fish,
 Old Maid, War, Snakes & Ladders, Dots & Boxes and Nim.
 
 ## The details
 
-### Game Boy
+### GB Emulator (Game Boy)
 
 Put your own `.gb` and `.gbc` files in **`/Games/GB/`** on the SD card (the web
 portal and LocalSend can put them there). The picture is 160x144 at 3x in
@@ -197,7 +197,7 @@ way out, including sleep, a crash and every boot.
 Emulation is **Peanut-GB** and **Walnut-CGB** (Game Boy Color), unmodified; the
 app is ported from **Ink-boy**.
 
-### Apple II
+### A2 Emulator (Apple II)
 
 An Apple II+ with 64KB and a Disk II, for the turn-based games of the late 70s
 and 80s: text adventures, strategy, simulations, BASIC. Put `.dsk`, `.do`,
@@ -231,7 +231,7 @@ leave. [docs/apps/zmachine.md](docs/apps/zmachine.md) has the details.
 
 ### Games for young children
 
-**Memory**, **Go Fish**, **Old Maid**, **War**, **Snakes & Ladders**, **Dots &
+**Matching Pairs**, **Go Fish**, **Old Maid**, **War**, **Snakes & Ladders**, **Dots &
 Boxes**, **Nim**, **Mazes**, **Dot to Dot**, **Colouring**, a **Jigsaw** of any
 picture and **Night Lights**. Each has three levels; the two-player ones play
 against the device, by passing it across, or on two devices.
@@ -289,11 +289,11 @@ Most of the shelf never touches the network. Of the parts that do:
   private choice.
 - **Study sync has no default server either.** Put the address of your own
   `server/study-bridge` in `/study/bridge.txt` to turn it on.
-- **Connections, Wordle and Trivia**
-  fetch what you ask them for, when you ask. Connections downloads the
+- **Four Groups, Five Letters and Trivia**
+  fetch what you ask them for, when you ask. Four Groups downloads the
   published puzzle archive in one go when you press the button for it, from a
   GitHub mirror rather than from the New York Times, and no build here ships
-  any of the puzzles. Wordle does the same from another mirror, and asks the New
+  any of the puzzles. Five Letters does the same from another mirror, and asks the New
   York Times itself only for the day or two that mirror has not caught up with,
   never for a day after today. Trivia asks
   [Open Trivia DB](https://opentdb.com) for about a thousand questions and
@@ -398,7 +398,7 @@ re-implementing anything. It stands on CrossPlay (by ma-r-s), CrossPoint
 CrossRetro is an independent fork: none of those projects runs or endorses it,
 and CrossRetro uses none of their servers.
 
-Flashcards, Reading Quest, 2048, Othello, The Intercept, Home's Carousel,
+Flashcards, Reading Quest, 2048, Reversi, The Intercept, Home's Carousel,
 Framed and Bookshelf styles and Study's long-card paging are ported from
 **CrossNext** by manuelx900
 ([manuelx900/CrossNext](https://github.com/manuelx900/CrossNext), MIT). CrossPoint's own README is kept at
@@ -427,11 +427,11 @@ Apple code or character ROM is in the firmware. It needs your own ROM dumps in
 
 Trivia questions fetched on the device come from
 [Open Trivia DB](https://opentdb.com), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
-Connections puzzles are
-the New York Times'; no build here ships any of them, and the archive is
+Four Groups plays the New York Times' Connections puzzles, which are
+the Times'; no build here ships any of them, and the archive is
 fetched, when you ask for it, from the community mirror at
 [Eyefyre/NYT-Connections-Answers](https://github.com/Eyefyre/NYT-Connections-Answers).
-Wordle's answers and its list of accepted guesses are the New York Times' too;
+Five Letters uses Wordle's answers and list of accepted guesses, the New York Times' too;
 again none are shipped, and they are fetched, when you ask, from
 [mfilej/wrdl](https://github.com/mfilej/wrdl) and, for the newest days, from
 the Times' own daily answer.
@@ -451,13 +451,14 @@ under the ICU License (ICU 1.8.1 and later), vendored at `lib/decNumber` with
 its notice; it is there so the calculator answers 0.1 + 0.2 - 0.3 with zero,
 which a binary one cannot.
 
-Where a game on the shelf carries the name of a published game, that name is
-its owner's trademark and is used to say what the thing is; game mechanics are
-not copyrightable. Sea Salt & Paper was designed by Bruno Cathala and Theo
-Riviere and is published by Bombyx. Toy Battle was designed by Paolo Mori and
-Alessandro Zucchini and is published by Repos Production. This firmware
-implements the games; it is not affiliated with, endorsed by or sponsored by
-any of their owners.
+The games and apps have names of their own. Where this README or the source
+names a published game or a machine (Game Boy, Apple II), that name is its
+owner's trademark, used only to say what a thing plays or grew out of; game
+mechanics are not copyrightable. Seashore follows Sea Salt & Paper, designed by
+Bruno Cathala and Theo Riviere and published by Bombyx. Toy Battle, in the
+source but not on the shelf, was designed by Paolo Mori and Alessandro Zucchini
+and is published by Repos Production. CrossRetro is not affiliated with,
+endorsed by or sponsored by any of their owners.
 
 Every third-party notice in one place, including what is knowingly outstanding:
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). To report a security problem,

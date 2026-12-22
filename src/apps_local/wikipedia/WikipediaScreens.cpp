@@ -542,7 +542,7 @@ int16_t footerHeight(toybox::Screen& screen) {
 // trail) above the count line, and above the keyboard when that is up. With
 // a query: the matches.
 void buildSearch(toybox::Screen& screen, const SearchModel& model) {
-  chrome(screen, model.bandTitle ? model.bandTitle : "WIKIPEDIA", nullptr, 0,
+  chrome(screen, model.bandTitle ? model.bandTitle : "ENCYCLOPEDIA", nullptr, 0,
          model.languagesBack ? ActionLanguages : 0);
   const fui::Rect body = screen.body();
   const int16_t bottom = static_cast<int16_t>(body.bottom() - model.keyboardHeight);
@@ -821,7 +821,7 @@ constexpr int16_t kCardDetail = 24;
 }  // namespace
 
 void buildChooser(toybox::Screen& screen, const ChooserModel& model) {
-  chrome(screen, "WIKIPEDIA");
+  chrome(screen, "ENCYCLOPEDIA");
   const fui::Rect body = screen.body();
   const int16_t inner = static_cast<int16_t>(body.width - kMargin * 2);
   const int16_t textWidth = static_cast<int16_t>(inner - 28);
@@ -884,7 +884,7 @@ void buildChooser(toybox::Screen& screen, const ChooserModel& model) {
 }
 
 void buildNotice(toybox::Screen& screen, const NoticeModel& model) {
-  chrome(screen, "WIKIPEDIA");
+  chrome(screen, "ENCYCLOPEDIA");
   const fui::Rect body = screen.body();
   const int16_t inner = static_cast<int16_t>(body.width - kMargin * 2);
   const int16_t top = static_cast<int16_t>(body.y + 96);

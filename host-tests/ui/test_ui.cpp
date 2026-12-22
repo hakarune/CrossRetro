@@ -3059,7 +3059,7 @@ void testBattleshipStartMenu() {
     CHECK(event.action == bshipui::ActionStartRow);
     CHECK(bshipui::startRowAt(saved, event.value) == bshipui::StartRow::Level);
   }
-  CHECK(out.target.drew("BATTLESHIP"));
+  CHECK(out.target.drew("SEA BATTLE"));
   CHECK(out.target.drew("CONTINUE"));
   // No receipt beside the word: how the game stands is drawn in the slot this
   // builder returns, in the same marks the board uses.
@@ -6794,7 +6794,7 @@ void testAnEmptyRomFolderSaysWhereToPutOne() {
   model.empty = true;
   Rendered out;
   buildGb<gbui::LibraryModel, gbui::buildLibrary>(out, model);
-  CHECK(out.target.drew("GAME BOY"));
+  CHECK(out.target.drew("GB EMULATOR"));
   bool mentionsFolder = false;
   for (const auto& run : out.target.texts) {
     if (run.text.find("/GAMES/GB/") != std::string::npos) mentionsFolder = true;
@@ -14302,7 +14302,7 @@ void testPicrossPickerHidesUnsolvedNames() {
   picrossui::PickerLayout layout;
   buildPicrossMenu(out, model, layout);
 
-  CHECK(out.target.drew("PICROSS"));
+  CHECK(out.target.drew("NONOGRAMS"));
   CHECK(out.target.drew("PLAY"));
   // Nothing on this screen is a NAME. Asserted as an ALLOW-LIST -- every run is
   // chrome, a button, a counter, a tile number or a size tab -- rather than as
@@ -14320,7 +14320,7 @@ void testPicrossPickerHidesUnsolvedNames() {
     if (!seen) tabLabels.push_back(label);
   }
   for (const FakeTarget::TextRun& run : out.target.texts) {
-    if (run.text == "PICROSS" || run.text == "PLAY" || run.text == "RESUME") continue;
+    if (run.text == "NONOGRAMS" || run.text == "PLAY" || run.text == "RESUME") continue;
     if (run.text.find('/') != std::string::npos) continue;  // the n/total counter
     if (allDigits(run.text)) continue;                      // a tile's number
     bool isTab = false;
@@ -15337,7 +15337,7 @@ void testWikipediaSearchRowsCarryTheirIndex() {
   {
     Rendered out;
     buildWikiSearch(out, model);
-    CHECK(out.target.drew("WIKIPEDIA"));
+    CHECK(out.target.drew("ENCYCLOPEDIA"));
     CHECK(out.target.drew("new y"));
     CHECK(out.target.drew("New Yorker"));
     CHECK(!out.target.drew("RANDOM ARTICLE"));
@@ -15775,7 +15775,7 @@ void testWikipediaChooserCardsOpenTheirPack() {
   model.last = 1;
   Rendered out;
   buildWikiChooser(out, model);
-  CHECK(out.target.drew("WIKIPEDIA"));
+  CHECK(out.target.drew("ENCYCLOPEDIA"));
   for (int i = 0; i < 2; ++i) {
     const FakeTarget::TextRun* name = out.target.find(model.rows[i].name);
     const FakeTarget::TextRun* waits = out.target.find(model.rows[i].continueTitle);
@@ -15843,17 +15843,17 @@ void testWikipediaChooserFitsEveryPack() {
 void testWikipediaHomeBandNamesTheLanguage() {
   wikiui::SearchModel model;
   model.footer = "50,000 ARTICLES, OCTOBER 2026";
-  model.bandTitle = "WIKIPEDIA DE";
+  model.bandTitle = "ENCYCLOPEDIA DE";
   model.languagesBack = true;
   Rendered out;
   buildWikiSearch(out, model);
-  CHECK(out.target.drew("WIKIPEDIA DE"));
+  CHECK(out.target.drew("ENCYCLOPEDIA DE"));
   CHECK(out.tap(6 + 20, toybox::kHeaderHeight / 2).action == wikiui::ActionLanguages);
   wikiui::SearchModel one;
   one.footer = "50,034 ARTICLES, MAY 2026";
   Rendered single;
   buildWikiSearch(single, one);
-  CHECK(single.target.drew("WIKIPEDIA"));
+  CHECK(single.target.drew("ENCYCLOPEDIA"));
   CHECK(!single.has(wikiui::ActionLanguages));
 }
 
@@ -20451,7 +20451,7 @@ void ballerburgScreens() {
       model.layout = bal::CastleLayout::TwinTowers;
       bui::buildMenu(screen, model);
     }
-    CHECK(menu.target.drew("BALLERBURG"));
+    CHECK(menu.target.drew("CASTLE DUEL"));
     CHECK(menu.target.drew("CPU HARD"));
     CHECK(menu.target.drew("PLAY COMPUTER"));
     CHECK(menu.target.drew("DIFFICULTY"));
@@ -20547,7 +20547,7 @@ void ballerburgScreens() {
       model.game = &game;
       bui::buildBoard(screen, model);
     }
-    CHECK(board.target.drew("BALLERBURG"));
+    CHECK(board.target.drew("CASTLE DUEL"));
     CHECK(board.target.drew("CPU NORMAL"));
     CHECK(board.target.drew("YOUR TURN"));
     CHECK(board.target.drew("ANGLE 30"));

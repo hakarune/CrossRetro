@@ -70,11 +70,11 @@ void theSecondLineIsTheOpenItem() {
 
 void aTitleMayContainSpaces() {
   bool ok = false;
-  const shelf::State s = parsed("0 7 0\nSEA SALT\n", ok);
-  checkEqual(s.openTitle, "SEA SALT", "a two-word title is one title, not two tokens");
+  const shelf::State s = parsed("0 7 0\nTIC TAC TOE\n", ok);
+  checkEqual(s.openTitle, "TIC TAC TOE", "a title of several words is one title, not several tokens");
 
   const shelf::State four = parsed("0 10 0\nCONNECT FOUR\n", ok);
-  checkEqual(four.openTitle, "CONNECT FOUR", "CONNECT FOUR survives the space");
+  checkEqual(four.openTitle, "FOUR IN A ROW", "a title renamed since resumes the same game");
 }
 
 void carriageReturnsAndPaddingAreTrimmed() {

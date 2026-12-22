@@ -531,7 +531,7 @@ bool GameBoyActivity::startGame(const char* filename) {
   if (name[0] != '\0') {
     std::snprintf(gameTitle, sizeof(gameTitle), "%s", name);
   } else {
-    std::snprintf(gameTitle, sizeof(gameTitle), "%s", useWalnutCgb ? "GAME BOY COLOR" : "GAME BOY");
+    std::snprintf(gameTitle, sizeof(gameTitle), "%s", useWalnutCgb ? "GB COLOR" : "GB");
   }
 
   // Which slot to start from. A cartridge without battery RAM has none.
@@ -2051,7 +2051,7 @@ void GameBoyActivity::drawControls() {
   const int batteryWidth = renderer.getTextWidth(UI_10_FONT_ID, battery);
   const int batteryX = std::max(0, renderer.getScreenWidth() - batteryWidth - 8);
   if (settings.showGameTitle != 0) {
-    const char* name = gameTitle[0] != '\0' ? gameTitle : "GAME BOY";
+    const char* name = gameTitle[0] != '\0' ? gameTitle : "GB EMULATOR";
     const int available = std::max(1, batteryX - titleX - 8);
     const std::string visible = renderer.truncatedText(UI_10_FONT_ID, name, available, EpdFontFamily::BOLD);
     renderer.drawText(UI_10_FONT_ID, titleX, titleY, visible.c_str(), true, EpdFontFamily::BOLD);
@@ -2164,7 +2164,7 @@ void GameBoyActivity::render(RenderLock&&) {
 
   if (!running.load(std::memory_order_acquire)) {
     renderer.clearScreen(0xFF);
-    renderer.drawCenteredText(UI_12_FONT_ID, renderer.getScreenHeight() / 2 - 32, "GAME BOY", true,
+    renderer.drawCenteredText(UI_12_FONT_ID, renderer.getScreenHeight() / 2 - 32, "GB EMULATOR", true,
                               EpdFontFamily::BOLD);
     if (error[0] != '\0') {
       renderer.drawCenteredText(UI_10_FONT_ID, renderer.getScreenHeight() / 2 + 8, error, true);

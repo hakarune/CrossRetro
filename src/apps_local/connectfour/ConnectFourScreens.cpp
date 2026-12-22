@@ -178,7 +178,7 @@ int columnAt(const fui::DeviceContext& device, const int x, const int y) {
 int howToPages() { return 3; }
 
 void buildMenu(toybox::Screen& screen, const MenuModel& model) {
-  toyboxChrome(screen, "CONNECT FOUR");
+  toyboxChrome(screen, "FOUR IN A ROW");
 
   // The front door in the documented band order: record, rule, the last
   // game's final slab with its winning four as the ornament, doors anchored
@@ -516,7 +516,7 @@ void drawGrid(toybox::Screen& screen, const int16_t top, const int16_t lip, cons
 
 void buildBoard(toybox::Screen& screen, const BoardModel& model) {
   fui::HeaderProps header;
-  header.title = "CONNECT FOUR";
+  header.title = "FOUR IN A ROW";
   header.borderEdges = fui::EdgesNone;
   toybox::headerBand(screen, header);
   screen.insetContent(fui::Insets{toybox::kGutter * 2, toybox::kMargin, toybox::kMargin, toybox::kMargin});

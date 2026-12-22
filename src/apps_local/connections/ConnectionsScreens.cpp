@@ -1139,7 +1139,7 @@ const char* todayState(const MenuModel& model) {
 }  // namespace
 
 void buildMenu(toybox::Screen& screen, const MenuModel& model) {
-  toyboxChrome(screen, "CONNECTIONS", nullptr);
+  toyboxChrome(screen, "FOUR GROUPS", nullptr);
   screen.insetContent(fui::Insets{toybox::kGutter * 3, toybox::kMargin, toybox::kMargin, toybox::kMargin});
 
   char date[16] = "NONE YET";

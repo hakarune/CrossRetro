@@ -70,7 +70,7 @@ struct SearchModel {
   int16_t keyboardHeight = 0;
   // With more than one pack on the card the band names this one ("WIKIPEDIA
   // DE") and its chevron goes back to the chooser.
-  const char* bandTitle = "WIKIPEDIA";
+  const char* bandTitle = "ENCYCLOPEDIA";
   bool languagesBack = false;
 };
 

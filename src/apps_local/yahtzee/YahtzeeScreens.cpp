@@ -182,7 +182,7 @@ void drawDie(toybox::Screen& screen, const fui::Rect& box, const int face, const
 const char* categoryName(const int index) {
   static const char* const kNames[yz::kCategories] = {
       "ONES",           "TWOS",       "THREES",         "FOURS",          "FIVES",   "SIXES",  "THREE OF A KIND",
-      "FOUR OF A KIND", "FULL HOUSE", "SMALL STRAIGHT", "LARGE STRAIGHT", "YAHTZEE", "CHANCE",
+      "FOUR OF A KIND", "FULL HOUSE", "SMALL STRAIGHT", "LARGE STRAIGHT", "FIVE OF A KIND", "CHANCE",
   };
   return kNames[index];
 }
@@ -282,7 +282,7 @@ int categoryAt(const fui::DeviceContext& device, const int x, const int y) {
 int howToPages() { return 4; }
 
 void buildMenu(toybox::Screen& screen, const MenuModel& model) {
-  toyboxChrome(screen, "YAHTZEE");
+  toyboxChrome(screen, "FIVE DICE");
 
   // The front door in the documented band order: record, rule, the personal
   // best and the hand that earned it as the ornament, doors anchored bottom.
@@ -356,7 +356,7 @@ void buildMenu(toybox::Screen& screen, const MenuModel& model) {
     drawDie(screen, box, model.yahtzeeFace, false);
   }
   char capText[32];
-  std::snprintf(capText, sizeof(capText), "%d YAHTZEES ROLLED", model.yahtzees);
+  std::snprintf(capText, sizeof(capText), "FIVE OF A KIND: %d", model.yahtzees);
   fui::TextStyle cap;
   cap.font = toybox::kTileFont;
   cap.align = fui::TextAlign::Center;
@@ -386,7 +386,7 @@ int16_t howToDiagram(toybox::Screen& screen, const int16_t top, const int page) 
   // The pay table, name left, value right, the card's own hairline between
   // rows.
   static const char* const kNames[7] = {"THREE OF A KIND", "FOUR OF A KIND", "FULL HOUSE", "SMALL STRAIGHT",
-                                        "LARGE STRAIGHT",  "YAHTZEE",        "CHANCE"};
+                                        "LARGE STRAIGHT",  "FIVE OF A KIND", "CHANCE"};
   static const char* const kValues[7] = {"ALL FIVE DICE", "ALL FIVE DICE", "25", "30", "40", "50", "ALL FIVE DICE"};
   constexpr int16_t kRowH = 32;
   const int16_t width = static_cast<int16_t>(device.width - toybox::kMargin * 2);
@@ -412,7 +412,7 @@ const char* const kHowToLines[] = {
     "ROLL FIVE DICE. TAP THE ONES YOU WANT TO KEEP AND ROLL AGAIN, UP TO THREE ROLLS.",
     "THEN PUT THE HAND IN ONE BOX ON YOUR CARD. EVERY BOX IS USED EXACTLY ONCE.",
     "SIXTY-THREE IN THE TOP HALF EARNS THIRTY-FIVE MORE. THIRTEEN TURNS EACH.",
-    "A SECOND YAHTZEE SCORES 100 MORE, AND MAY FORCE THE ONE MARKED BOX.",
+    "A SECOND FIVE OF A KIND SCORES 100 MORE, AND MAY FORCE THE ONE MARKED BOX.",
 };
 
 }  // namespace
@@ -448,7 +448,7 @@ void buildHowTo(toybox::Screen& screen, const HowToModel& model) {
 
 void buildCard(toybox::Screen& screen, const CardModel& model) {
   fui::HeaderProps header;
-  header.title = "YAHTZEE";
+  header.title = "FIVE DICE";
   header.borderEdges = fui::EdgesNone;
   toybox::headerBand(screen, header);
   // The menu face draws this and the card face did not, which is the
@@ -469,7 +469,7 @@ void buildCard(toybox::Screen& screen, const CardModel& model) {
   // there is nothing to say while you can still roll, and nothing to roll once
   // you cannot.
   fui::ButtonProps action;
-  char rollLabel[24];
+  char rollLabel[32];
   // A capsule that cannot act DIMS. It was solid black with a white knockout,
   // identical to a live ROLL, so a player learns "the black bar is the button"
   // and then taps it twice for nothing. Jaipur and Battleship both already do
@@ -479,7 +479,7 @@ void buildCard(toybox::Screen& screen, const CardModel& model) {
     action.action = fui::NO_ACTION;
     action.styles = toybox::disabledButtonStyles();
   } else if (stage == yz::Stage::Spent) {
-    action.label = model.joker ? "YAHTZEE! TAKE THE MARKED BOX" : "TAKE A BOX";
+    action.label = model.joker ? "FIVE ALIKE! MARKED BOX ONLY" : "TAKE A BOX";
     action.action = fui::NO_ACTION;
     action.styles = toybox::disabledButtonStyles();
   } else {
@@ -488,7 +488,7 @@ void buildCard(toybox::Screen& screen, const CardModel& model) {
       // The one moment in Yahtzee where a free row refuses a tap. Unexplained,
       // twelve boxes silently stop showing previews and the card reads as
       // simply dead.
-      std::snprintf(rollLabel, sizeof(rollLabel), "YAHTZEE! ONE BOX ONLY");
+      std::snprintf(rollLabel, sizeof(rollLabel), "FIVE ALIKE! ONE BOX ONLY");
     } else {
       std::snprintf(rollLabel, sizeof(rollLabel), left == yz::kRollsPerTurn ? "ROLL" : "ROLL AGAIN (%d LEFT)", left);
     }

@@ -8,6 +8,33 @@ namespace shelf {
 
 namespace {
 
+struct Renamed {
+  const char* was;
+  const char* now;
+};
+
+constexpr Renamed kRenamed[] = {
+    {"BATTLESHIP", "SEA BATTLE"},
+    {"CONNECTIONS", "FOUR GROUPS"},
+    {"D&DIAGRAMS", "DUNGEON GRID"},
+    {"INSIDER", "WHO KNEW"},
+    {"JAIPUR", "CAMEL MARKET"},
+    {"SEA SALT", "SEASHORE"},
+    {"MURDLE", "WHODUNIT"},
+    {"CONNECT FOUR", "FOUR IN A ROW"},
+    {"YAHTZEE", "FIVE DICE"},
+    {"PICROSS", "NONOGRAMS"},
+    {"WAVELENGTH", "SPECTRUM GUESS"},
+    {"WORDLE", "FIVE LETTERS"},
+    {"OTHELLO", "REVERSI"},
+    {"MEMORY", "MATCHING PAIRS"},
+    {"POMODORO", "FOCUS TIMER"},
+    {"GAME BOY", "GB EMULATOR"},
+    {"APPLE II", "A2 EMULATOR"},
+    {"WIKIPEDIA", "ENCYCLOPEDIA"},
+    {"BALLERBURG", "CASTLE DUEL"},
+};
+
 int clampItem(const long value, const int limit) {
   if (value < 0 || limit <= 0) return 0;
   return value > limit ? limit : static_cast<int>(value);
@@ -30,12 +57,22 @@ bool readTitleLine(const char* afterPosition, char* out) {
   const size_t length = static_cast<size_t>(end - start);
   if (length == 0 || length > MAX_ITEM_TITLE) return false;
 
-  std::memcpy(out, start, length);
-  out[length] = '\0';
+  char held[MAX_ITEM_TITLE + 1];
+  std::memcpy(held, start, length);
+  held[length] = '\0';
+  std::snprintf(out, MAX_ITEM_TITLE + 1, "%s", currentTitle(held));
   return true;
 }
 
 }  // namespace
+
+const char* currentTitle(const char* title) {
+  if (title == nullptr) return title;
+  for (const Renamed& item : kRenamed) {
+    if (std::strcmp(item.was, title) == 0) return item.now;
+  }
+  return title;
+}
 
 bool parseState(const char* text, const int folderCount, const int* itemLimits, State& out) {
   if (text == nullptr || itemLimits == nullptr || folderCount <= 0 || folderCount > MAX_FOLDERS) return false;

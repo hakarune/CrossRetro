@@ -61,6 +61,12 @@ constexpr size_t constexprLength(const char* s) {
   return n;
 }
 
+// FORK CHANGE (CrossRetro): nineteen items were renamed on 2026-12-21 away from
+// other people's trademarks. The card keys on titles, so a title an earlier
+// firmware wrote becomes today's here; anything else comes back unchanged.
+// Both files that hold titles (this one and shelf-hidden.cfg) read through it.
+const char* currentTitle(const char* title);
+
 // Parse `text` (NUL-terminated file contents) into `out`.
 //
 // Returns false and leaves `out` untouched when the first line is not a

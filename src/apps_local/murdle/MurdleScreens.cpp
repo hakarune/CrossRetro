@@ -629,7 +629,7 @@ CaseReport buildCase(toybox::Screen& screen, const CaseModel& model) {
   // Icons rather than words because there is no room for two words beside the
   // title, and because a lattice and a folder are told apart at a glance where
   // "GRID" and "INFO" have to be read.
-  chrome(screen, "MURDLE", nullptr);
+  chrome(screen, "WHODUNIT", nullptr);
   {
     const fui::Rect band = toybox::headerBandRect(screen);
     const int here = static_cast<int>(model.face);
@@ -928,7 +928,7 @@ void miniGrid(toybox::Screen& screen, const murdle::Puzzle& puzzle, const murdle
 }  // namespace
 
 void buildMenu(toybox::Screen& screen, const MenuModel& model) {
-  chrome(screen, "MURDLE", tierName(model.tier));
+  chrome(screen, "WHODUNIT", tierName(model.tier));
   menuDoors(screen, model);
   const fui::Rect body = screen.body();
   auto& target = screen.target();
@@ -1081,7 +1081,7 @@ void buildAccuse(toybox::Screen& screen, const AccuseModel& model) {
 }
 
 void buildVerdict(toybox::Screen& screen, const VerdictModel& model) {
-  chrome(screen, "MURDLE", "");
+  chrome(screen, "WHODUNIT", "");
   if (model.puzzle == nullptr) return;
   const fui::Rect body = screen.body();
   auto& target = screen.target();
@@ -1133,7 +1133,7 @@ void buildVerdict(toybox::Screen& screen, const VerdictModel& model) {
 }
 
 void buildConfirmNew(toybox::Screen& screen) {
-  chrome(screen, "MURDLE", "");
+  chrome(screen, "WHODUNIT", "");
   const fui::Rect body = screen.body();
   screen.target().text(toybox::inkCentred(fui::makeRect(body.x, body.y, body.width, 56), toybox::kDisplayCut),
                        "DROP THIS CASE?", styled(toybox::kDisplayFont, fui::TextAlign::Left));

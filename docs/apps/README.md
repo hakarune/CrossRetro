@@ -9,6 +9,10 @@ something that shipped six weeks ago reads like unfinished work if nothing says
 otherwise. Where a file is a record rather than a description, it says so in its
 own first paragraph.
 
+These pages keep the names the games had before 2026-12-21, which are still the
+names of their folders. The titles on the shelf today are in
+[changes.md](../crossretro/changes.md).
+
 ## What an app is, and how to use it
 
 The fork's only user-facing app docs. `USER_GUIDE.md` at the repository root is

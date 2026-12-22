@@ -276,7 +276,7 @@ const char* startRowLabel(const StartRow row) {
 }
 
 fui::Rect buildStartMenu(toybox::Screen& screen, const StartModel& model) {
-  toyboxChrome(screen, "SEA SALT");
+  toyboxChrome(screen, "SEASHORE");
 
   char record[64];
   std::snprintf(record, sizeof(record), "%d PLAYED   %d WON", model.played, model.won);
@@ -429,7 +429,7 @@ fui::Rect buildBoard(toybox::Screen& screen, const BoardModel& model) {
   constexpr int kScoreChars = toybox::kIntChars + toybox::kIntChars + toybox::literalChars(" - ") + 1;
   char score[kScoreChars];
   std::snprintf(score, sizeof(score), "%d - %d", model.yourTotal, model.theirTotal);
-  toyboxChrome(screen, "SEA SALT", score);
+  toyboxChrome(screen, "SEASHORE", score);
 
   // Top to bottom: facts, piles, tabs. Bottom up: pills, hint. What is left is
   // the card grid.
@@ -552,7 +552,7 @@ fui::Rect buildCallChoice(toybox::Screen& screen, const CallModel& model) {
 fui::Rect buildRoundOver(toybox::Screen& screen, const RoundModel& model) {
   char title[24];
   std::snprintf(title, sizeof(title), "ROUND %d", model.round);
-  toyboxChrome(screen, model.matchOver ? "SEA SALT" : title);
+  toyboxChrome(screen, model.matchOver ? "SEASHORE" : title);
 
   auto& target = screen.target();
   const fui::Rect headline = screen.takeTop(34, toybox::kGutter / 2);

@@ -168,9 +168,9 @@ bool WikipediaActivity::openPack(const int index) {
     for (char& c : code) {
       if (c >= 'a' && c <= 'z') c = static_cast<char>(c - 'a' + 'A');
     }
-    bandTitle_ = "WIKIPEDIA " + code;
+    bandTitle_ = "ENCYCLOPEDIA " + code;
   } else {
-    bandTitle_ = "WIKIPEDIA";
+    bandTitle_ = "ENCYCLOPEDIA";
   }
   // The root pack's cache is where it always was; every other pack's is a
   // folder of it that no numbered article and no file of the root's can be.

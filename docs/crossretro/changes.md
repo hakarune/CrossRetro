@@ -318,6 +318,41 @@ one piece, each piece in one part and about a cell in size, every tab where
 its edge says), the scaling and a whole game at each level. See
 [docs/apps/kids.md](../apps/kids.md).
 
+### New names for nineteen games and apps (2026-12-21)
+
+Titles that were someone's trademark or the name of a published game were
+replaced on the shelf, in the games' own headers and in the README. The
+folders, class names and save files keep their old names, so saves carry over
+and upstream merges stay clean.
+
+| Was | Now | Folder |
+| --- | --- | --- |
+| Battleship | Sea Battle | `battleship` |
+| Connections | Four Groups | `connections` |
+| D&Diagrams | Dungeon Grid | `dungeon` |
+| Insider | Who Knew | `insider` |
+| Jaipur | Camel Market | `jaipur` |
+| Murdle | Whodunit | `murdle` |
+| Connect Four | Four in a Row | `connectfour` |
+| Yahtzee | Five Dice | `yahtzee` |
+| Picross | Nonograms | `picross` |
+| Sea Salt | Seashore | `seasalt` |
+| Wavelength | Spectrum Guess | `wavelength` |
+| Wordle | Five Letters | `wordle` |
+| Othello | Reversi | `othello` |
+| Memory | Matching Pairs | `kids/memory` |
+| Pomodoro | Focus Timer | `pomodoro` |
+| Game Boy | GB Emulator | `gameboy` |
+| Apple II | A2 Emulator | `apple2` |
+| Wikipedia | Encyclopedia | `wikipedia` |
+| Ballerburg | Castle Duel | `ballerburg` |
+
+The card stores hidden items and the open game by title, so
+`shelf::currentTitle` (`ShelfState.cpp`) turns an old title into the new one
+when those files are read: a hidden game stays hidden. Yahtzee's box is FIVE OF
+A KIND. Text that says what an app plays or reads still names it: SEARCH
+WIKIPEDIA, or the message that no Apple II ROM was found.
+
 ### Faster taps in the jigsaw and the Apple II keyboard (2026-12-20)
 
 Filmed at 240 frames a second on the X4 Pro, picking up a jigsaw piece took

@@ -122,7 +122,7 @@ void YahtzeeActivity::takeOpponentTurn() {
 
 const char* YahtzeeActivity::linkHeadline() const {
   if (linkPhase() == linkplay::PlayBase::Phase::Searching) return "LOOKING FOR A PLAYER";
-  if (!yz::over(game)) return "YAHTZEE";
+  if (!yz::over(game)) return "FIVE DICE";
   const int mine = yz::total(game.card[seat]);
   const int theirs = yz::total(game.card[1 - seat]);
   if (mine == theirs) return "A TIE";

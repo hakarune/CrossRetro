@@ -181,7 +181,7 @@ void ConnectFourActivity::takeOpponentTurn() {
 
 const char* ConnectFourActivity::linkHeadline() const {
   if (linkPhase() == linkplay::PlayBase::Phase::Searching) return "LOOKING FOR A PLAYER";
-  if (game.outcome == c4::Outcome::Running) return "CONNECT FOUR";
+  if (game.outcome == c4::Outcome::Running) return "FOUR IN A ROW";
   if (game.outcome == c4::Outcome::Draw) return "A DRAW";
   const bool won = (seat == c4::kLight && game.outcome == c4::Outcome::LightWins) ||
                    (seat == c4::kDark && game.outcome == c4::Outcome::DarkWins);

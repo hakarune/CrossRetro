@@ -122,7 +122,7 @@ class WikipediaActivity final : public Activity {
   std::vector<std::string> packDetails_;
   std::vector<std::string> packCodes_;
   int chosenRow_ = -1;
-  std::string bandTitle_ = "WIKIPEDIA";
+  std::string bandTitle_ = "ENCYCLOPEDIA";
   // Per pack: its article cache (the root pack keeps the one it always had),
   // the heading its builder put over the infobox, the keyboard its titles need.
   std::string cacheRoot_;

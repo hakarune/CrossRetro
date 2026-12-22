@@ -438,7 +438,7 @@ void buildBoard(toybox::Screen& screen, const BoardModel& model, Layout& layout)
 
   char progress[toybox::kSlashCounterChars];
   std::snprintf(progress, sizeof(progress), "%d/%d", model.solvedCount, model.total);
-  chrome(screen, "PICROSS", progress);
+  chrome(screen, "NONOGRAMS", progress);
   screen.insetContent(fui::Insets{toybox::kGutter, toybox::kMargin, toybox::kMargin, toybox::kMargin});
 
   // The mode toggle sits at the very bottom, under the thumb. The RESTART /
@@ -828,7 +828,7 @@ void buildMenu(toybox::Screen& screen, const MenuModel& model, PickerLayout& lay
   layout = PickerLayout{};
   char progress[toybox::kSlashCounterChars];
   std::snprintf(progress, sizeof(progress), "%d/%d", model.solvedCount, model.total);
-  chrome(screen, "PICROSS", progress);
+  chrome(screen, "NONOGRAMS", progress);
   screen.insetContent(fui::Insets{toybox::kGutter, toybox::kMargin, toybox::kMargin, toybox::kMargin});
 
   // The big front-door button: PLAY the next unsolved, or RESUME the one in

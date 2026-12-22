@@ -166,7 +166,7 @@ with open(os.path.join(apps_local, "Shelf.cpp"), encoding="utf-8") as f:
 check(len(shelved) >= 20, "Shelf.cpp's app includes were not found", f"found {len(shelved)}")
 nearby_dirs &= shelved
 
-# A title need not be its folder's name (BATTLESHIP's became SEA BATTLE), so the
+# A title need not be its folder's name (BATTLESHIP's became FLEET HUNT), so the
 # shelf's own rows say what each folder is called: "<title>", icon, <Name>Activity.
 class_dir = {cls: key(d) for d, cls in re.findall(r'^#include "(\w+)/(\w+)Activity\.h"', shelf, re.M)}
 dir_title = {}

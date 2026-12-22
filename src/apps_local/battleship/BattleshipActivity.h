@@ -34,7 +34,7 @@ class BattleshipActivity final : public linkplay::LinkActivity {
   // the same. What is left is only what battleship can answer.
   linkplay::PlayBase& linkState() override { return link; }
   const linkplay::PlayBase& linkState() const override { return link; }
-  const char* linkGameTitle() const override { return "SEA BATTLE"; }
+  const char* linkGameTitle() const override { return "FLEET HUNT"; }
   const char* linkHeadline() const override;
   void onMatchStart(bool goesFirst) override;
   bool takeOpponentState() override;

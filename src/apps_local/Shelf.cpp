@@ -143,12 +143,12 @@ constexpr shelf::Item kGames[] = {
     // FORK CHANGE (CrossRetro): the Z-machine, for Infocom-style stories.
     {"TEXT ADVENTURE", &icon_zmachine_32, &ZMachineActivity::create},
     {"CHESS", &icon_chess_32, &ChessActivity::create},
-    {"SEA BATTLE", &icon_battleship_32, &BattleshipActivity::create},
+    {"FLEET HUNT", &icon_battleship_32, &BattleshipActivity::create},
     {"FOUR GROUPS", &icon_connections_32, &ConnectionsActivity::create},
     {"SOLITAIRE", &icon_solitaire_32, &SolitaireActivity::create},
     {"HEARTS", &icon_hearts_32, &HeartsActivity::create},
     {"DUNGEON GRID", &icon_dungeon_32, &DungeonActivity::create},
-    {"WHO KNEW", &icon_insider_32, &InsiderActivity::create},
+    {"INSIDER", &icon_insider_32, &InsiderActivity::create},
     {"CAMEL MARKET", &icon_jaipur_32, &JaipurActivity::create},
     {"SEASHORE", &icon_seasalt_32, &SeaSaltActivity::create},
     {"WHODUNIT", &icon_murdle_32, &MurdleActivity::create},
@@ -178,8 +178,8 @@ constexpr shelf::Item kGames[] = {
     {"TIC TAC TOE", &icon_tictactoe_32, &TicTacToeActivity::create},
     {"HANGMAN", &icon_hangman_32, &HangmanActivity::create},
     // Ported from CrossNext (MIT); see docs/apps/crossnext-ports.md. Appended.
-    {"2048", &icon_g2048_32, &Game2048Activity::create},
-    {"REVERSI", &icon_othello_32, &OthelloActivity::create},
+    {"DOUBLING TILES", &icon_g2048_32, &Game2048Activity::create},
+    {"FLIP DISCS", &icon_othello_32, &OthelloActivity::create},
     {"THE INTERCEPT", &icon_intercept_32, &InterceptActivity::create},
     // CrossRetro's own. Appended.
     {"MAHJONG", &icon_mahjong_32, &MahjongActivity::create},
@@ -191,7 +191,7 @@ constexpr shelf::Item kGames[] = {
     {"SHOGI", &icon_shogi_32, &ShogiActivity::create},
     {"MANCALA", &icon_mancala_32, &MancalaActivity::create},
     // CrossRetro's own. Appended, so no row above it moves.
-    {"CASTLE DUEL", &icon_artillery_32, &BallerburgActivity::create},
+    {"BALLERBURG", &icon_artillery_32, &BallerburgActivity::create},
 #if CROSSRETRO_APP_KIDS
     // The kids games (src/apps_local/kids): CrossRetro's own, art from the
     // owner's card-corner and childsplay-modern. Appended.
@@ -231,7 +231,7 @@ constexpr shelf::Item kApps[] = {
     {"READING QUEST", &kReadingQuestIcon, &ReadingQuestActivity::create},
 #endif
     // Appended so no row above it moves.
-    {"FOCUS TIMER", &icon_pomodoro_32, &PomodoroActivity::create},
+    {"TIMER", &icon_pomodoro_32, &PomodoroActivity::create},
     {"SIGN", &icon_sign_32, &SignActivity::create},
 #if CROSSRETRO_APP_PET
     // CrossNext's PET, which grows with reading time. Appended, like RSS. Only
@@ -247,7 +247,7 @@ constexpr shelf::Item kApps[] = {
 #if !CROSSRETRO_EDITION_X4
     // From CrossPlay 1.16.5 (cc45ebf3). Drawing is by touch, so the X4 edition,
     // which has none, leaves it out.
-    {"SKETCHPAD", &icon_sketchpad_32, &SketchActivity::create},
+    {"DRAWING", &icon_sketchpad_32, &SketchActivity::create},
 #endif
 };
 

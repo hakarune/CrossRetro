@@ -147,7 +147,7 @@ Twenty-seven of the sixty-two directories use Back and nothing else.
 > Text Adventure, Toy Battle, Train Tracks (undo and redo, and paging its
 > how-to), Wavelength and Yahtzee,
 > alongside Bible (turning pages), Flashcards, Notes, Reading Stats, RSS,
-> Sketchpad (undo and redo, and paging its gallery),
+> Drawing (undo and redo, and paging its gallery),
 > Weather (its pages of places) and Wikipedia.
 > Study reads the reader's PageForward/PageBack instead, which honour the
 > side-button layout setting and are not counted here. The rule in section 4 is

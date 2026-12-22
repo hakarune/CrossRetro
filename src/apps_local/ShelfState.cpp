@@ -14,10 +14,11 @@ struct Renamed {
 };
 
 constexpr Renamed kRenamed[] = {
-    {"BATTLESHIP", "SEA BATTLE"},
+    {"BATTLESHIP", "FLEET HUNT"},
+    {"SEA BATTLE", "FLEET HUNT"},
     {"CONNECTIONS", "FOUR GROUPS"},
     {"D&DIAGRAMS", "DUNGEON GRID"},
-    {"INSIDER", "WHO KNEW"},
+    {"WHO KNEW", "INSIDER"},
     {"JAIPUR", "CAMEL MARKET"},
     {"SEA SALT", "SEASHORE"},
     {"MURDLE", "WHODUNIT"},
@@ -26,13 +27,17 @@ constexpr Renamed kRenamed[] = {
     {"PICROSS", "NONOGRAMS"},
     {"WAVELENGTH", "SPECTRUM GUESS"},
     {"WORDLE", "FIVE LETTERS"},
-    {"OTHELLO", "REVERSI"},
+    {"OTHELLO", "FLIP DISCS"},
+    {"REVERSI", "FLIP DISCS"},
+    {"2048", "DOUBLING TILES"},
+    {"SKETCHPAD", "DRAWING"},
     {"MEMORY", "MATCHING PAIRS"},
-    {"POMODORO", "FOCUS TIMER"},
+    {"POMODORO", "TIMER"},
+    {"FOCUS TIMER", "TIMER"},
     {"GAME BOY", "GB EMULATOR"},
     {"APPLE II", "A2 EMULATOR"},
     {"WIKIPEDIA", "ENCYCLOPEDIA"},
-    {"BALLERBURG", "CASTLE DUEL"},
+    {"CASTLE DUEL", "BALLERBURG"},
 };
 
 int clampItem(const long value, const int limit) {

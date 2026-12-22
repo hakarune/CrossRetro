@@ -361,7 +361,7 @@ void PomodoroActivity::render(RenderLock&& lock) {
   toybox::Frame frame(target, target.deviceContext(), noInput, interactions_);
   toybox::Screen screen(frame);
   fui::HeaderProps header;
-  header.title = "FOCUS TIMER";
+  header.title = "TIMER";
   header.borderEdges = fui::EdgesNone;
   toybox::headerBand(screen, header);
 

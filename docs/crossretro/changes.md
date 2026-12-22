@@ -327,10 +327,9 @@ and upstream merges stay clean.
 
 | Was | Now | Folder |
 | --- | --- | --- |
-| Battleship | Sea Battle | `battleship` |
+| Battleship | Fleet Hunt | `battleship` |
 | Connections | Four Groups | `connections` |
 | D&Diagrams | Dungeon Grid | `dungeon` |
-| Insider | Who Knew | `insider` |
 | Jaipur | Camel Market | `jaipur` |
 | Murdle | Whodunit | `murdle` |
 | Connect Four | Four in a Row | `connectfour` |
@@ -339,19 +338,28 @@ and upstream merges stay clean.
 | Sea Salt | Seashore | `seasalt` |
 | Wavelength | Spectrum Guess | `wavelength` |
 | Wordle | Five Letters | `wordle` |
-| Othello | Reversi | `othello` |
+| Othello | Flip Discs | `othello` |
+| 2048 | Doubling Tiles | `game2048` |
+| Sketchpad | Drawing | `sketch` |
 | Memory | Matching Pairs | `kids/memory` |
-| Pomodoro | Focus Timer | `pomodoro` |
+| Pomodoro | Timer | `pomodoro` |
 | Game Boy | GB Emulator | `gameboy` |
 | Apple II | A2 Emulator | `apple2` |
 | Wikipedia | Encyclopedia | `wikipedia` |
-| Ballerburg | Castle Duel | `ballerburg` |
 
 The card stores hidden items and the open game by title, so
 `shelf::currentTitle` (`ShelfState.cpp`) turns an old title into the new one
 when those files are read: a hidden game stays hidden. Yahtzee's box is FIVE OF
 A KIND. Text that says what an app plays or reads still names it: SEARCH
 WIKIPEDIA, or the message that no Apple II ROM was found.
+
+Five titles in release 1.24.2-rc.3 were different. Insider was WHO KNEW and
+Ballerburg CASTLE DUEL: a search of the trademark registers found no mark for
+either game, so both have their own names back. Battleship was SEA BATTLE and
+Pomodoro FOCUS TIMER, which turned out to be registered in the US for video
+games and for timers. Othello was REVERSI, a registered mark in Europe. All
+five are still read from the card. 2048 and Sketchpad are new in 1.24.3-rc.4;
+both are registered in the US for software of their kind.
 
 ### Faster taps in the jigsaw and the Apple II keyboard (2026-12-20)
 

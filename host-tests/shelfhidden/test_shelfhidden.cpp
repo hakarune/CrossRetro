@@ -65,6 +65,14 @@ void testOneTitlePerLine() {
   check(renamed.contains("SEASHORE"), "a renamed item is hidden under its new title");
   check(renamed.contains("FOUR IN A ROW") && !renamed.contains("CONNECT FOUR"), "and not under its old one");
   check(renamed.size() == 2, "old and new title together are one item");
+
+  // Titles only 1.24.2-rc.3 used: two names were given back, two were replaced.
+  const shelf::HiddenSet restored = parsed("WHO KNEW\nBALLERBURG\n");
+  check(restored.contains("INSIDER") && !restored.contains("WHO KNEW"), "a title given back is hidden under it");
+  check(restored.contains("BALLERBURG"), "and a file from before the rename needs no change");
+  const shelf::HiddenSet replaced = parsed("BATTLESHIP\nSEA BATTLE\nPOMODORO\nFOCUS TIMER\nOTHELLO\nREVERSI\n");
+  check(replaced.contains("FLEET HUNT") && replaced.contains("TIMER") && replaced.contains("FLIP DISCS"), "every past title leads to today's");
+  check(replaced.size() == 3, "and each pair is one item");
 }
 
 void testTheRoundTrip() {

@@ -544,7 +544,7 @@ fui::Rect gameButtonRect(const fui::DeviceContext& device, const int index) {
 void buildMenu(toybox::Screen& screen, const MenuModel& model) {
   char right[48];
   std::snprintf(right, sizeof(right), "CPU %.8s", difficultyName(model.difficulty));
-  toyboxChrome(screen, "CASTLE DUEL", right);
+  toyboxChrome(screen, "BALLERBURG", right);
 
   const fui::Rect line = screen.takeTop(26);
   fui::TextStyle caption;
@@ -636,7 +636,7 @@ void buildBoard(toybox::Screen& screen, const BoardModel& model) {
   }
 
   fui::HeaderProps header;
-  header.title = "CASTLE DUEL";
+  header.title = "BALLERBURG";
   header.rightLabel = right;
   header.subtitleText = fui::TextStyle{};
   header.subtitleText.font = toybox::kUiFont;

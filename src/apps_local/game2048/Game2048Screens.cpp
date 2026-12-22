@@ -108,7 +108,7 @@ void pill(toybox::Screen& screen, const fui::Rect& rect, const char* label, cons
 }
 
 void buildMenu(toybox::Screen& screen, const Model& model) {
-  toybox::backChrome(screen, "2048", ActionBack);
+  toybox::backChrome(screen, "DOUBLING TILES", ActionBack);
   const g::State& state = *model.state;
   const fui::Rect top = screen.takeTop(kScoreLine);
   scoreLine(screen, top, state.score, model.best);
@@ -179,7 +179,7 @@ void buildBoard(toybox::Screen& screen, const Model& model) {
   const g::State& state = *model.state;
   char right[kNumberChars];
   std::snprintf(right, sizeof(right), "%llu", static_cast<unsigned long long>(state.score));
-  toybox::backChrome(screen, "2048", ActionBack, right);
+  toybox::backChrome(screen, "DOUBLING TILES", ActionBack, right);
   const fui::DeviceContext device = screen.device();
   const fui::Rect board = boardRect(device);
   const fui::Rect up = moveRect(device, g::Direction::Up);

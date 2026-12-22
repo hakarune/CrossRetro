@@ -804,7 +804,7 @@ void SketchActivity::drawCanvasView() {
   if (sketchCount_ > 1 || config_.activeId > 1) {
     sketch::formatSketchTitle(config_.activeId, titleBuf, sizeof(titleBuf));
   } else {
-    std::snprintf(titleBuf, sizeof(titleBuf), "SKETCHPAD");
+    std::snprintf(titleBuf, sizeof(titleBuf), "DRAWING");
   }
 
   fui::HeaderProps header;

@@ -262,7 +262,7 @@ void formatClock(const int secondsLeft, char* out, const int cap) {
 // ---------------------------------------------------------------------------
 
 void buildMenu(toybox::Screen& screen, const MenuModel& model) {
-  chrome(screen, "WHO KNEW", nullptr);
+  chrome(screen, "INSIDER", nullptr);
   screen.insetContent(fui::Insets{toybox::kGutter * 3, toybox::kMargin, toybox::kMargin, toybox::kMargin});
   const fui::Rect body = screen.body();
 
@@ -626,7 +626,7 @@ void buildVote(toybox::Screen& screen, const VoteModel& model) {
 // ---------------------------------------------------------------------------
 
 void buildReveal(toybox::Screen& screen, const RevealModel& model) {
-  chrome(screen, "WHO KNEW", nullptr);
+  chrome(screen, "INSIDER", nullptr);
   screen.insetContent(fui::Insets{toybox::kGutter * 3, toybox::kMargin, toybox::kMargin, toybox::kMargin});
   const fui::Rect body = screen.body();
 

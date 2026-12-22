@@ -3059,7 +3059,7 @@ void testBattleshipStartMenu() {
     CHECK(event.action == bshipui::ActionStartRow);
     CHECK(bshipui::startRowAt(saved, event.value) == bshipui::StartRow::Level);
   }
-  CHECK(out.target.drew("SEA BATTLE"));
+  CHECK(out.target.drew("FLEET HUNT"));
   CHECK(out.target.drew("CONTINUE"));
   // No receipt beside the word: how the game stands is drawn in the slot this
   // builder returns, in the same marks the board uses.
@@ -19197,6 +19197,13 @@ void g2048TilesDrawTheirValue() {
   CHECK(drewLabelWhole(out, "2"));
   CHECK(drewLabelWhole(out, "2048"));
   CHECK(drewLabelWhole(out, "131072"));
+
+  // The title shares its header with the score; the longest score is 7 digits.
+  state.score = 3932100;
+  Rendered high;
+  buildOn<g2048ui::Model, g2048ui::build>(high, device(), model);
+  CHECK(drewLabelWhole(high, "DOUBLING TILES"));
+  CHECK(drewLabelWhole(high, "3932100"));
 }
 
 void g2048MenuRowsGoWhereTheySay() {
@@ -20451,7 +20458,7 @@ void ballerburgScreens() {
       model.layout = bal::CastleLayout::TwinTowers;
       bui::buildMenu(screen, model);
     }
-    CHECK(menu.target.drew("CASTLE DUEL"));
+    CHECK(menu.target.drew("BALLERBURG"));
     CHECK(menu.target.drew("CPU HARD"));
     CHECK(menu.target.drew("PLAY COMPUTER"));
     CHECK(menu.target.drew("DIFFICULTY"));
@@ -20547,7 +20554,7 @@ void ballerburgScreens() {
       model.game = &game;
       bui::buildBoard(screen, model);
     }
-    CHECK(board.target.drew("CASTLE DUEL"));
+    CHECK(board.target.drew("BALLERBURG"));
     CHECK(board.target.drew("CPU NORMAL"));
     CHECK(board.target.drew("YOUR TURN"));
     CHECK(board.target.drew("ANGLE 30"));

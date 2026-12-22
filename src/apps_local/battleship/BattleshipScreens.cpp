@@ -52,7 +52,7 @@ const char* startRowLabel(const StartRow row) {
 }
 
 fui::Rect buildStartMenu(toybox::Screen& screen, const StartModel& model) {
-  toyboxChrome(screen, "SEA BATTLE");
+  toyboxChrome(screen, "FLEET HUNT");
 
   // Your record, in one line, above a rule. Small: it is worth having but it is
   // not why you opened the app.
@@ -142,7 +142,7 @@ fui::Rect buildPlaceChrome(toybox::Screen& screen, const PlaceModel& model) {
 }
 
 fui::Rect buildBoardChrome(toybox::Screen& screen, const BoardModel& model) {
-  toyboxChrome(screen, "SEA BATTLE");
+  toyboxChrome(screen, "FLEET HUNT");
 
   // Taken before the capsule so the two can never argue about the space, and
   // drawn at the top because the eye goes there first and then to the grid.

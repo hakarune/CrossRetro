@@ -91,12 +91,12 @@ play.
 |                  |                                                                              | From |
 | ---------------- | ---------------------------------------------------------------------------- | --- |
 | **Chess**        | A full engine on the device, or a board between two of them.                 | CrossPlay |
-| **Sea Battle**   | Lay out a fleet, then hunt someone else's. The computer plays at three levels; EASY is one a young child can beat. | CrossPlay |
+| **Fleet Hunt**   | Lay out a fleet, then hunt someone else's. The computer plays at three levels; EASY is one a young child can beat. | CrossPlay |
 | **Four Groups**  | The daily word grid, with an archive of past boards.                         | CrossPlay |
 | **Solitaire**    | Klondike, turned sideways because that is the shape of a tableau.            | CrossPlay |
 | **Hearts**       | Duck the tricks. Every heart costs one and the queen of spades costs 13.     | CrossPlay |
 | **Dungeon Grid** | A nonogram whose clues are a dungeon. 64 of them.                            | CrossPlay |
-| **Who Knew**     | A party game for a table and one device.                                     | CrossPlay |
+| **Insider**      | A party game for a table and one device.                                     | CrossPlay |
 | **Camel Market** | The two-player trading game, solo or nearby.                                 | CrossPlay |
 | **Whodunit**     | A logic grid built through the solver, so you never have to guess.           | CrossPlay |
 | **Checkers**     | Draughts with flying kings; taking is your choice, a jump chain is one move. | CrossPlay |
@@ -117,15 +117,15 @@ play.
 | **Hangman**      | Twelve lives and a word, from your own lists on the card or the built-in one.| CrossRetro |
 | **GB Emulator**  | Plays your own Game Boy .gb and .gbc dumps from `/Games/GB/`, saves beside them.            | CrossRetro |
 | **A2 Emulator**  | Apple II+ disk images from `/Games/Apple2/`, with your own ROMs.             | CrossRetro |
-| **2048**         | Slide the tiles, merge the pairs, by swipe or by arrow.                      | CrossNext |
-| **Reversi**      | Flip the line you outflank, against the device at two strengths.             | CrossNext |
+| **Doubling Tiles** | 2048: slide the tiles, merge the pairs, by swipe or by arrow.                      | CrossNext |
+| **Flip Discs**   | Othello, also called Reversi: flip the line you outflank, against the device at two strengths.             | CrossNext |
 | **The Intercept** | inkle's short interrogation story: what you say decides how it ends.       | CrossNext |
 | **Mahjong**      | Four sets and a pair, against three device players. Hong Kong scoring.       | CrossRetro |
 | **Mahjong Solitaire** | Match free pairs off a stacked layout. Every deal can be cleared.       | CrossRetro |
 | **FreeCell**     | The Windows patience, with its numbered deals: deal 1 is deal 1.             | CrossRetro |
 | **Train Tracks** | Connect the two stations with a single continuous set of train tracks that matches every edge count. | CrossPlay |
 | **Artillery** | A turn-based cannon duel: set angle and powder, mind the wind, and take three hits to topple the enemy castle. | CrossRetro |
-| **Castle Duel** | Arc over the central mountain and break the enemy castle: hit the king or powder magazine, or knock out both cannons. | CrossRetro |
+| **Ballerburg** | Arc over the central mountain and break the enemy castle: hit the king or powder magazine, or knock out both cannons. | CrossRetro |
 | **Shogi**        | Japanese chess, 9x9: captured pieces join your side. Three levels, or two players. | CrossRetro |
 | **Mancala**      | Sow the seeds round the board and fill your store. Three levels, or two players. | CrossRetro |
 | **Text Adventure** | Infocom-style Z-machine stories from `/Games/ZMachine/`: .z3, .z5, .z8 and .dat, with saves beside them. | CrossRetro |
@@ -155,15 +155,15 @@ play.
 | **Reading Stats** | Minutes read a day, this week's total, your streak, and the books you finished this year. | CrossPlay |
 | **Flashcards**  | Anki and CSV decks imported from the card, reviewed with Study's scheduler. | CrossNext |
 | **Reading Quest** | A role-playing campaign you advance by reading. Art and text live on the card; see [Art for Reading Quest and PET](#art-for-reading-quest-and-pet). | CrossNext |
-| **Focus Timer** | A focus timer: 15, 25 or 60 minutes, or type your own. Counts down inside a ring that empties as time passes, and rings the buzzer where the device has one. | CrossPlay |
+| **Timer** | A focus timer: 15, 25 or 60 minutes, or type your own. Counts down inside a ring that empties as time passes, and rings the buzzer where the device has one. | CrossPlay |
 | **Sign** | A sign for your desk or door: BUSY, MEETING, ON CALL, OPEN TO TALK, AWAY, a BACK AT time, or your own words, full screen, turnable to landscape, and stamped with when you put it up. It stays on the screen while the device sleeps when the sleep screen is Quick Resume. | CrossPlay |
-| **Sketchpad** | A freehand drawing pad with three pen and eraser sizes, undo and redo, and a gallery of your sketches, kept as 1-bit BMPs in `/sketches/` on the card. X4 Pro only: it draws by touch. | CrossPlay |
+| **Drawing** | A freehand drawing pad with three pen and eraser sizes, undo and redo, and a gallery of your sketches, kept as 1-bit BMPs in `/sketches/` on the card. X4 Pro only: it draws by touch. | CrossPlay |
 | **PET**         | A companion that grows with the minutes you read, with care, games, decorations and past generations. From CrossNext. Only in the pet and both images, and it needs its art on the card; see [Art for Reading Quest and PET](#art-for-reading-quest-and-pet). | CrossNext |
 | **Wallpaper Finder** | A random e-ink wallpaper from a few free wallpaper sites you can turn on or off. SAVE keeps it in `/sleep/` for the Custom sleep screen; NEXT shows another. See [docs/apps/wallfind.md](docs/apps/wallfind.md). | CrossRetro |
 | **Bible** | SWORD Bible modules you copy to `/Bible/` on the card, read a chapter at a time. Books, chapters and verses as big tiles, so John 3:16 is three taps; it reopens where you stopped, and BIBLES switches translation at the same verse. Nothing is downloaded. See [docs/apps/bible.md](docs/apps/bible.md). | CrossRetro |
 
 Eleven of the games play over **PLAY NEARBY**: Chess, Checkers, Four in a
-Row, Five Dice, Knucklebones, Sea Battle, Camel Market, Seashore, Go, Hex and Mahjong. Put
+Row, Five Dice, Knucklebones, Fleet Hunt, Camel Market, Seashore, Go, Hex and Mahjong. Put
 two devices next to each other and they find one another: no pairing, no room
 code, no internet. Seven of the kids games play nearby too: Memory, Go Fish,
 Old Maid, War, Snakes & Ladders, Dots & Boxes and Nim.
@@ -398,7 +398,7 @@ re-implementing anything. It stands on CrossPlay (by ma-r-s), CrossPoint
 CrossRetro is an independent fork: none of those projects runs or endorses it,
 and CrossRetro uses none of their servers.
 
-Flashcards, Reading Quest, 2048, Reversi, The Intercept, Home's Carousel,
+Flashcards, Reading Quest, Doubling Tiles, Flip Discs, The Intercept, Home's Carousel,
 Framed and Bookshelf styles and Study's long-card paging are ported from
 **CrossNext** by manuelx900
 ([manuelx900/CrossNext](https://github.com/manuelx900/CrossNext), MIT). CrossPoint's own README is kept at

@@ -77,11 +77,12 @@ CrossBoy; nothing else should. Upstream never used the name, so merges are
 unaffected.
 
 **The titles.** Nineteen games and apps were renamed on 2026-12-21 away from
-trademarks (Battleship is SEA BATTLE, Wordle is FIVE LETTERS, and so on; the
+trademarks (Battleship is FLEET HUNT, Wordle is FIVE LETTERS, and so on; the
 table is in [changes.md](docs/crossretro/changes.md)). Only the text on screen
 changed: folders, classes and save paths are upstream's. When a merge conflicts
 on a title, keep ours; when upstream adds an app named after a product, give it
-a name of its own.
+a name of its own, and look that name up at
+[tmsearch.uspto.gov](https://tmsearch.uspto.gov) first.
 
 ## Merge log
 

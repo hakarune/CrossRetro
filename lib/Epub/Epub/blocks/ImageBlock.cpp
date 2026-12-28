@@ -455,6 +455,15 @@ void ImageBlock::render(GfxRenderer& renderer, const int logicalX, const int log
     return;  // Successfully rendered from cache
   }
 
+  if (decode(renderer, x, y, width, height)) {
+    renderer.preserveImagePolarity(x, y, width, height);
+  } else {
+    rememberImageFailure(imagePath);
+    placeholder();
+  }
+}
+
+bool ImageBlock::decode(GfxRenderer& renderer, const int x, const int y, const int width, const int height) const {
   // The build only header-probed the image for dimensions; pull the actual
   // file out of the book now, on first visit to the page.
   if (!srcPath.empty() && extractFn && !Storage.exists(imagePath.c_str())) {
@@ -469,18 +478,14 @@ void ImageBlock::render(GfxRenderer& renderer, const int logicalX, const int log
   HalFile file;
   if (!Storage.openFileForRead("IMG", imagePath, file)) {
     LOG_ERR("IMG", "Image file not found: %s", imagePath.c_str());
-    rememberImageFailure(imagePath);
-    placeholder();
-    return;
+    return false;
   }
   size_t fileSize = file.size();
   file.close();
 
   if (fileSize == 0) {
     LOG_ERR("IMG", "Image file is empty: %s", imagePath.c_str());
-    rememberImageFailure(imagePath);
-    placeholder();
-    return;
+    return false;
   }
 
   LOG_DBG("IMG", "Decoding and caching: %s", imagePath.c_str());
@@ -494,14 +499,12 @@ void ImageBlock::render(GfxRenderer& renderer, const int logicalX, const int log
   config.useDithering = true;
   config.performanceMode = false;
   config.useExactDimensions = true;  // Use pre-calculated dimensions to avoid rounding mismatches
-  config.cachePath = cachePath;      // Enable caching during decode
+  config.cachePath = getCachePath(imagePath);  // Enable caching during decode
 
   ImageToFramebufferDecoder* decoder = ImageDecoderFactory::getDecoder(imagePath);
   if (!decoder) {
     LOG_ERR("IMG", "No decoder found for image: %s", imagePath.c_str());
-    rememberImageFailure(imagePath);
-    placeholder();
-    return;
+    return false;
   }
 
   LOG_DBG("IMG", "Using %s decoder", decoder->getFormatName());
@@ -509,13 +512,25 @@ void ImageBlock::render(GfxRenderer& renderer, const int logicalX, const int log
   bool success = decoder->decodeToFramebuffer(imagePath, renderer, config);
   if (!success) {
     LOG_ERR("IMG", "Failed to decode image: %s", imagePath.c_str());
-    rememberImageFailure(imagePath);
-    placeholder();
-    return;
+    return false;
   }
 
-  renderer.preserveImagePolarity(x, y, width, height);
   LOG_DBG("IMG", "Decode successful");
+  return true;
+}
+
+void ImageBlock::prepare(GfxRenderer& renderer, const int logicalX, const int logicalY) const {
+  // The same physical box as render(), whose cache this fills.
+  int x = logicalX, y = logicalY, width = this->width, height = this->height;
+  renderer.physicalRect(x, y, width, height);
+  const GfxRenderer::PhysicalScope physical(renderer);
+  if (x < 0 || y < 0 || x + width > renderer.getScreenWidth() || y + height > renderer.getScreenHeight()) return;
+  // One row to draw into, so that the page on screen stays in the framebuffer.
+  auto row = makeUniqueNoThrow<uint8_t[]>(renderer.getDisplayWidthBytes());
+  if (!row) return;
+  renderer.beginStripTarget(row.get(), 0, 1);
+  decode(renderer, x, y, width, height);
+  renderer.endStripTarget();
 }
 
 bool ImageBlock::serialize(HalFile& file) {

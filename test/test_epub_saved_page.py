@@ -78,6 +78,9 @@ struct EpubReaderActivity {
   std::optional<uint32_t> cachedVisibleTextOffset;
   std::optional<uint32_t> currentPageVisibleOffset;
   int fallbackSpineIndex = -1;
+  int orientedMarginLeft = 0;
+  int orientedMarginTop = 0;
+  void prepareNextPictures(int, int) {}
   int lastSavedSpineIndex = -1;
   int lastSavedPage = -1;
   int lastSavedPageCount = -1;

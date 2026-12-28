@@ -177,6 +177,15 @@ class EpubReaderActivity final : public ReaderActivity {
   mutable std::string statusTitle;
 
   static constexpr int BUILD_PAGES_PER_CHUNK = 8;
+  // Near the end of a chapter the next one is laid out in idle moments, so turning into it is quick.
+  static constexpr int AHEAD_START_PAGES = 15;
+  static constexpr unsigned long AHEAD_QUIET_MS = 1000;
+  // Room for the parser and the unzip window beside a page render.
+  static constexpr size_t AHEAD_MIN_FREE_HEAP = 80 * 1024;
+  static constexpr size_t AHEAD_MIN_MAX_ALLOC = 48 * 1024;
+  bool nextChapterTick();
+  // Decodes the pictures of the page after this one, on the render task once this one is shown.
+  void prepareNextPictures(int marginLeft, int marginTop);
   static constexpr int BACKGROUND_BUILD_PAGES_PER_TICK = 2;
   static constexpr size_t BACKGROUND_BUILD_MIN_FREE_HEAP = 32 * 1024;
   static constexpr size_t BACKGROUND_BUILD_MIN_MAX_ALLOC = 16 * 1024;

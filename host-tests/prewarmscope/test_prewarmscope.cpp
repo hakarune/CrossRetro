@@ -36,7 +36,6 @@ namespace {
 struct Counts {
   int clears = 0;
   int prewarms = 0;
-  int resets = 0;
   std::string lastText;
   uint8_t lastStyleMask = 0;
 };
@@ -45,8 +44,6 @@ Counts counts;
 
 void SdCardFont::clearCache() { counts.clears++; }
 void SdCardFont::releaseResidentCaches() { counts.clears++; }
-void SdCardFont::resetStats() { counts.resets++; }
-void SdCardFont::logStats(const char*) {}
 // Upstream's FontCacheManager::resolveScanStyle() (2026-09-04 sync) asks the
 // SD font to fold a requested style down to one it actually HAS, so a page
 // that draws bold in a regular-only face does not pay for a second prewarm

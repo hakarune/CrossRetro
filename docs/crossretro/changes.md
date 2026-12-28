@@ -374,6 +374,8 @@ notices:
 - TTF and OTF fonts offer every size from 8 pt up, not only four.
 - The next page is drawn while the current one is still turning.
 - Pairing a second Bluetooth remote no longer forgets the first one.
+- X4 Pro: opening a book shows its first page with one clean pass, not two
+  (from CrossDeck, in the display library).
 - Fixes for footnote links, images in Night Mode, and memory left broken up
   after opening books.
 

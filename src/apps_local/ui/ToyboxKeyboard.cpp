@@ -18,7 +18,8 @@ fui::Rect searchKeyboardRect(const GfxRenderer& renderer, const fui::KeyboardLay
   const int rows = layout.rowCount;
   const int gap = metrics.keyboardKeySpacing;
   const int height = rows * metrics.keyboardKeyHeight + (rows > 1 ? (rows - 1) * gap : 0);
-  const int width = pageWidth * metrics.keyboardWidthPercent / 100;
+  constexpr int kWidthPercent = 94;  // CrossPoint dropped this from its theme metrics
+  const int width = pageWidth * kWidthPercent / 100;
   return fui::Rect{static_cast<int16_t>((pageWidth - width) / 2), static_cast<int16_t>(pageHeight - 8 - height),
                    static_cast<int16_t>(width), static_cast<int16_t>(height)};
 }

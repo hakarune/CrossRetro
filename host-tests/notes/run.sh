@@ -42,7 +42,7 @@ if not values or values.get("SLEEP_SCREEN_MODE_COUNT", 0) <= 8:
 if len(set(v for k, v in values.items() if k != "SLEEP_SCREEN_MODE_COUNT")) != len(values) - 1:
     fails += 1
     print("FAIL notes  two sleep screen modes share a number: %s" % values)
-if re.search(r"values\[CrossPointSettings::NOTE\]\s*=\s*StrId::STR_SLEEP_NOTE;", lst) is None:
+if re.search(r"values\[(?:CrossPointSettings|S)::NOTE\]\s*=\s*StrId::STR_SLEEP_NOTE;", lst) is None:
     fails += 1
     print("FAIL notes  SettingsList.cpp no longer labels the NOTE value, so Settings would show it as a blank row")
 print("notes-sleep-value: NOTE=%s COVER_TRANSPARENT=%s, %d failed" % (values.get("NOTE"), values.get("COVER_TRANSPARENT"), fails))

@@ -32,7 +32,7 @@ LIB=../../lib
 FONTALLOC=../../freeink-sdk/libs/font/FreeInkFont
 "${CC:-cc}" -std=c11 -O1 -g -I"$FONTALLOC/include" -c "$FONTALLOC/src/FontAlloc.c" -o "$BUILD_DIR/FontAlloc.o"
 
-"${CXX:-c++}" -std=c++17 -O1 -g -Wall -Wextra -Werror \
+"${CXX:-c++}" -std=c++20 -O1 -g -Wall -Wextra -Werror \
   -Istubs -I"$FONTALLOC/include" -I"$LIB/GfxRenderer" -I"$LIB/EpdFont" -I"$LIB/InflateReader" -I"$LIB/Utf8" -I"$LIB/uzlib/src" \
   "$LIB/GfxRenderer/FontCacheManager.cpp" \
   "$LIB/EpdFont/FontDecompressor.cpp" \

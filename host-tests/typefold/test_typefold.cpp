@@ -270,7 +270,8 @@ int main() {
     bool sourceIsInkless = replacementIsInkless;
     if (replacementIsInkless) {
       for (size_t f = 0; f < kCutCount; ++f) {
-        const EpdGlyph* glyph = EpdFont(kCuts[f].data).getGlyph(folds[i].cp);
+        EpdGlyph scratch;
+        const EpdGlyph* glyph = EpdFont(kCuts[f].data).getGlyph(folds[i].cp, scratch);
         if (glyph != nullptr && glyph->width != 0) sourceIsInkless = false;
       }
     }
@@ -335,7 +336,8 @@ int main() {
   // in the middle of a word, in body text, with nothing in this firmware
   // breaking a line on it. Removing it is a second fix riding along.
   {
-    const EpdGlyph* glyph = EpdFont(&reading_serif_14).getGlyph(0x00AD);
+    EpdGlyph scratch;
+    const EpdGlyph* glyph = EpdFont(&reading_serif_14).getGlyph(0x00AD, scratch);
     ok(glyph != nullptr && glyph->width > 0,
        "reading_serif_14 draws U+00AD as visible ink, which is why it is removed");
   }

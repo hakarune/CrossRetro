@@ -743,3 +743,28 @@ Kept because each is a trap the next person can fall into.
 | Turbo unmeasured | Checkpoint 4 |
 | Stadia descriptor and default tables constructed, not captured | Checkpoint 3a |
 | `PROGRESS.md` predates the lease and the mapping module | updated with the 2026-12-08 sections; removed 2026-12-20 as a finished log (git history keeps it) |
+
+### From CrossDeck (2026-12-28)
+
+[CrossDeck](https://github.com/hakarune/CrossDeck) and
+[CrossDeck-apps](https://github.com/hakarune/CrossDeck-apps) had improved code
+that began here. What came back:
+
+- **Reading.** A cached book opens without reading its whole style sheet, and a
+  new chapter shows its first page as soon as that page is laid out. The next
+  chapter is prepared in quiet moments once 15 pages or fewer are left, and the
+  next page's pictures after each turn. On the X4 both grey layers of the text
+  are drawn in one pass, part of it during the screen refresh, and are skipped
+  when another turn is already waiting.
+- **Pictures in the Games grid** are drawn at 64 pixels. They were 32 pixel
+  icons doubled. Twelve of them, in the list too, are new drawings, and
+  Ballerburg no longer borrows Artillery's cannon. `tools_local/toybox/art` holds
+  the drawings and `tools_local/toybox/gen_shelf_art.py` makes `ShelfArt.h`.
+- **Computer players** in Artillery, Ballerburg, Hex, Mahjong and Mancala do the
+  same thinking with less work.
+
+Left there on purpose: Search in Book and the refresh modes (features, not
+speed), Turbo for menus (it drives the panel past its rating, so it stays a Game
+Boy choice), the weaker Go player and the smaller Chess, Shogi and Mancala
+budgets (made for an app runtime without our memory or speed), and Go's
+neighbour tables (several KB of memory for one count at the end of a game).

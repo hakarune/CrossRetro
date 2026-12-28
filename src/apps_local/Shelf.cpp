@@ -114,6 +114,7 @@
 #include "tictactoe/TicTacToeActivity.h"
 #include "traintracks/TrainTracksActivity.h"
 #include "trivia/TriviaActivity.h"
+#include "ui/ShelfArt.h"
 #include "ui/ToyboxIcons.h"
 #include "wallfind/WallFindActivity.h"
 #include "wavelength/WavelengthActivity.h"
@@ -134,88 +135,86 @@ constexpr shelf::Item kGames[] = {
 // about not moving rows; these moves were asked for. The open game and
 // hidden games are keyed by title, so neither shifts.
 #if CROSSRETRO_APP_GAMEBOY && !CROSSRETRO_EDITION_X4
-    {"GB EMULATOR", &icon_gameboy_32, &GameBoyActivity::create},
+    {"GB EMULATOR", &icon_gameboy_32, &GameBoyActivity::create, &art_gameboy_64},
 #endif
 #if !CROSSRETRO_EDITION_X4
     // FORK CHANGE (CrossRetro): the Apple II+ emulator; the player supplies the ROMs.
-    {"A2 EMULATOR", &icon_apple2_32, &Apple2Activity::create},
+    {"A2 EMULATOR", &icon_apple2_32, &Apple2Activity::create, &art_apple2_64},
 #endif
     // FORK CHANGE (CrossRetro): the Z-machine, for Infocom-style stories.
-    {"TEXT ADVENTURE", &icon_zmachine_32, &ZMachineActivity::create},
-    {"CHESS", &icon_chess_32, &ChessActivity::create},
-    {"FLEET HUNT", &icon_battleship_32, &BattleshipActivity::create},
-    {"FOUR GROUPS", &icon_connections_32, &ConnectionsActivity::create},
-    {"SOLITAIRE", &icon_solitaire_32, &SolitaireActivity::create},
-    {"HEARTS", &icon_hearts_32, &HeartsActivity::create},
-    {"DUNGEON GRID", &icon_dungeon_32, &DungeonActivity::create},
-    {"INSIDER", &icon_insider_32, &InsiderActivity::create},
-    {"CAMEL MARKET", &icon_jaipur_32, &JaipurActivity::create},
-    {"SEASHORE", &icon_seasalt_32, &SeaSaltActivity::create},
-    {"WHODUNIT", &icon_murdle_32, &MurdleActivity::create},
-    {"CHECKERS", &icon_checkers_32, &CheckersActivity::create},
-    {"FOUR IN A ROW", &icon_connectfour_32, &ConnectFourActivity::create},
-    {"FIVE DICE", &icon_yahtzee_32, &YahtzeeActivity::create},
-    {"KNUCKLEBONES", &icon_knucklebones_32, &KnucklebonesActivity::create},
-    {"MINESWEEPER", &icon_minesweeper_32, &MinesweeperActivity::create},
-    {"SUDOKU", &icon_sudoku_32, &SudokuActivity::create},
-    {"NONOGRAMS", &icon_picross_32, &PicrossActivity::create},
+    {"TEXT ADVENTURE", &icon_zmachine_32, &ZMachineActivity::create, &art_zmachine_64},
+    {"CHESS", &icon_chess_32, &ChessActivity::create, &art_chess_64},
+    {"FLEET HUNT", &icon_battleship_32, &BattleshipActivity::create, &art_fleethunt_64},
+    {"FOUR GROUPS", &icon_connections_32, &ConnectionsActivity::create, &art_fourgroups_64},
+    {"SOLITAIRE", &art_solitaire_32, &SolitaireActivity::create, &art_solitaire_64},
+    {"HEARTS", &art_hearts_32, &HeartsActivity::create, &art_hearts_64},
+    {"DUNGEON GRID", &icon_dungeon_32, &DungeonActivity::create, &art_dungeongrid_64},
+    {"INSIDER", &icon_insider_32, &InsiderActivity::create, &art_insider_64},
+    {"CAMEL MARKET", &icon_jaipur_32, &JaipurActivity::create, &art_camelmarket_64},
+    {"SEASHORE", &icon_seasalt_32, &SeaSaltActivity::create, &art_seashore_64},
+    {"WHODUNIT", &icon_murdle_32, &MurdleActivity::create, &art_whodunit_64},
+    {"CHECKERS", &icon_checkers_32, &CheckersActivity::create, &art_checkers_64},
+    {"FOUR IN A ROW", &icon_connectfour_32, &ConnectFourActivity::create, &art_fourinarow_64},
+    {"FIVE DICE", &icon_yahtzee_32, &YahtzeeActivity::create, &art_fivedice_64},
+    {"KNUCKLEBONES", &icon_knucklebones_32, &KnucklebonesActivity::create, &art_knucklebones_64},
+    {"MINESWEEPER", &icon_minesweeper_32, &MinesweeperActivity::create, &art_minesweeper_64},
+    {"SUDOKU", &art_sudoku_32, &SudokuActivity::create, &art_sudoku_64},
+    {"NONOGRAMS", &icon_picross_32, &PicrossActivity::create, &art_nonograms_64},
     // TOY BATTLE (2025 board game) is left off the shelf by request, like
     // UNDERHAND below: little known, and the second-largest game in flash.
     // Its code, tests and GameId stay; restoring it is this row plus its
     // #include.
-    {"FOREHEAD", &icon_forehead_32, &ForeheadActivity::create},
-    {"TRIVIA", &icon_trivia_32, &TriviaActivity::create},
-    {"SPECTRUM GUESS", &icon_wavelength_32, &WavelengthActivity::create},
-    {"GO", &icon_go_32, &GoActivity::create},
-    {"HEX", &icon_hex_32, &HexActivity::create},
+    {"FOREHEAD", &icon_forehead_32, &ForeheadActivity::create, &art_forehead_64},
+    {"TRIVIA", &icon_trivia_32, &TriviaActivity::create, &art_trivia_64},
+    {"SPECTRUM GUESS", &icon_wavelength_32, &WavelengthActivity::create, &art_spectrumguess_64},
+    {"GO", &icon_go_32, &GoActivity::create, &art_go_64},
+    {"HEX", &icon_hex_32, &HexActivity::create, &art_hex_64},
     // UNDERHAND (2017 indie card game, from upstream) is left off the shelf
     // by request: niche, and its card data is the biggest single item in
     // flash (~268 KB). Its code and host tests stay, so upstream merges
     // stay clean; restoring it is this row plus its #include.
-    {"FIVE LETTERS", &icon_wordle_32, &WordleActivity::create},
+    {"FIVE LETTERS", &icon_wordle_32, &WordleActivity::create, &art_fiveletters_64},
     // Appended, like RSS and WEATHER in kApps: a row inserted above others
     // moves every one of them under a thumb that knows where they were.
-    {"TIC TAC TOE", &icon_tictactoe_32, &TicTacToeActivity::create},
-    {"HANGMAN", &icon_hangman_32, &HangmanActivity::create},
+    {"TIC TAC TOE", &art_tictactoe_32, &TicTacToeActivity::create, &art_tictactoe_64},
+    {"HANGMAN", &icon_hangman_32, &HangmanActivity::create, &art_hangman_64},
     // Ported from CrossNext (MIT); see docs/apps/crossnext-ports.md. Appended.
-    {"DOUBLING TILES", &icon_g2048_32, &Game2048Activity::create},
-    {"FLIP DISCS", &icon_othello_32, &OthelloActivity::create},
-    {"THE INTERCEPT", &icon_intercept_32, &InterceptActivity::create},
+    {"DOUBLING TILES", &icon_g2048_32, &Game2048Activity::create, &art_doublingtiles_64},
+    {"FLIP DISCS", &icon_othello_32, &OthelloActivity::create, &art_flipdiscs_64},
+    {"THE INTERCEPT", &icon_intercept_32, &InterceptActivity::create, &art_theintercept_64},
     // CrossRetro's own. Appended.
-    {"MAHJONG", &icon_mahjong_32, &MahjongActivity::create},
-    {"MAHJONG SOLITAIRE", &icon_mahjongsol_32, &MahjongSolitaireActivity::create},
-    {"FREECELL", &icon_freecell_32, &FreeCellActivity::create},
-    {"TRAIN TRACKS", &icon_traintracks_32, &TrainTracksActivity::create},
+    {"MAHJONG", &icon_mahjong_32, &MahjongActivity::create, &art_mahjong_64},
+    {"MAHJONG SOLITAIRE", &icon_mahjongsol_32, &MahjongSolitaireActivity::create, &art_mahjongsolitaire_64},
+    {"FREECELL", &art_freecell_32, &FreeCellActivity::create, &art_freecell_64},
+    {"TRAIN TRACKS", &icon_traintracks_32, &TrainTracksActivity::create, &art_traintracks_64},
     // CrossRetro's own. Appended.
-    {"ARTILLERY", &icon_artillery_32, &ArtilleryActivity::create},
-    {"SHOGI", &icon_shogi_32, &ShogiActivity::create},
-    {"MANCALA", &icon_mancala_32, &MancalaActivity::create},
+    {"ARTILLERY", &art_artillery_32, &ArtilleryActivity::create, &art_artillery_64},
+    {"SHOGI", &icon_shogi_32, &ShogiActivity::create, &art_shogi_64},
+    {"MANCALA", &icon_mancala_32, &MancalaActivity::create, &art_mancala_64},
     // CrossRetro's own. Appended, so no row above it moves.
-    {"BALLERBURG", &icon_artillery_32, &BallerburgActivity::create},
+    {"BALLERBURG", &art_ballerburg_32, &BallerburgActivity::create, &art_ballerburg_64},
 #if CROSSRETRO_APP_KIDS
     // The kids games (src/apps_local/kids): CrossRetro's own, art from the
     // owner's card-corner and childsplay-modern. Appended.
-    {"MATCHING PAIRS", &icon_memory_32, &MemoryActivity::create},
-    {"GO FISH", &icon_gofish_32, &GoFishActivity::create},
-    {"OLD MAID", &icon_oldmaid_32, &OldMaidActivity::create},
-    {"WAR", &icon_war_32, &WarActivity::create},
-    {"SNAKES & LADDERS", &icon_snakes_32, &SnakesActivity::create},
-    {"DOTS & BOXES", &icon_dotsboxes_32, &DotsActivity::create},
-    {"NIM", &icon_nim_32, &NimActivity::create},
-    {"MAZES", &icon_mazes_32, &MazeActivity::create},
-    {"DOT TO DOT", &icon_dottodot_32, &DotToDotActivity::create},
-    {"COLOURING", &icon_colouring_32, &ColouringActivity::create},
-    {"JIGSAW", &icon_jigsaw_32, &JigsawActivity::create},
-    {"NIGHT LIGHTS", &icon_nightlights_32, &LightsActivity::create},
+    {"MATCHING PAIRS", &icon_memory_32, &MemoryActivity::create, &art_matchingpairs_64},
+    {"GO FISH", &icon_gofish_32, &GoFishActivity::create, &art_gofish_64},
+    {"OLD MAID", &art_oldmaid_32, &OldMaidActivity::create, &art_oldmaid_64},
+    {"WAR", &icon_war_32, &WarActivity::create, &art_war_64},
+    {"SNAKES & LADDERS", &art_snakes_32, &SnakesActivity::create, &art_snakes_64},
+    {"DOTS & BOXES", &art_dotsandboxes_32, &DotsActivity::create, &art_dotsandboxes_64},
+    {"NIM", &icon_nim_32, &NimActivity::create, &art_nim_64},
+    {"MAZES", &icon_mazes_32, &MazeActivity::create, &art_mazes_64},
+    {"DOT TO DOT", &art_dottodot_32, &DotToDotActivity::create, &art_dottodot_64},
+    {"COLOURING", &icon_colouring_32, &ColouringActivity::create, &art_colouring_64},
+    {"JIGSAW", &icon_jigsaw_32, &JigsawActivity::create, &art_jigsaw_64},
+    {"NIGHT LIGHTS", &icon_nightlights_32, &LightsActivity::create, &art_lights_64},
 #endif
 };
 constexpr shelf::Item kApps[] = {
     {"STUDY", &icon_study_32, &StudyActivity::create},
     {"ENCYCLOPEDIA", &icon_wikipedia_32, &WikipediaActivity::create},
     {"CALCULATOR", &icon_calculator_32, &CalculatorActivity::create},
-    // Card #516. The icon is the Lucide list mark borrowed from Murdle while
-    // the screens are being chosen; a Notes mark comes with the real app.
-    {"NOTES", &icon_murdle_face_clues_32, &NotesActivity::create},
+    {"NOTES", &art_notes_32, &NotesActivity::create},
     // Appended: a row inserted above
     // others moves every one of them under a thumb that knows where they were.
     {"RSS", &icon_rss_32, &RssActivity::create},

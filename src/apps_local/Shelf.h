@@ -61,6 +61,9 @@ struct Item {
   // 1735 icons Lucide ships rather than a growing enum.
   const freeink::Icon* icon;
   std::unique_ptr<Activity> (*create)(GfxRenderer&, MappedInputManager&);
+  // The same picture at 64 pixels for a folder's grid (ui/ShelfArt.h). Without
+  // one the grid doubles `icon`.
+  const freeink::Icon* gridIcon = nullptr;
 };
 
 // A titled list of items. Note what is absent: a Folder cannot contain a

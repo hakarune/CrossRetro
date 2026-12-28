@@ -37,6 +37,7 @@ void ShelfFolderActivity::buildPage(const int first, const int count) {
   // because a page that quietly drew fewer rows than it was asked for is
   // exactly the failure the registry cap used to have.
   if (count > kMaxRowsPerPage) LOG_ERR("SHELF", "Page of %d exceeds %d rows", count, kMaxRowsPerPage);
+  const bool grid = shelf::showsGrid(folder) && !choosing;
   for (int i = 0; i < count && i < kMaxRowsPerPage; ++i) {
     const int item = itemAtRow(first + i);
     if (item < 0) {
@@ -54,7 +55,8 @@ void ShelfFolderActivity::buildPage(const int first, const int count) {
       continue;
     }
     items[i].label = self.items[item].title;
-    icons[i] = self.items[item].icon;
+    const auto& entry = self.items[item];
+    icons[i] = grid && entry.gridIcon != nullptr ? entry.gridIcon : entry.icon;
     checks[i] = !shelf::isHidden(folder, item);
     // The row's index in the WHOLE list, so a tap says which entry it is rather
     // than which row of which page. The list component emits actionValue rather

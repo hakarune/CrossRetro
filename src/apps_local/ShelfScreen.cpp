@@ -124,8 +124,8 @@ int pageStepClamped(const int page, const int pageCount, const int delta) {
   return to >= pageCount ? pageCount - 1 : to;
 }
 
-// One page of the icon grid: a tile per item, the icon at twice its drawn size
-// (exact pixel doubling, so it stays crisp) and the name under it. The whole
+// One page of the icon grid: a tile per item, the icon at 64 pixels (one
+// that comes at 32 is doubled exactly) and the name under it. The whole
 // tile is the target. Each tile reports the item's row in the whole list, the
 // same value a list row carries, so the activity opens items the same way.
 //

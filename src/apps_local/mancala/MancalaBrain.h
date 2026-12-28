@@ -94,7 +94,9 @@ inline bool bestAt(const Game& game, const int depth, Budget& budget, uint32_t& 
   for (int i = 0; i < n; ++i) {
     Game next = game;
     play(next, moves[i]);
-    const int value = search(next, depth - 1, -kInfinity, kInfinity, me, budget);
+    // A move that cannot reach the best so far is dropped early. One that ties
+    // it is still scored exactly, so the choice does not change.
+    const int value = search(next, depth - 1, tieCount == 0 ? -kInfinity : best - 1, kInfinity, me, budget);
     if (budget.spent) return false;
     if (value > best) {
       best = value;

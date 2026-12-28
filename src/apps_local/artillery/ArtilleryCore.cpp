@@ -20,7 +20,7 @@ int rollWind(uint32_t& rng) {
   return static_cast<int>(nextRandom(rng) % static_cast<uint32_t>(2 * kMaxWind + 1)) - kMaxWind;
 }
 
-void addPoint(Trail* trail, const float x, const float y) {
+void addPoint(Trail* trail, const int x, const int y) {
   if (trail == nullptr) return;
   const int16_t px = static_cast<int16_t>(x);
   const int16_t py = static_cast<int16_t>(y);
@@ -34,6 +34,11 @@ void addPoint(Trail* trail, const float x, const float y) {
     trail->points[kMaxTrailPoints - 1] = Point{px, py};
   }
 }
+
+// The shot flies in 16.16 fixed point: the reader has no floating-point unit,
+// and its computer player flies hundreds of shots to choose one.
+constexpr int kOne = 1 << 16;
+constexpr int fixed(const float v) { return static_cast<int>(v * kOne + (v < 0 ? -0.5f : 0.5f)); }
 
 bool chooseCpuShot(const Game& game, Side shooter, int& outAngle, int& outPowder, uint32_t& rng) {
   if (game.difficulty == Difficulty::Easy) {
@@ -245,51 +250,50 @@ ShotInfo simulate(const Game& game, Side shooter, int angle, int powder, Trail* 
 
   const float speed = kSpeedBase + kSpeedPerPowder * static_cast<float>(powder);
   const float radians = static_cast<float>(angle) * 3.14159265358979323846f / 180.0f;
-  float vx = static_cast<float>(direction) * speed * std::cos(radians);
-  float vy = -speed * std::sin(radians);
-  float x = static_cast<float>(muzzleX(game, shooter));
-  float y = static_cast<float>(kMuzzleY);
-  addPoint(trail, x, y);
+  int vx = fixed(static_cast<float>(direction) * speed * std::cos(radians));
+  int vy = fixed(-speed * std::sin(radians));
+  int x = muzzleX(game, shooter) * kOne;
+  int y = kMuzzleY * kOne;
+  const int drift = game.wind * fixed(kWindAccel);
+  const int hillTop = kGroundY - game.field.hillHeight - 1;
+  addPoint(trail, muzzleX(game, shooter), kMuzzleY);
+
+  const auto landed = [&](const int px, const int py) {
+    info.impactX = static_cast<int16_t>(px);
+    info.impactY = static_cast<int16_t>(py);
+    addPoint(trail, px, py);
+  };
 
   for (int step = 1; step <= kMaxShotSteps; ++step) {
     x += vx;
     y += vy;
-    vy += kGravity;
-    vx += static_cast<float>(game.wind) * kWindAccel;
+    vy += fixed(kGravity);
+    vx += drift;
     info.steps = static_cast<uint16_t>(step);
+    const int px = x / kOne;
+    const int py = y / kOne;
 
-    if (x >= static_cast<float>(enemyX) && x <= static_cast<float>(enemyX + kCastleWidth) &&
-        y >= static_cast<float>(kCastleTop)) {
+    if (x >= enemyX * kOne && x <= (enemyX + kCastleWidth) * kOne && y >= kCastleTop * kOne) {
       info.hit = true;
-      info.impactX = static_cast<int16_t>(x);
-      info.impactY = static_cast<int16_t>(y > static_cast<float>(kGroundY) ? kGroundY : y);
-      addPoint(trail, x, info.impactY);
+      landed(px, py > kGroundY ? kGroundY : py);
       return info;
     }
 
-    const float ground = static_cast<float>(kGroundY) - hillRise(game.field, x);
-    if (y >= ground) {
-      info.impactX = static_cast<int16_t>(x);
-      info.impactY = static_cast<int16_t>(ground);
-      addPoint(trail, x, ground);
-      return info;
+    if (py >= hillTop) {
+      const int ground = groundY(game.field, px);
+      if (py >= ground) {
+        landed(px, ground);
+        return info;
+      }
     }
 
-    if ((step & 1) == 0) addPoint(trail, x, y);
+    if ((step & 1) == 0) addPoint(trail, px, py);
 
-    if (x < -80.0f || x > static_cast<float>(kWorldWidth + 80)) {
-      info.offField = true;
-      info.impactX = static_cast<int16_t>(x);
-      info.impactY = static_cast<int16_t>(y);
-      addPoint(trail, x, y);
-      return info;
-    }
+    if (px < -80 || px > kWorldWidth + 80) break;
   }
 
   info.offField = true;
-  info.impactX = static_cast<int16_t>(x);
-  info.impactY = static_cast<int16_t>(y);
-  addPoint(trail, x, y);
+  landed(x / kOne, y / kOne);
   return info;
 }
 

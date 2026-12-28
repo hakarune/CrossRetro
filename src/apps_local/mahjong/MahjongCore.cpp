@@ -66,8 +66,11 @@ bool completeWith(const uint8_t* counts, const int melds, const bool pungs, cons
 
 // The usual count: 2 per missing set, less one per partial set (a pair or two
 // tiles a step apart) and one for a pair kept as the eyes. Every way of
-// reading the hand is tried; the best is kept.
-void scan(uint8_t* c, int i, const int sets, const int partials, const int pair, const int maxSets, int& best) {
+// reading the hand is tried; the best is kept, and a reading that
+// cannot beat it with the `left` tiles still to come is dropped.
+void scan(uint8_t* c, int i, const int sets, const int partials, const int pair, const int maxSets,
+          const int left, int& best) {
+  if (2 * maxSets - 2 * sets - partials - pair - left / 3 * 2 - (left % 3 == 2) >= best) return;
   while (i < K && c[i] == 0) ++i;
   if (i == K) {
     int t = partials;
@@ -78,47 +81,47 @@ void scan(uint8_t* c, int i, const int sets, const int partials, const int pair,
   }
   if (c[i] >= 3) {
     c[i] = static_cast<uint8_t>(c[i] - 3);
-    scan(c, i, sets + 1, partials, pair, maxSets, best);
+    scan(c, i, sets + 1, partials, pair, maxSets, left - 3, best);
     c[i] = static_cast<uint8_t>(c[i] + 3);
   }
   if (chowStart(i) && c[i + 1] > 0 && c[i + 2] > 0) {
     --c[i];
     --c[i + 1];
     --c[i + 2];
-    scan(c, i, sets + 1, partials, pair, maxSets, best);
+    scan(c, i, sets + 1, partials, pair, maxSets, left - 3, best);
     ++c[i];
     ++c[i + 1];
     ++c[i + 2];
   }
   if (!pair && c[i] >= 2) {
     c[i] = static_cast<uint8_t>(c[i] - 2);
-    scan(c, i, sets, partials, 1, maxSets, best);
+    scan(c, i, sets, partials, 1, maxSets, left - 2, best);
     c[i] = static_cast<uint8_t>(c[i] + 2);
   }
   if (sets + partials < maxSets) {
     if (c[i] >= 2) {
       c[i] = static_cast<uint8_t>(c[i] - 2);
-      scan(c, i, sets, partials + 1, pair, maxSets, best);
+      scan(c, i, sets, partials + 1, pair, maxSets, left - 2, best);
       c[i] = static_cast<uint8_t>(c[i] + 2);
     }
     if (i < 27 && i % 9 <= 7 && c[i + 1] > 0) {
       --c[i];
       --c[i + 1];
-      scan(c, i, sets, partials + 1, pair, maxSets, best);
+      scan(c, i, sets, partials + 1, pair, maxSets, left - 2, best);
       ++c[i];
       ++c[i + 1];
     }
     if (chowStart(i) && c[i + 2] > 0) {
       --c[i];
       --c[i + 2];
-      scan(c, i, sets, partials + 1, pair, maxSets, best);
+      scan(c, i, sets, partials + 1, pair, maxSets, left - 2, best);
       ++c[i];
       ++c[i + 2];
     }
   }
   // Or this tile is left on its own.
   --c[i];
-  scan(c, i, sets, partials, pair, maxSets, best);
+  scan(c, i, sets, partials, pair, maxSets, left - 1, best);
   ++c[i];
 }
 
@@ -224,6 +227,18 @@ void unseen(const Game& game, const int seat, uint8_t* out) {
   }
 }
 
+// Whether tile j could join anything in the hand: another of it, or a tile of
+// its suit within two steps.
+bool touches(const uint8_t* c, const int j) {
+  if (c[j] > 0) return true;
+  if (j >= 27) return false;
+  for (int d = -2; d <= 2; ++d) {
+    const int k = j + d;
+    if (k >= 0 && k < 27 && k / 9 == j / 9 && c[k] > 0) return true;
+  }
+  return false;
+}
+
 // The discard that leaves the hand closest to winning. Normal also counts how
 // many unseen tiles would then help, and keeps the hand with more of them.
 uint8_t chooseDiscard(const Game& game, const int seat) {
@@ -232,7 +247,15 @@ uint8_t chooseDiscard(const Game& game, const int seat) {
   std::memcpy(c, p.counts, K);
   uint8_t pool[K];
   unseen(game, seat, pool);
+  int away[K];
   int bestShanten = 99;
+  for (int k = 0; k < K; ++k) {
+    if (c[k] == 0) continue;
+    --c[k];
+    away[k] = shanten(c, p.meldCount);
+    ++c[k];
+    if (away[k] < bestShanten) bestShanten = away[k];
+  }
   int bestWait = -1;
   int bestTie = -1;
   uint8_t best = mahjong::kNoKind;
@@ -241,25 +264,25 @@ uint8_t chooseDiscard(const Game& game, const int seat) {
   uint32_t rng = game.rng ^ (static_cast<uint32_t>(seatWind(game, seat)) * 2654435761u) ^ game.wallPos;
   for (int k = 0; k < K; ++k) {
     if (c[k] == 0) continue;
-    --c[k];
-    const int sh = shanten(c, p.meldCount);
+    const int roll = static_cast<int>(nextRandom(rng) % 8);
+    if (away[k] != bestShanten) continue;
     int wait = 0;
-    if (game.level == Level::Normal && sh <= 3) {
+    if (game.level == Level::Normal && bestShanten <= 3) {
+      --c[k];
       for (int j = 0; j < K; ++j) {
-        if (pool[j] == 0 || c[j] >= 4) continue;
+        if (pool[j] == 0 || c[j] >= 4 || !touches(c, j)) continue;
         ++c[j];
-        if (shanten(c, p.meldCount) < sh) wait += pool[j];
+        if (shanten(c, p.meldCount) < bestShanten) wait += pool[j];
         --c[j];
       }
+      ++c[k];
     }
-    ++c[k];
     // Ties go to the tile least likely to matter: a lone honour, then a lone
     // terminal, then whatever the random draw says.
-    int tie = static_cast<int>(nextRandom(rng) % 8);
+    int tie = roll;
     if (c[k] == 1 && mahjong::isHonour(static_cast<uint8_t>(k))) tie += 32;
     if (c[k] == 1 && mahjong::isTerminal(static_cast<uint8_t>(k))) tie += 16;
-    if (sh < bestShanten || (sh == bestShanten && (wait > bestWait || (wait == bestWait && tie > bestTie)))) {
-      bestShanten = sh;
+    if (wait > bestWait || (wait == bestWait && tie > bestTie)) {
       bestWait = wait;
       bestTie = tie;
       best = static_cast<uint8_t>(k);
@@ -439,8 +462,10 @@ bool isComplete(const uint8_t* counts, const int melds) { return completeWith(co
 int shanten(const uint8_t* counts, const int melds) {
   uint8_t c[K];
   std::memcpy(c, counts, K);
+  int tiles = 0;
+  for (int k = 0; k < K; ++k) tiles += c[k];
   int best = 8;
-  scan(c, 0, 0, 0, 0, kMaxMelds - melds, best);
+  scan(c, 0, 0, 0, 0, kMaxMelds - melds, tiles, best);
   return best;
 }
 

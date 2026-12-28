@@ -5,8 +5,8 @@
 namespace ballerburg {
 namespace {
 
-constexpr float kTimeStep = 0.25f;
-constexpr float kTrailEvery = 8.0f;
+constexpr int kStepsPerTick = 4;
+constexpr int kTrailEverySteps = 32;
 constexpr float kGravity = 0.20f;
 constexpr float kWindAccel = 0.003f;
 constexpr float kSpeedBase = 8.5f;
@@ -116,7 +116,7 @@ Rect relativeToWorld(const Game& game, const Side owner, const RelRect rel) {
   return Rect{static_cast<int16_t>(castleX(game, owner) + x), static_cast<int16_t>(kCastleTop + rel.y), rel.w, rel.h};
 }
 
-void addPoint(Trail* trail, const float x, const float y) {
+void addPoint(Trail* trail, const int x, const int y) {
   if (trail == nullptr) return;
   const int16_t px = static_cast<int16_t>(x);
   const int16_t py = static_cast<int16_t>(y);
@@ -130,6 +130,11 @@ void addPoint(Trail* trail, const float x, const float y) {
     trail->points[kMaxTrailPoints - 1] = Point{px, py};
   }
 }
+
+// The shot flies in 16.16 fixed point: the reader has no floating-point unit,
+// and its computer player flies hundreds of shots to choose one.
+constexpr int kOne = 1 << 16;
+constexpr int fixed(const float v) { return static_cast<int>(v * kOne + (v < 0 ? -0.5f : 0.5f)); }
 
 int partValue(const PartKind part) {
   switch (part) {
@@ -432,79 +437,75 @@ ShotInfo simulate(const Game& game, const Side shooter, const int cannonIndex, c
   const int direction = shooter == Side::Left ? 1 : -1;
   const float speed = kSpeedBase + kSpeedPerPowder * static_cast<float>(powder);
   const float radians = static_cast<float>(angle) * 3.14159265358979323846f / 180.0f;
-  float vx = static_cast<float>(direction) * speed * std::cos(radians);
-  float vy = -speed * std::sin(radians);
-  float x = static_cast<float>(muzzle.x);
-  float y = static_cast<float>(muzzle.y);
-  addPoint(trail, x, y);
-  float trailClock = 0.0f;
+  int vx = fixed(static_cast<float>(direction) * speed * std::cos(radians));
+  int vy = fixed(-speed * std::sin(radians));
+  int x = muzzle.x * kOne;
+  int y = muzzle.y * kOne;
+  constexpr int kFall = fixed(kGravity / kStepsPerTick);
+  const int drift = game.wind * fixed(kWindAccel / kStepsPerTick);
+  addPoint(trail, muzzle.x, muzzle.y);
+
+  // A shot flies over its own castle: only the opposing castle and the terrain
+  // can stop it. This keeps a low shot from clipping its own weather vane or
+  // battlements just after leaving the muzzle.
+  const Side target = otherSide(shooter);
+  const Rect enemyCastle = castleRect(game, target);
+  Rect parts[static_cast<int>(PartKind::Count)];
+  int partsTop = enemyCastle.y;
+  for (int kind = 0; kind < static_cast<int>(PartKind::Count); ++kind) {
+    parts[kind] = partRect(game, target, static_cast<PartKind>(kind));
+    if (parts[kind].y < partsTop) partsTop = parts[kind].y;
+  }
+  const int mountainTop = kGroundY - game.field.mountainHeight - 1;
+
+  const auto landed = [&](const int px, const int py) {
+    info.impactX = static_cast<int16_t>(px);
+    info.impactY = static_cast<int16_t>(py);
+    addPoint(trail, px, py);
+  };
 
   for (int step = 1; step <= kMaxShotSteps; ++step) {
-    x += vx * kTimeStep;
-    y += vy * kTimeStep;
-    vy += kGravity * kTimeStep;
-    vx += static_cast<float>(game.wind) * kWindAccel * kTimeStep;
+    x += vx / kStepsPerTick;
+    y += vy / kStepsPerTick;
+    vy += kFall;
+    vx += drift;
     info.steps = static_cast<uint16_t>(step);
+    const int px = x / kOne;
+    const int py = y / kOne;
 
-    // A shot flies over its own castle: only the opposing castle and the
-    // terrain can stop it. This keeps a low shot from clipping its own weather
-    // vane or battlements just after leaving the muzzle.
-    const int px = static_cast<int>(x);
-    const int py = static_cast<int>(y);
-    const Side target = otherSide(shooter);
-    for (int kind = 0; kind < static_cast<int>(PartKind::Count); ++kind) {
-      const PartKind partKind = static_cast<PartKind>(kind);
-      if (!game.alive[sideIndex(target)][kind]) continue;
-      const Rect r = partRect(game, target, partKind);
-      if (pointInRect(px, py, r)) {
+    if (py >= partsTop && px >= enemyCastle.x && px < enemyCastle.x + enemyCastle.w) {
+      for (int kind = 0; kind < static_cast<int>(PartKind::Count); ++kind) {
+        if (!game.alive[sideIndex(target)][kind] || !pointInRect(px, py, parts[kind])) continue;
         info.hitCastle = true;
         info.hitPart = true;
         info.castleSide = target;
-        info.part = partKind;
-        info.impactX = static_cast<int16_t>(px);
-        info.impactY = static_cast<int16_t>(py);
-        addPoint(trail, x, y);
+        info.part = static_cast<PartKind>(kind);
+        landed(px, py);
+        return info;
+      }
+      if (pointInRect(px, py, enemyCastle)) {
+        info.hitCastle = true;
+        info.castleSide = target;
+        landed(px, py);
         return info;
       }
     }
 
-    const Rect enemyCastle = castleRect(game, target);
-    if (pointInRect(px, py, enemyCastle)) {
-      info.hitCastle = true;
-      info.castleSide = target;
-      info.impactX = static_cast<int16_t>(px);
-      info.impactY = static_cast<int16_t>(py);
-      addPoint(trail, x, y);
-      return info;
+    if (py >= mountainTop) {
+      const int ground = groundY(game.field, px);
+      if (py >= ground) {
+        landed(px, ground);
+        return info;
+      }
     }
 
-    const float ground = static_cast<float>(groundY(game.field, px));
-    if (y >= ground) {
-      info.impactX = static_cast<int16_t>(px);
-      info.impactY = static_cast<int16_t>(ground);
-      addPoint(trail, x, ground);
-      return info;
-    }
+    if (step % kTrailEverySteps == 0) addPoint(trail, px, py);
 
-    trailClock += kTimeStep;
-    if (trailClock >= kTrailEvery) {
-      trailClock = 0.0f;
-      addPoint(trail, x, y);
-    }
-
-    if (x < -80.0f || x > static_cast<float>(kWorldWidth + 80)) {
-      info.offField = true;
-      info.impactX = static_cast<int16_t>(x);
-      info.impactY = static_cast<int16_t>(y);
-      addPoint(trail, x, y);
-      return info;
-    }
+    if (px < -80 || px > kWorldWidth + 80) break;
   }
 
   info.offField = true;
-  info.impactX = static_cast<int16_t>(x);
-  info.impactY = static_cast<int16_t>(y);
-  addPoint(trail, x, y);
+  landed(x / kOne, y / kOne);
   return info;
 }
 

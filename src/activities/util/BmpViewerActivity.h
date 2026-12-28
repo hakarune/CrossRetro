@@ -8,6 +8,8 @@
 
 class BmpViewerActivity final : public Activity {
  public:
+  // Runs its own grayscale passes over a full-screen image.
+  bool wantsGrayFrame() const override { return false; }
   // returnOnBack: Back finishes this viewer and returns to the activity that
   // opened it (the RSS reader's pictures) instead of going to the file browser.
   BmpViewerActivity(GfxRenderer& renderer, MappedInputManager& mappedInput, std::string filePath,

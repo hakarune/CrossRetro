@@ -235,6 +235,8 @@ ALLOWED_EXACT = {
         "the hostname fallback inside the discovery reply on the next line",
     ("src/util/FirmwareIdentity.h", '"crosspoint"'):
         "the firmware FAMILY plugin catalogs match against; a protocol value, not a label",
+    ("scripts/trim_tinyusb.py", "CrossPoint never uses, and adds stubs for the driver-table entries the remaining"):
+        "upstream's own docstring in a build script for a board this fork does not ship",
     # Word of mouth quotes people verbatim. This owner names upstream to say
     # what CrossPlay adds to it; rewording a quote is not ours to do.
     ("site/index.html", "<blockquote>&ldquo;It's basically crosspoint with tons of games &amp; apps!&rdquo;</blockquote>"):

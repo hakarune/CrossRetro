@@ -157,7 +157,14 @@ void ActivityManager::renderTaskLoop() {
       currentActivity->noteSurfaceBuilt();
       paintclock::panelBusy().reset();
       const uint32_t renderingVisit = screenVisit;
+#if CROSSPOINT_GRAY_UI
+      // Frames this render shows go out as 16-level images.
+      const bool grayFrame = currentActivity->wantsGrayFrame() && renderer.beginGrayFrame();
+#endif
       currentActivity->render(std::move(lock));
+#if CROSSPOINT_GRAY_UI
+      if (grayFrame) renderer.endGrayFrame();
+#endif
       paintedVisit.store(renderingVisit, std::memory_order_release);
       reportRepaint(currentActivity->name.c_str(), requestedAtMs, repaintStartMs);
       reportStackHeadroom(currentActivity->name.c_str());
@@ -302,6 +309,7 @@ void ActivityManager::loop() {
         continue;
       }
 
+      mappedInput.discardBufferedTouch();
       ++screenVisit;
       ActivityResult pendingResult = std::move(currentActivity->result);
 
@@ -360,6 +368,7 @@ void ActivityManager::loop() {
         HeaderBackTapTarget::clear();
         LOG_DBG("ACT", "Pushed to activity stack, new size = %zu", stackActivities.size());
       }
+      mappedInput.discardBufferedTouch();
       ++screenVisit;
       pendingAction = PendingAction::None;
       setCurrentActivity(std::move(pendingActivity));
@@ -420,6 +429,7 @@ void ActivityManager::replaceActivity(std::unique_ptr<Activity>&& newActivity) {
     // No current activity, safe to launch immediately. Reached whenever the
     // stack emptied first: popActivity() -> goHome(), which is how Back leaves
     // the crash report.
+    mappedInput.discardBufferedTouch();
     setCurrentActivity(std::move(newActivity));
     currentActivity->onEnter();
   }
@@ -501,10 +511,13 @@ void ActivityManager::goToReader(std::string path, const bool allowFastInitialRe
   }
 }
 
-void ActivityManager::goToSleep(bool fromTimeout) {
-  replaceActivity(std::make_unique<SleepActivity>(renderer, mappedInput, fromTimeout));
+bool ActivityManager::goToSleep(bool fromTimeout) {
+  auto sleep = std::make_unique<SleepActivity>(renderer, mappedInput, fromTimeout);
+  auto* screen = sleep.get();
+  replaceActivity(std::move(sleep));
   if (pendingAction == PendingAction::Replace) pendingAction = PendingAction::ReplaceForSleep;
   loop();  // Important: sleep screen must be rendered immediately, the caller will go to sleep right after this returns
+  return currentActivity.get() == screen && !screen->drewGray16Image;
 }
 
 void ActivityManager::goToBoot() { replaceActivity(std::make_unique<BootActivity>(renderer, mappedInput)); }
@@ -530,6 +543,14 @@ void ActivityManager::goHome(HomeMenuItem initialMenuItem, bool cleanInitialRefr
       initialMenuItem = HomeMenuItem::SETTINGS_MENU;
     }
   }
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  // Leaving a book: its anti-aliased greys and the fast page turns before them
+  // leave traces that a changed-pixels-only update keeps, so draw Home clean
+  // (every pixel), as the vendor firmware does on a screen change from greys.
+  if (BoardConfig::isMetalioEInk4Plus() && (isReaderActivity() || initialMenuItem == HomeMenuItem::SETTINGS_MENU)) {
+    cleanInitialRefresh = true;
+  }
+#endif
   // EEGO A4: after a gray reader page, a fast refresh leaves the page ghosting
   // in Home's dithered areas.
   if (BoardConfig::isEegoA4() && isReaderActivity()) cleanInitialRefresh = true;

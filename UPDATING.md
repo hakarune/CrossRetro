@@ -93,6 +93,19 @@ a name of its own, and look that name up at
 | 2026-12-19 | Policy change | CrossPoint `develop` is merged directly from now on and CrossPlay is picked from; see "Why CrossPlay is picked from, not merged". |
 | 2026-12-19 | CrossPlay `xteink` at 1.16.5 (`4e5e93b5`, 8 commits), picked | Took: Sketchpad (`cc45ebf3`, X4 Pro only: it draws by touch), Wikipedia CLEAR (`5bef3ef8`, without its xkcd half). Already have through CrossPoint: the EEGO VCOM work in 1.16.4 (`9b083e85`). Skipped: board row-level security (`93a7f2cb`, `server/board`), Instapaper (`75e64d29`, Rule 1), release-notes tooling and notes. |
 | 2026-12-19 | CrossPoint `develop` (120 commits past what CrossPlay had taken) and its SDK, `Free-Ink/freeink-sdk` `main` (197 commits past ours) | See the commit for conflicts and how each was resolved. |
+| 2026-12-28 | CrossPlay `xteink` at 1.16.8 (`806b55b8`, 7 commits since 1.16.5), took nothing | Instapaper (`e9b29881`, `288e69e1`) and xkcd (`806b55b8`) are Rule 1; the rest of `806b55b8` is a display driver fix for the EEGO A4 only; the others are version bumps and notes. |
+| 2026-12-28 | CrossPoint `develop` at `82bb8a3c` (36 commits) and the SDK at the commit it pins (`4aee76c9`) | Took everything except the Dessen runtime (`a7821a29`): merged up to the commit before it, recorded that one with `git merge -s ours`, merged the rest. See "CrossPoint features left out". |
+
+### CrossPoint features left out
+
+- **Dessen, CrossPoint's runtime for custom home launchers** (`a7821a29`,
+  2026-12-25). `Free-Ink/dessen` has no licence, so a GPL-3.0-or-later firmware
+  cannot ship it, and it needs about 30 KB of flash. Git counts the commit as
+  merged, so it does not come back by itself, but later commits that touch its
+  files will conflict: `git rm` those files (`dessen`,
+  `src/activities/plugins/Dessen*`, `src/activities/plugins/CrosspointServices.*`,
+  `src/util/HomeApps.*`), and keep our side where shared code calls them. If
+  the project gains a licence, `git cherry-pick a7821a29` brings it in.
 
 Recount any time:
 
@@ -151,6 +164,8 @@ the line in the right-hand column.
 | `src/activities/util/BmpViewerActivity.{h,cpp}` | `returnOnBack`, so RSS can open its pictures and get Back |
 | `platformio.ini` `[ble_page_turner]` | NimBLE **peripheral role on** (the two `..._DISABLED` flags removed) for SEND A LINK. A merge that restores them compiles SEND A LINK to "no Bluetooth" silently: check `src/apps_local/sendlink/BleLinkReceiver.cpp.o` has NimBLE symbols |
 | `src/apps_local/Shelf.cpp`, `src/apps_local/ui/ToyboxIcons.h`, `tools_local/toybox/icons.txt` | our apps added, the removed ones taken out. Upstream adds rows here for every new app; keep both, minus the removed apps |
+| `src/util/TapZones.h`, `src/CrossPointSettings.cpp` (the tap-zone migration) | taps turn pages by default: left column back, center menu, the rest forward. CrossPoint's default leaves every cell but the center empty. `test/tap_zones` checks ours |
+| `src/SettingsList.cpp` | our rows in `SETTINGS_TABLE` (Developer Mode, Trivia's US questions), the Note sleep screen, and the CrossNext themes at the end of `UI_THEME_IDS` |
 | `src/activities/home/*`, `src/components/CoverGridHomeUi.*`, `src/components/UITheme.*` | CrossNext Home styles |
 | `lib/BlePageTurner/*` | the gamepad radio lease ([docs/crossretro/changes.md](docs/crossretro/changes.md)) |
 | `lib/hal/HalDisplay.{h,cpp}` | Turbo passthroughs |

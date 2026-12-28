@@ -113,7 +113,9 @@ for m in re.finditer(r"if \((.*?)\)\s*\{?\s*\n?\s*return SettingsSection::(\w+);
         elsewhere |= set(re.findall(r"&CrossPointSettings::(\w+)", m.group(1)))
 
 declared = []
-for c in re.finditer(r"emit\(SettingInfo::(?:Toggle|Enum|StaticEnum|Value|String|DynamicString|DynamicEnum)\(", list_src):
+# CrossPoint #4935 made the declared rows entries of SETTINGS_TABLE, written with
+# these helpers instead of emit(SettingInfo::...).
+for c in re.finditer(r"^    (?:toggle|choice|value)\(", list_src, re.M):
     i = c.end() - 1
     depth, j = 0, i
     while j < len(list_src):
@@ -129,7 +131,7 @@ for c in re.finditer(r"emit\(SettingInfo::(?:Toggle|Enum|StaticEnum|Value|String
         continue
     key = re.findall(r'"([^"]+)"', b)
     ids = re.findall(r"StrId::(STR_\w+)", b)
-    val = re.findall(r"&CrossPointSettings::(\w+)", b)
+    val = re.findall(r"&(?:CrossPointSettings|S)::(\w+)", b)
     row = {"id": ids[0], "key": key[-1] if key else "", "val": val[0] if val else ""}
     if row["val"] in elsewhere:
         continue

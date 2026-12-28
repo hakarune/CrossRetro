@@ -361,6 +361,26 @@ games and for timers. Othello was REVERSI, a registered mark in Europe. All
 five are still read from the card. 2048 and Sketchpad are new in 1.24.3-rc.4;
 both are registered in the US for software of their kind.
 
+### CrossPoint's changes since 2026-12-20 (2026-12-28)
+
+36 more CrossPoint commits and the matching display library. What a reader
+notices:
+
+- **Tap Zones** (Settings > Controls > Taps and gestures): a 3x3 grid that says
+  what a tap does on each part of the page. Older tap settings carry over.
+  CrossRetro's default still turns pages by tapping; CrossPoint's does not.
+- **Reading Guidelines**: an optional thin line under each line of text.
+- **Paragraph Indentation** has a "Book's Style" choice.
+- TTF and OTF fonts offer every size from 8 pt up, not only four.
+- The next page is drawn while the current one is still turning.
+- Pairing a second Bluetooth remote no longer forgets the first one.
+- Fixes for footnote links, images in Night Mode, and memory left broken up
+  after opening books.
+
+Left out: Dessen, CrossPoint's runtime for custom home screens. It has no
+licence, so CrossRetro cannot ship it. CrossPlay's releases up to 1.16.8 held
+nothing for CrossRetro.
+
 ### Faster taps in the jigsaw and the Apple II keyboard (2026-12-20)
 
 Filmed at 240 frames a second on the X4 Pro, picking up a jigsaw piece took

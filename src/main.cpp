@@ -16,6 +16,7 @@
 #include <HalTiltSensor.h>
 #include <I18n.h>
 #include <Logging.h>
+#include <Preferences.h>
 #include <SPI.h>
 #include <TrustedTime.h>
 #include <VectorFontSupport.h>
@@ -102,6 +103,7 @@ static constexpr uint64_t kTimerWakeMicros = static_cast<uint64_t>(CROSSPLAY_TIM
 #endif
 
 #include "components/UITheme.h"
+#include "components/icons/hiResIcons.h"
 #include "fontIds.h"
 #if defined(BOARD_HAS_PSRAM) && !defined(SIMULATOR)
 #include "network/WolfsslPsramAllocators.h"
@@ -112,6 +114,7 @@ static constexpr uint64_t kTimerWakeMicros = static_cast<uint64_t>(CROSSPLAY_TIM
 #include "platform/UsbSerialJtagHandoff.h"
 #include "sync/SyncEngine.h"
 #include "util/ButtonNavigator.h"
+#include "util/Gray16Tuning.h"
 #include "util/PluginEvents.h"
 #include "util/ScreenshotUtil.h"
 #include "util/SlideSwitch.h"
@@ -177,6 +180,24 @@ EpdFontFamily notosans18FontFamily(18, &notosans18RegularFont, &notosans18BoldFo
 
 #endif  // OMIT_FONTS
 
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+#include <builtinFonts/ubuntu_12_regular_2bit.h>
+#include <builtinFonts/ubuntu_15_bold_2bit.h>
+#include <builtinFonts/ubuntu_15_regular_2bit.h>
+#include <builtinFonts/ubuntu_18_bold_2bit.h>
+#include <builtinFonts/ubuntu_18_regular_2bit.h>
+
+EpdFont smallFont(&ubuntu_12_regular_2bit);
+EpdFontFamily smallFontFamily(12, &smallFont);
+
+EpdFont ui10RegularFont(&ubuntu_15_regular_2bit);
+EpdFont ui10BoldFont(&ubuntu_15_bold_2bit);
+EpdFontFamily ui10FontFamily(15, &ui10RegularFont, &ui10BoldFont);
+
+EpdFont ui12RegularFont(&ubuntu_18_regular_2bit);
+EpdFont ui12BoldFont(&ubuntu_18_bold_2bit);
+EpdFontFamily ui12FontFamily(18, &ui12RegularFont, &ui12BoldFont);
+#else
 EpdFont smallFont(&ubuntu_8_regular);
 EpdFontFamily smallFontFamily(8, &smallFont);
 
@@ -187,6 +208,7 @@ EpdFontFamily ui10FontFamily(10, &ui10RegularFont, &ui10BoldFont);
 EpdFont ui12RegularFont(&ubuntu_12_regular);
 EpdFont ui12BoldFont(&ubuntu_12_bold);
 EpdFontFamily ui12FontFamily(12, &ui12RegularFont, &ui12BoldFont);
+#endif
 
 // Set while a boot the device gave itself is in progress, so that the fact
 // survives a reset which loses the wake reason.
@@ -719,11 +741,64 @@ static bool holdSleepWhileUsbPowered() {
 #endif
 
 // Enter deep sleep mode
+#if FREEINK_DEVICE_PAPERS3
+// The side button cuts chip power for an instant instead of reaching a GPIO,
+// so a click while running looks like a cold boot. This flash record tells the
+// two apart: it stays non-zero unless the last session ended in a clean sleep.
+enum class RunState : uint8_t { Asleep = 0, Running = 1, Reading = 2 };
+
+RunState loadRunState() {
+  Preferences prefs;
+  if (!prefs.begin("cprun", true)) return RunState::Asleep;
+  const uint8_t raw = prefs.getUChar("state", 0);
+  prefs.end();
+  return raw <= static_cast<uint8_t>(RunState::Reading) ? static_cast<RunState>(raw) : RunState::Asleep;
+}
+
+// Returns false when the record could not be written; the next call retries.
+bool noteRunState(const RunState state) {
+  static uint8_t stored = 0xFF;
+  if (stored == static_cast<uint8_t>(state)) return true;
+  Preferences prefs;
+  if (!prefs.begin("cprun", false)) return false;
+  const bool written = prefs.putUChar("state", static_cast<uint8_t>(state)) != 0;
+  prefs.end();
+  if (written) stored = static_cast<uint8_t>(state);
+  return written;
+}
+
+// Quick Resume and the transparent sleep screens draw over the page on screen.
+// A click cuts power and loses the framebuffer, so paint the page again first.
+// Outside a book the last screen is not recorded; Home stands in for it.
+void repaintForClickSleep() {
+  if (SETTINGS.sleepScreen != CrossPointSettings::SLEEP_SCREEN_MODE::QUICK_RESUME &&
+      SETTINGS.sleepScreen != CrossPointSettings::SLEEP_SCREEN_MODE::TRANSPARENT_CUSTOM &&
+      SETTINGS.sleepScreen != CrossPointSettings::SLEEP_SCREEN_MODE::COVER_TRANSPARENT) {
+    return;
+  }
+  if (APP_STATE.lastSleepFromReader && !APP_STATE.openEpubPath.empty()) {
+    // Cleared in RAM only while the reader opens, so another power cut or a
+    // failed paint does not forget the book. The panel shows this page: refresh fast.
+    const auto path = std::exchange(APP_STATE.openEpubPath, {});
+    activityManager.goToReader(path, true);
+    activityManager.requestUpdateAndWait();
+    APP_STATE.openEpubPath = path;
+  } else {
+    activityManager.goHome();
+    activityManager.requestUpdateAndWait();
+    activityManager.requestUpdateAndWait();  // the first paint can leave the cover-loading popup up
+  }
+}
+#endif
+
 // `unattended` says the device woke itself and nobody ever saw a UI: it
 // repaints the sleep screen and re-arms, and touches no state that belongs
 // to the user's own sleep. See the block at the top.
 void enterDeepSleep(bool fromTimeout = false, bool unattended = false) {
   HalPowerManager::Lock powerLock;  // Ensure we are at normal CPU frequency for sleep preparation
+#if FREEINK_DEVICE_PAPERS3
+  noteRunState(RunState::Asleep);
+#endif
 
   // Light off first: plugin delivery and Sync On Sleep below can hold the device
   // awake for a long time. SETTINGS.frontlightOn keeps the preference for wake.
@@ -767,9 +842,9 @@ void enterDeepSleep(bool fromTimeout = false, bool unattended = false) {
     shelf::rememberForWake(activityManager.currentActivityName());
   }
 
-  activityManager.goToSleep(fromTimeout);
+  const bool canSaveSleepFrame = activityManager.goToSleep(fromTimeout);
 
-  if (isQuickResumeSleep) {
+  if (canSaveSleepFrame && isQuickResumeSleep) {
     saveSleepFrameBuffer();
   } else if (!unattended && Storage.exists(SLEEP_FRAME_FILE)) {
     // A stale Quick Resume frame must not replace the selected sleep screen during wake.
@@ -842,6 +917,9 @@ void setupDisplayAndFonts(bool seamless = false) {
   renderer.insertFont(NOTOSANS_16_FONT_ID, notosans16FontFamily);
   renderer.insertFont(NOTOSANS_18_FONT_ID, notosans18FontFamily);
 #endif  // OMIT_FONTS
+#if CROSSPOINT_HIRES_UI_ICONS
+  renderer.setHiResIcons(kHiResIcons, sizeof(kHiResIcons) / sizeof(kHiResIcons[0]));
+#endif
   renderer.insertFont(UI_10_FONT_ID, ui10FontFamily);
   renderer.insertFont(UI_12_FONT_ID, ui12FontFamily);
   renderer.insertFont(SMALL_FONT_ID, smallFontFamily);
@@ -853,6 +931,16 @@ void setupDisplayAndFonts(bool seamless = false) {
 
 void setup() {
   BoardConfig::holdPowerRails();
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  // A deep-sleep wake is the power-off fallback (the Plus's only deep sleep),
+  // woken by the expander's INT, which any key or the accelerometer can pull.
+  // Unless the power key is held, sleep again now: before the rest of setup, so
+  // a short press is still down, and without repeating the power-off pulses.
+  if (BoardConfig::isMetalioEInk4Plus() && esp_reset_reason() == ESP_RST_DEEPSLEEP &&
+      !freeink::metalioplus::powerKeyHeld()) {
+    powerManager.sleepOnExpanderKey();
+  }
+#endif
 
 #ifdef ENABLE_SERIAL_LOG
 #ifdef CROSSPOINT_WAIT_FOR_USB_SERIAL
@@ -932,6 +1020,21 @@ void setup() {
     WiFi.onEvent(applyTxCap, ARDUINO_EVENT_WIFI_STA_START);
     WiFi.onEvent(applyTxCap, ARDUINO_EVENT_WIFI_AP_START);
   }
+#if FREEINK_DEVICE_METALIO_EINK4_PLUS
+  // The AP dropped the S31 for missing ACKs (802.11 reason 34) seconds after
+  // joining and NTP replies went missing. Alongside the profile's 15 dBm TX cap:
+  // no modem sleep from station start (the web server only turns it off once it
+  // starts, after the NTP wait) and 802.11b/g/n only (the S31's 11ax runs on a
+  // pre-release driver). Set before the station connects.
+  WiFi.onEvent(
+      [](arduino_event_id_t, arduino_event_info_t) {
+        esp_err_t err = esp_wifi_set_ps(WIFI_PS_NONE);
+        if (err != ESP_OK) LOG_ERR("WIFI", "Disabling power save failed: %d", err);
+        err = esp_wifi_set_protocol(WIFI_IF_STA, WIFI_PROTOCOL_11B | WIFI_PROTOCOL_11G | WIFI_PROTOCOL_11N);
+        if (err != ESP_OK) LOG_ERR("WIFI", "Limiting to 802.11b/g/n failed: %d", err);
+      },
+      ARDUINO_EVENT_WIFI_STA_START);
+#endif
 
   const auto wakeupReason = gpio.getWakeupReason();
   // Sample the wake hold now — a click wake is released within milliseconds of
@@ -1135,10 +1238,11 @@ void setup() {
       LOG_DBG("MAIN", "Dev bridge build: staying up after a USB-powered boot");
       break;
 #elif FREEINK_DEVICE_X4PRO || FREEINK_DEVICE_X4CLASSIC || FREEINK_DEVICE_PAPERMONO || FREEINK_DEVICE_EEGO_A4 || \
-    FREEINK_DEVICE_METALIO_EINK4 || FREEINK_DEVICE_PICCO || FREEINK_DEVICE_WS397
+    FREEINK_DEVICE_METALIO_EINK4 || FREEINK_DEVICE_PICCO || FREEINK_DEVICE_WS397 || FREEINK_DEVICE_PAPERS3
       // X4 Pro must stay awake so USB Serial/JTAG remains available after leaving
-      // USB Drive and reconnecting the cable. Paper Mono has no armable GPIO wake
-      // (its button is behind the PMIC). Metalio also needs native USB available
+      // USB Drive and reconnecting the cable. Paper Mono and PaperS3 have no
+      // armable GPIO wake (the button is behind the PMIC or power latch).
+      // Metalio also needs native USB available
       // after a USB-powered boot, as does the Picco. EEGO A4's post-flash reset reads as
       // POWERON (native-USB), so a flash would otherwise be misclassified as a
       // USB-power cold boot and sleep. The Waveshare 3.97 reads the same way (its
@@ -1233,6 +1337,29 @@ void setup() {
           static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT)));
 #endif
 
+#if FREEINK_DEVICE_PAPERS3
+  // A power-on that follows a running session is a button click: show the
+  // sleep screen and power off, since the button cannot be read while running.
+  // Power lost mid-session reads the same and costs one extra click. The record
+  // is cleared first: if that write fails, boot normally instead of sleeping on
+  // every power-on.
+  if (const RunState lastRun = loadRunState(); lastRun != RunState::Asleep && esp_reset_reason() == ESP_RST_POWERON &&
+                                               !recoveryFirmwareMode && noteRunState(RunState::Asleep)) {
+    LOG_INF("MAIN", "Power button clicked while running, sleeping");
+    APP_STATE.lastSleepFromReader = lastRun == RunState::Reading;
+    // The power cut skipped the reader's exit, which clears this load guard.
+    // A saved path means the book did open.
+    if (APP_STATE.lastSleepFromReader && !APP_STATE.openEpubPath.empty()) APP_STATE.readerActivityLoadCount = 0;
+    APP_STATE.saveToFile();
+    repaintForClickSleep();
+    bleturner::beforeSleep(2000);
+    activityManager.goToSleep(false);
+    display.deepSleep();
+    Storage.prepareForDeepSleep();
+    powerManager.startDeepSleep(gpio);
+  }
+#endif
+
   switch (resume) {
     case BootResume::Silent:
       // Splash skipped: the routing block below picks the target activity; the
@@ -1250,6 +1377,12 @@ void setup() {
           // the baseline for the first reader paint without refreshing the panel.
           renderer.cleanupGrayscaleWithFrameBuffer();
           allowFastInitialReaderRefresh = true;
+        } else {
+          // The sleep image is still on the glass; drivers that track the
+          // glass draw the first frame from it instead of from white. Quick
+          // Resume leaves it in night polarity.
+          display.setInverted(SETTINGS.screenInverted != 0);
+          display.setGlassFrame(display.getFrameBuffer());
         }
       } else {
         // With the fading fix the X3 wake refresh is not promoted to HALF, and
@@ -1448,6 +1581,10 @@ void loop() {
 
   renderer.setFadingFix(SETTINGS.fadingFix && CrossPointSettings::fadingFixSupported());
 
+#if FREEINK_DEVICE_PAPERS3
+  noteRunState(activityManager.isReaderActivity() ? RunState::Reading : RunState::Running);
+#endif
+
   // Every 60s, not 10, and at DBG. The RTC log ring is SIXTEEN lines, so a
   // ten-second heartbeat flushed the whole thing every 160 seconds -- which is
   // what made /api/dev/log and /api/dev/crash useless for diagnosing anything
@@ -1586,6 +1723,11 @@ void loop() {
         }
 #endif
       }
+#if CROSSPOINT_GRAY16_TUNING
+      else {
+        handleGray16Command(cmd);
+      }
+#endif
     }
   }
 #endif
@@ -1631,7 +1773,7 @@ void loop() {
   // sleep timeout is not one, and the cost is confined to devices whose owner
   // deliberately switched Developer Mode on.
   const bool userInput = gpio.wasAnyPressed() || gpio.wasAnyReleased() || gpio.wasTouchActivity() ||
-                         halTiltSensor.hadActivity() || remoteActed;
+                         halTiltSensor.hadActivity() || remoteActed || mappedInputManager.hasRemoteClick();
   if (userInput) lastInputTime = millis();
   idleDisplayWhileAwake();
   if (userInput || activityManager.preventAutoSleep() || debugWifiConnecting ||

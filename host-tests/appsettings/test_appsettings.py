@@ -40,7 +40,6 @@ TWO THINGS THIS SUITE MUST NOT DO, both learned the hard way:
 """
 import os
 import re
-import subprocess
 import sys
 
 CHECKS = 0
@@ -73,16 +72,23 @@ PLUMBING = {
 
 list_src = open(LIST).read() + "\n" + open(LIST_CPP).read()
 
+SETTING_INFO = r"SettingInfo::(\w+)\("
+# CrossPoint #4935 (2026-12-23) replaced most of the constructor calls with rows
+# of a constant table, SETTINGS_TABLE, written with these helpers. homeButton()
+# and shortcutButton() each wrap one choice() that carries the category for
+# their rows.
+TABLE_ROW = r"(?<!SettingDef )\b(toggle|choice|value|koChoice|koString)\("
 
-def calls(src):
-    """Every SettingInfo::X(...) call, brace-matched to its closing paren.
+
+def calls(src, pattern=SETTING_INFO):
+    """Every call matching `pattern`, brace-matched to its closing paren.
 
     Paren-matched rather than pattern-matched on purpose: the call sites end in
     `),`, `));`, `)` and `).withTextSettings()`, and a regex tuned to the shapes
     present on the day it was written is how tiltPageTurn went missing.
     """
     out = []
-    for m in re.finditer(r"SettingInfo::(\w+)\(", src):
+    for m in re.finditer(pattern, src):
         i = m.end() - 1
         depth = 0
         j = i
@@ -100,14 +106,25 @@ def calls(src):
 
 parsed = calls(list_src)
 # Every call in the file is accounted for. `SettingInfo::` appears only as a
-# constructor call here, so the two counts must agree exactly; if they ever do
-# not, the parser lost one and every verdict below is over an unknown subset.
+# constructor call or as the ValueRange type, so the two counts must agree
+# exactly; if they ever do not, the parser lost one and every verdict below is
+# over an unknown subset.
+named = len(re.findall(r"SettingInfo::(?!ValueRange\b)", list_src))
 check(
-    len(parsed) == list_src.count("SettingInfo::"),
+    len(parsed) == named,
     f"parsed {len(parsed)} SettingInfo:: calls but the file has "
-    f"{list_src.count('SettingInfo::')}; the parser lost one and this suite is "
+    f"{named}; the parser lost one and this suite is "
     f"reporting over an unknown subset of the settings",
 )
+table_start = list_src.find("constexpr SettingDef SETTINGS_TABLE[] = {")
+table_end = list_src.find("\n};", table_start)
+check(table_start >= 0 and table_end > table_start, f"no SETTINGS_TABLE in {LIST_CPP}; its rows would go unread")
+table = calls(list_src[table_start:table_end], TABLE_ROW)
+for wrapper in re.finditer(r"constexpr SettingDef \w+Button\(", list_src):
+    table += calls(list_src[wrapper.end() : list_src.find("\n}", wrapper.end())], TABLE_ROW)
+info_calls = len(parsed)
+parsed += table
+
 # Three rows are not constructor calls at all: fontFamily, fontSize and
 # dictionary are built field by field, because their enum values come off the SD
 # card at runtime. They carry a category and they render, so they are rows, and a
@@ -142,7 +159,7 @@ for c in parsed:
     if "STR_CAT_" not in c["body"]:
         uncategorised += 1
         continue  # category-less: persisted and web-exposed, but not on the screen
-    field = re.findall(r"&CrossPointSettings::(\w+)", c["body"])
+    field = re.findall(r"&(?:CrossPointSettings|S)::(\w+)", c["body"])
     ids = re.findall(r"StrId::(STR_\w+)", c["body"])
     rows.append(
         {
@@ -164,6 +181,16 @@ apps = sorted(d for d in os.listdir(APPS_DIR) if os.path.isdir(os.path.join(APPS
 check(len(apps) > 10, f"only found {len(apps)} apps under {APPS_DIR}; the sweep would be vacuous")
 
 
+# Read here rather than through grep: run from Windows, the pattern's
+# backslashes did not survive the trip and every row came back untraceable.
+SOURCES = {}
+for root, _, names in sorted(os.walk("src")):
+    for name in sorted(names):
+        if name.endswith((".h", ".cpp", ".c", ".inc")):
+            path = os.path.join(root, name).replace(os.sep, "/")
+            SOURCES[path] = open(path, encoding="utf-8", errors="replace").read()
+
+
 def readers(field):
     """Every file under src/ that reads this settings field.
 
@@ -172,9 +199,8 @@ def readers(field):
     printed. Both `.field` and `->field` are matched because the settings object
     is reached both ways.
     """
-    pattern = rf"(\.|->){field}\b|CrossPointSettings::{field}\b"
-    r = subprocess.run(["grep", "-rlE", pattern, "src"], capture_output=True, text=True)
-    return sorted(f for f in r.stdout.split() if f not in PLUMBING)
+    pattern = re.compile(rf"(\.|->){field}\b|CrossPointSettings::{field}\b")
+    return [f for f, text in SOURCES.items() if f not in PLUMBING and pattern.search(text)]
 
 
 def owning_app(paths):
@@ -225,7 +251,7 @@ if untraceable:
         f"was NOT checked for them: " + ", ".join(untraceable)
     )
 print(
-    f"appsettings: {len(parsed)} SettingInfo calls, {uncategorised} category-less, "
+    f"appsettings: {info_calls} SettingInfo calls, {len(table)} table rows, {uncategorised} category-less, "
     f"{len(rows)} categorised, {examined} ownership-checked"
 )
 print(f"{CHECKS} checks, {FAILED} failed")

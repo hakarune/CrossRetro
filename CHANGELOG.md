@@ -3,7 +3,7 @@
 What changed in each version, newest first. The files are on the
 [releases page](https://github.com/hakarune/CrossRetro/releases).
 
-## CrossRetro 2.0.0 (not released)
+## CrossRetro 2.0.0 (2026-12-31)
 
 - **CrossRetro is now built on CrossDeck**, 1.14.0: its homes, Bookshelf, widgets,
   reading stats, faster reader and its store of apps and games.
@@ -17,8 +17,24 @@ What changed in each version, newest first. The files are on the
   Game Medals. On Home, a tap on a game plays it.
 - **Eighteen game medals** (fifteen on the X4 and X3), for games tried, hours, days in a row and
   a few more, with a page of play stats. They count games from the store as well.
+- **Text Adventure can be played with keys alone**: on the X4 and X3 there was no way to type a
+  command before. A story that is too large for them says so.
+- **The emulators' menus are put right**: no row is cut off, the small lines under a row fit, and
+  every label stands in the middle of its button.
 - **All of this stays on the reader**: the play history is one file on the SD card, and
   nothing of it is sent anywhere.
+- **The games and apps that CrossRetro 1 had built in come from the Store now**, apart from the
+  emulators. Your games for the emulators, and their saves, stay where they are.
+- **One file for each reader.** The quest, pet, plain and both editions are gone, as Reading
+  Quest and the pet are in the store. A reader with version 1 finds this one by itself.
+- **More readers**: the Metalio E-Ink 4 has all three emulators, and CrossPoint's other boards
+  are built too. None of these has been tried on a real one yet.
+- **A new user guide, new pictures and new pages for developers**: building, releasing, and
+  taking updates from CrossDeck.
+
+[Coming from CrossRetro 1](USER_GUIDE.md#313-coming-from-crossretro-1) has more on the change.
+What changed in the versions before this one is on the
+[releases page](https://github.com/hakarune/CrossRetro/releases).
 
 The versions below are CrossDeck's.
 

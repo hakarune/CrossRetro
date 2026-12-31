@@ -1,6 +1,6 @@
 # Firmware licenses
 
-CrossDeck is distributed under the GNU General Public License, version 3 or
+CrossRetro is distributed under the GNU General Public License, version 3 or
 later (GPL-3.0-or-later); the full text is the root `LICENSE` file.
 Original CrossPoint Reader code remains available under the MIT license, kept
 in `licenses/CrossPoint-MIT.txt`. Third-party code and assets keep their own
@@ -23,7 +23,7 @@ Keep these sources and this license file available with the firmware downloads.
 
 To build the same source revision:
 
-1. Clone the repository with `git clone --recursive https://github.com/hakarune/CrossDeck.git`.
+1. Clone the repository with `git clone --recursive https://github.com/hakarune/CrossRetro.git`.
 2. Select the release tag with `git checkout <release-tag>`.
 3. Download the matching SDK with `git submodule update --init --recursive`.
 4. Follow `docs/contributing/getting-started.md` for the build tools.
@@ -37,7 +37,7 @@ The `scripts/` directory contains CrossPoint's changes to those dependencies.
 
 | Material | License and notices |
 | --- | --- |
-| CrossDeck and original CrossPoint code | CrossDeck is GPL-3.0-or-later; original CrossPoint code is MIT (`licenses/CrossPoint-MIT.txt`). |
+| CrossRetro, CrossDeck and original CrossPoint code | CrossRetro and CrossDeck are GPL-3.0-or-later; original CrossPoint code is MIT (`licenses/CrossPoint-MIT.txt`). |
 | wolfSSL and wolfCrypt | GPL-2.0-or-later. The combined firmware is distributed under GPL-3.0-or-later. |
 | Arduino-ESP32 and WebSockets | LGPL-2.1-or-later, with separate terms for some framework files. |
 | NimBLE-Arduino, PNGdec, and JPEGDEC | Apache-2.0 and the applicable upstream notices. |

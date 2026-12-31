@@ -1,0 +1,59 @@
+# Publishes hakarune.github.io/CrossRetro: the front page in pages/, four of the screenshots, and the
+# helper pages of CrossRetro 1, taken from its last release, as readers with it still link to them.
+name: Pages
+
+on:
+  push:
+    branches: [crossretro/main]
+    paths:
+      - "pages/**"
+      - "docs/screenshots/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/checkout@v6
+        with:
+          ref: v1.25.0
+          path: version1
+      - uses: actions/configure-pages@v6
+      - name: Put the pages together
+        run: |
+          set -euo pipefail
+          python3 version1/tools_local/pages/assemble.py _pages
+          # Version 1's pages keep its style; the front page brings its own.
+          mkdir -p _pages/shots
+          cp pages/index.html _pages/index.html
+          cp pages/favicon.svg _pages/favicon.svg
+          cp pages/style.css _pages/front.css
+          sed -i 's/href="style.css"/href="front.css"/' _pages/index.html
+          for shot in home-games gb-playing a2-playing story-playing; do
+            cp "docs/screenshots/$shot.png" _pages/shots/
+          done
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _pages
+
+  # A job of its own: the artifact is only sure to be there once the one before has ended.
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

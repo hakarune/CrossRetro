@@ -6,8 +6,9 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for the idea! What is planned is in the
-        [roadmap](https://github.com/hakarune/CrossDeck/blob/main/docs/crossdeck/roadmap.md).
+        Thanks for the idea! Ideas for reading, the store or the
+        screens that are not about games help more people in
+        [CrossDeck](https://github.com/hakarune/CrossDeck/issues), which CrossRetro is built on.
         For a new app or game, or a change to one, please use
         [CrossDeck-apps](https://github.com/hakarune/CrossDeck-apps/issues) instead.
 

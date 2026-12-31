@@ -2,7 +2,7 @@
 
 This guide explains how to use CrossPoint Reader's built-in web server for file
 transfer, device settings, Wi-Fi/OPDS management, and SD-card font management.
-CrossDeck keeps CrossPoint's names for the network: the hotspot is
+CrossRetro keeps CrossPoint's names for the network: the hotspot is
 `CrossPoint-Reader` and the address `crosspoint.local`.
 
 Two other ways to send books do not use the web server: the

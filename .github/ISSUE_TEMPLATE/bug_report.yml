@@ -12,12 +12,13 @@ body:
     id: device
     attributes:
       label: Device
-      description: Which device does this happen on? Pick "Other" for boards CrossPoint does not release firmware for — those are maintained in their own port repositories.
+      description: Which device does this happen on? Pick "Other" for a board that is not in the list.
       options:
         - Xteink X3
         - Xteink X4
         - Xteink X4 Classic
         - Xteink X4 Pro
+        - Metalio E-Ink 4
         - Seeed Sticky
         - M5Stack Paper Mono
         - Other / not listed
@@ -28,8 +29,8 @@ body:
     id: version
     attributes:
       label: Affected Version
-      description: What version of the project/library are you using? (e.g., v1.2.3, master branch commit SHA)
-      placeholder: Ex. v1.2.3
+      description: The version from Settings, System, About.
+      placeholder: Ex. 2.0.0
     validations:
       required: true
 
@@ -66,5 +67,5 @@ body:
     id: logs
     attributes:
       label: Relevant Log Output/Screenshots
-      description: If applicable, error messages, or log output to help explain your problem. You can drag and drop images here.
+      description: After a crash there is a crash report at the top of the SD card; attach it. You can drag and drop images here.
       render: shell

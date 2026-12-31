@@ -1,8 +1,8 @@
 blank_issues_enabled: true
 contact_links:
   - name: User guide
-    url: https://github.com/hakarune/CrossDeck/blob/main/USER_GUIDE.md
-    about: How the reader, the store and the apps work, and what to do when something goes wrong.
-  - name: Problems with one app or game
+    url: https://github.com/hakarune/CrossRetro/blob/crossretro/main/USER_GUIDE.md
+    about: How the reader, the emulators, the store and the apps work, and what to do when something goes wrong.
+  - name: Problems with one app or game from the store
     url: https://github.com/hakarune/CrossDeck-apps/issues
     about: The apps in the store have their own repository.

@@ -11,6 +11,7 @@ Why, is in [README.md](README.md).
 | `lib/hal/HalStorage.cpp`, `lib/hal/HalStorage.h` | `openFileForUpdate`, `readFileToBuffer` |
 | `lib/BlePageTurner/test/RadioVerdictTest.cpp` | the gamepad's part of the radio rules |
 | `partitions.csv` | CrossRetro's layout |
+| `.github/ISSUE_TEMPLATE/bug_report.yml` | its readers, and where to find the version |
 | `src/images/Logo120.h`, `src/images/Logo120.png` | CrossRetro's logo |
 
 ## Added
@@ -27,3 +28,4 @@ Why, is in [README.md](README.md).
 | `lib/BlePageTurner/test/RadioOwnershipTest.cpp` | tests who holds the radio |
 | `docs/crossretro/` | these pages |
 | `licenses/emulators.txt`, `licenses/OFL-InstrumentSerif.txt`, `licenses/OFL-Jersey25.txt` | notices |
+| `pages/`, `.github/workflows/pages.yml` | the website, https://hakarune.github.io/CrossRetro/ |

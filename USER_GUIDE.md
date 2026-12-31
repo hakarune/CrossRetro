@@ -1,13 +1,14 @@
-# CrossDeck User Guide
+# CrossRetro User Guide
 
-Welcome to **CrossDeck**. This guide covers the controls, the screens, reading, your library, and the apps and games.
+Welcome to **CrossRetro**. This guide covers the controls, the screens, reading, your library, the apps and games, and the emulators.
 [Every screen in pictures](docs/screenshots/README.md) shows what they look like.
 
-CrossDeck is built on [CrossPoint Reader](docs/crosspoint/README.md), and this guide is built on its user guide. Where
-it says CrossPoint, as in CrossPoint Sync or the Calibre plugin, it means CrossPoint's own service or program, which
-works with CrossDeck too.
+CrossRetro is [CrossDeck](https://github.com/hakarune/CrossDeck) with emulators built in, and CrossDeck is built on
+[CrossPoint Reader](docs/crosspoint/README.md). This guide is built on theirs. Pages in `docs/crossdeck/` say CrossDeck
+and are true here too. Where it says CrossPoint, as in CrossPoint Sync or the Calibre plugin, it means CrossPoint's own service or program, which
+works with CrossRetro too.
 
-- [CrossDeck User Guide](#crossdeck-user-guide)
+- [CrossRetro User Guide](#crossretro-user-guide)
   - [1. Hardware Overview](#1-hardware-overview)
     - [Button Layout](#button-layout)
     - [Taking a Screenshot](#taking-a-screenshot)
@@ -47,6 +48,14 @@ works with CrossDeck too.
     - [3.8 Custom Fonts (SD Card)](#38-custom-fonts-sd-card)
     - [3.9 The Store, Games and Apps](#39-the-store-games-and-apps)
     - [3.10 What Is on the SD Card](#310-what-is-on-the-sd-card)
+    - [3.11 The Emulators](#311-the-emulators)
+      - [GB Emulator](#gb-emulator)
+      - [Turbo](#turbo)
+      - [Gamepads](#gamepads)
+      - [A2 Emulator](#a2-emulator)
+      - [Text Adventure](#text-adventure)
+    - [3.12 Play Stats and Medals](#312-play-stats-and-medals)
+    - [3.13 Coming from CrossRetro 1](#313-coming-from-crossretro-1)
   - [4. Reading Mode](#4-reading-mode)
     - [Page Turning](#page-turning)
     - [Chapter Navigation](#chapter-navigation)
@@ -132,7 +141,7 @@ The Home screen is where everything starts. Choose how it looks in **Settings �
 | **Widgets** | Up to three widgets of your choice, such as your current book, a shelf of your favorites and this month's reading. See [Widgets](docs/crossdeck/widgets.md#on-home). |
 | **Games** | The last game with a **Resume** button, the five games you play most, your game medals, **All Games** and the menu. Tap the numbers for your play stats. |
 
-From any of them you can reach **[Reading Mode](#4-reading-mode)** with the current book, the **[Library](#34-library-screen)**, **[Browse Files](#33-browse-files-screen)**, **Tools**, and **[Settings](#36-settings)**. On Simple they are rows on the screen; on the others they are behind the menu button. Games, Apps and Kids appear once an app of that kind is installed.
+From any of them you can reach **[Reading Mode](#4-reading-mode)** with the current book, the **[Library](#34-library-screen)**, **[Browse Files](#33-browse-files-screen)**, **Tools**, and **[Settings](#36-settings)**. On Simple they are rows on the screen; on the others they are behind the menu button. Games is always there, as the emulators are on it. Apps and Kids appear once an app of that kind is installed.
 
 **Tools** holds the rest: the **[Store](#39-the-store-games-and-apps)**, **Notes**, **Reading Stats**, **[File Transfer](#35-file-transfer-screen)** and the other ways to get books on the reader, the **OPDS Browser**, and **Plugins** when they are enabled.
 
@@ -140,7 +149,7 @@ The **Bookshelf** has three tabs: **Recent**, **Home** with every book, and **Co
 
 **Reading Stats** and **Achievements** open from the Reading home, and from **Tools** on the others. They count the reading you did before you chose that home, too. To count days, the reader needs to know the date: join Wi-Fi once.
 
-Three widgets go with the games, on Home and on the sleep screen: **Resume Game**, **Top 5 Games** and **Game Medals**. A game counts once you have played it for a minute, whether it came from the store or runs in an emulator. The history stays on the SD card.
+Three widgets go with the games, on Home and on the sleep screen: **Resume Game**, **Top 5 Games** and **Game Medals**. What counts, and what the medals are for, is in [Play Stats and Medals](#312-play-stats-and-medals).
 
 More about all of this is in [Home screens, stats and medals](docs/crossdeck/home-screens.md).
 
@@ -205,7 +214,7 @@ A **Wi-Fi signal strength indicator** (dBm) is displayed on-screen during joined
 
 ### 3.5.1 Calibre Wireless Transfers
 
-CrossDeck receives books from Calibre through the CrossPoint Reader device plugin.
+CrossRetro receives books from Calibre through the CrossPoint Reader device plugin.
 
 #### Installing the Plugin in Calibre
 
@@ -249,7 +258,7 @@ Books cannot be removed from your device through Calibre. Use the web interface 
 
 [LocalSend](https://localsend.org) is a free app that sends files between devices on the same Wi-Fi. It runs on Android, iPhone, iPad, Windows, macOS and Linux.
 
-1. On the reader, open **Tools → LocalSend**. It joins the Wi-Fi and shows its name, such as `CrossDeck A1B2`.
+1. On the reader, open **Tools → LocalSend**. It joins the Wi-Fi and shows its name, such as `CrossRetro A1B2`.
 2. In LocalSend, choose **Send**, pick your books, and tap the reader in the list.
 3. On the reader, choose **Accept**.
 
@@ -303,7 +312,7 @@ Settings are grouped into **System**, **Display**, **Reader**, **Controls**, **L
 
 - **Sleep Screen**: Which sleep screen to display when the device sleeps:
   
-  - "Dark" (default) - The CrossDeck logo on a dark background
+  - "Dark" (default) - The CrossRetro logo on a dark background
   - "Light" - The same default sleep screen, on a white background
   - "Custom" - Custom images from the SD card; see [Sleep Screen](#37-sleep-screen) below for more information
   - "Cover" - The book cover image
@@ -483,7 +492,7 @@ Older settings carry over when you update: your old tap page-turn choices become
 
 - **Kids Home**: Make the Home screen show only the apps tagged for children, by their pictures or as a list as **Games and Apps View** says. **Settings** comes after them, to leave it again.
 
-- **Check for updates**: Install the newest CrossDeck release over Wi-Fi. It never installs CrossPoint. Firmware can also be updated without a USB connection: copy the `.bin` file for your reader to the SD card, open **SD Card Firmware Update**, and choose it. Neither option is available on the BOOX Picco, which is updated over USB. On the EEGO A4, installation progress updates in roughly 10% steps. The screen may flash once when the result appears.
+- **Check for updates**: Install the newest CrossRetro release over Wi-Fi. It never installs CrossPoint. Firmware can also be updated without a USB connection: copy the `.bin` file for your reader to the SD card, open **SD Card Firmware Update**, and choose it. Neither option is available on the BOOX Picco, which is updated over USB. On the EEGO A4, installation progress updates in roughly 10% steps. The screen may flash once when the result appears.
 
 - **Plugins** (**Settings → Connectivity**): Enable or disable SD-card plugins. Clean installs start disabled; upgrades with existing plugins are kept enabled automatically. Disabling plugins leaves all plugin files on the SD card but stops plugin discovery and execution until they are enabled again.
   - Enabling plugins immediately adds **Plugins** to **Tools** (and to the Cover Grid home), even when no plugins are installed yet. Sideloaded SD-card plugins work without Plugin Hub.
@@ -493,13 +502,13 @@ Older settings carry over when you update: your old tap page-turn choices become
   - Plugins with web settings appear on the **Plugins** page of the web UI while **File Transfer** is running. Its link is hidden while plugins are disabled.
   - Plugin Hub is optional. Users who prefer manual installation can download it directly from [crosspoint-plugin-hub releases](https://github.com/crosspoint-reader/crosspoint-plugin-hub/releases) and copy/extract the `pluginhub` folder so it ends up at `/.crosspoint/plugins/pluginhub/`, `/plugins/pluginhub/`, or `/.plugins/pluginhub/`. Once installed, Plugin Hub appears as a normal entry under **Tools → Plugins**.
 
-- **Language**: Set the UI language. CrossDeck supports 32 languages: English, Spanish, French, German, Czech, Brazilian Portuguese, European Portuguese, Russian, Swedish, Romanian, Catalan, Ukrainian, Belarusian, Italian, Polish, Finnish, Danish, Dutch, Turkish, Kazakh, Hungarian, Lithuanian, Slovenian, Valencian, Hebrew, Arabic, Slovak, Bosnian, Vietnamese, Norwegian Bokmål, Indonesian, and Orangutan. The screens CrossDeck adds, such as the store, are in English in every language for now.
+- **Language**: Set the UI language. CrossRetro supports 32 languages: English, Spanish, French, German, Czech, Brazilian Portuguese, European Portuguese, Russian, Swedish, Romanian, Catalan, Ukrainian, Belarusian, Italian, Polish, Finnish, Danish, Dutch, Turkish, Kazakh, Hungarian, Lithuanian, Slovenian, Valencian, Hebrew, Arabic, Slovak, Bosnian, Vietnamese, Norwegian Bokmål, Indonesian, and Orangutan. The screens CrossRetro adds, such as the store, are in English in every language for now.
 
 - **Manage Fonts**: Browse, download, and manage custom font families installed from the SD card. See [Custom Fonts (SD Card)](#38-custom-fonts-sd-card) for more information.
 
 #### 3.6.5 OPDS Servers (Multiple Libraries)
 
-CrossDeck supports saving multiple OPDS servers and switching between them when browsing catalogs. Browse them from **Tools -> OPDS Browser**.
+CrossRetro supports saving multiple OPDS servers and switching between them when browsing catalogs. Browse them from **Tools -> OPDS Browser**.
 
 1. Open **Settings -> Connectivity -> OPDS Servers**.
 
@@ -546,26 +555,26 @@ Behavior notes:
 
 #### 3.6.7 KOReader Sync Quick Setup
 
-CrossDeck can sync reading progress with KOReader-compatible sync servers.
+CrossRetro can sync reading progress with KOReader-compatible sync servers.
 It also interoperates with KOReader apps/devices when they use the same server and credentials.
 
-**Server Type** controls which progress and metadata format CrossDeck sends:
+**Server Type** controls which progress and metadata format CrossRetro sends:
 
 - **CrossPoint** - For the default service or a self-hosted CrossPoint-compatible sync server. Sends standard KOReader progress plus CrossPoint's richer reading position when available.
 - **KoSync** - For standard KOReader Sync servers such as `sync.koreader.rocks` or `koreader/kosync`. Uses the strict standard payload without CrossPoint-specific rich position data.
-- **Other** - For custom servers that explicitly support CrossPoint's enhanced payload. Rich position is enabled, and when **Send Metadata** is on CrossDeck may also send recognized ISBN, ASIN, series name, and series index in addition to title/author metadata.
+- **Other** - For custom servers that explicitly support CrossPoint's enhanced payload. Rich position is enabled, and when **Send Metadata** is on CrossRetro may also send recognized ISBN, ASIN, series name, and series index in addition to title/author metadata.
 
 **Send Metadata** remains the privacy switch for bibliographic data. Turn it off if you want to sync progress without sending title, author, ISBN/ASIN, or series information.
 
 ##### Option A: CrossPoint Sync Server (`sync.crosspointreader.com`, default)
 
-When **Sync Server URL** is left empty, CrossDeck uses the free CrossPoint sync server at `https://sync.crosspointreader.com`. It speaks the standard KOReader sync protocol (so KOReader apps can use it too). CrossDeck records page starts as chapter-content offsets and sends the corresponding standard KOReader XPath, so devices with different fonts or layouts can return to the same text.
+When **Sync Server URL** is left empty, CrossRetro uses the free CrossPoint sync server at `https://sync.crosspointreader.com`. It speaks the standard KOReader sync protocol (so KOReader apps can use it too). CrossRetro records page starts as chapter-content offsets and sends the corresponding standard KOReader XPath, so devices with different fonts or layouts can return to the same text.
 
-1. On each CrossDeck device:
+1. On each CrossRetro device:
 
    - Go to **Settings -> Connectivity -> CrossPoint Sync**.
 
-   - Set **Username** and **Password** (enter the plain password; CrossDeck computes MD5 internally, and use the same values on all devices).
+   - Set **Username** and **Password** (enter the plain password; CrossRetro computes MD5 internally, and use the same values on all devices).
 
    - Leave **Sync Server URL** empty (or set it to `https://sync.crosspointreader.com`).
 
@@ -579,7 +588,7 @@ Accounts are per server. Existing `sync.koreader.rocks` credentials do not exist
 
 Use this if you already sync KOReader devices against the official public server.
 
-1. On each CrossDeck device:
+1. On each CrossRetro device:
 
    - Go to **Settings -> Connectivity -> CrossPoint Sync**.
 
@@ -646,7 +655,7 @@ curl -H "Accept: application/vnd.koreader.v1+json" "http://<server-ip>:17200/hea
 ```
 
 3. Register a user once.
-   CrossDeck authenticates against KOReader Sync (`koreader/kosync`) using an MD5 key, so register using the MD5 of your password:
+   CrossRetro authenticates against KOReader Sync (`koreader/kosync`) using an MD5 key, so register using the MD5 of your password:
 
 > [!WARNING]
 > Sending a reusable MD5-derived password over plain HTTP is insecure.
@@ -667,11 +676,11 @@ curl -i "http://<server-ip>:17200/users/create" \
 
 If this returns `HTTP 402` with `{"code":2002,"message":"Username is already registered."}`, the account already exists.
 
-4. On each CrossDeck device:
+4. On each CrossRetro device:
    
    - Go to **Settings -> Connectivity -> CrossPoint Sync**.
    
-   - Set **Username** and **Password** (enter the plain password; CrossDeck computes MD5 internally, and use the same values on all devices).
+   - Set **Username** and **Password** (enter the plain password; CrossRetro computes MD5 internally, and use the same values on all devices).
    
    - Set **Sync Server URL** to `http://<server-ip>:17200`.
 
@@ -688,10 +697,10 @@ Once any of the options above is set up, press **Confirm** while reading to open
 - **Sync Clippings** is off by default. Enable it only for a compatible CrossPoint Sync server; manual **Sync Progress** then uploads and downloads this book’s clippings too. Leave it off for ordinary KOSync servers.
 - With the server type set to **CrossPoint** or **Other**, manual **Sync Progress** also syncs this book's bookmarks and uploads your reading sessions, if the server offers these features. If it does not, or this step fails, progress sync still continues.
   - **Bookmarks:** each bookmark's position, text excerpt, and name are uploaded. Bookmarks added, renamed, or deleted on one device appear on your other devices after they sync.
-  - **Reading sessions:** CrossDeck records each reading session in `/.crosspoint/reading_sessions.jsonl` on the SD card, even before sync is set up, and never trims that file. Each line also stores the book's path and title, which are not uploaded. A sync uploads sessions the server does not have yet, up to 200 per sync, so a long history is uploaded over several syncs. Each session carries the book id, start time, active reading time, time zone offset, and an id that includes this device's hardware address. On readers with a clock chip, start times come from the same clock as the status bar. When the reader's clock is set, each upload also sends its current time, so a compatible server can adjust sessions recorded while that clock was running fast.
-- **Sync On Sleep** is off by default. When it is on and you put the device to sleep from an EPUB, CrossDeck joins a saved Wi-Fi network that is in range, preferring the last one you used (if the battery is at least 20%), and syncs that book after the sleep screen appears: bookmarks, reading sessions, clippings if enabled, and your position. Your position is uploaded only when the server is not further ahead; a further position on the server waits for a manual **Sync Progress**. Going to sleep takes a few seconds longer and uses more battery. If the network is not reachable, the device just sleeps.
+  - **Reading sessions:** CrossRetro records each reading session in `/.crosspoint/reading_sessions.jsonl` on the SD card, even before sync is set up, and never trims that file. Each line also stores the book's path and title, which are not uploaded. A sync uploads sessions the server does not have yet, up to 200 per sync, so a long history is uploaded over several syncs. Each session carries the book id, start time, active reading time, time zone offset, and an id that includes this device's hardware address. On readers with a clock chip, start times come from the same clock as the status bar. When the reader's clock is set, each upload also sends its current time, so a compatible server can adjust sessions recorded while that clock was running fast.
+- **Sync On Sleep** is off by default. When it is on and you put the device to sleep from an EPUB, CrossRetro joins a saved Wi-Fi network that is in range, preferring the last one you used (if the battery is at least 20%), and syncs that book after the sleep screen appears: bookmarks, reading sessions, clippings if enabled, and your position. Your position is uploaded only when the server is not further ahead; a further position on the server waits for a manual **Sync Progress**. Going to sleep takes a few seconds longer and uses more battery. If the network is not reachable, the device just sleeps.
 - With **Sync Behavior** set to **Ask every time**, choose **Apply Remote** to jump to remote progress or **Upload Local** to push current progress.
-- With **Sync Behavior** set to **Smart sync**, CrossDeck auto-resolves simple cases: upload when no remote progress exists, confirm and leave both unchanged when local and remote progress are already synchronized, upload when local progress is further ahead, or apply remote when remote progress is further ahead.
+- With **Sync Behavior** set to **Smart sync**, CrossRetro auto-resolves simple cases: upload when no remote progress exists, confirm and leave both unchanged when local and remote progress are already synchronized, upload when local progress is further ahead, or apply remote when remote progress is further ahead.
 
 ### 3.7 Sleep Screen
 
@@ -699,8 +708,8 @@ The **Sleep Screen** setting controls what is displayed when the device goes to 
 
 | Mode               | Behavior                                                                                                                     |
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| **Dark** (default) | The CrossDeck logo on a dark background.                                                                                     |
-| **Light**          | The CrossDeck logo on a white background.                                                                                    |
+| **Dark** (default) | The CrossRetro logo on a dark background.                                                                                     |
+| **Light**          | The CrossRetro logo on a white background.                                                                                    |
 | **Custom**         | A custom image from the SD card (see below). Falls back to **Dark** if no custom image is found.                             |
 | **Cover**          | The cover of the currently open book. Falls back to **Dark** if no book is open.                                             |
 | **Cover + Custom** | The cover of the currently open book, shown only while actively reading. Falls back to **Custom** behavior when not reading. |
@@ -735,7 +744,7 @@ To use transparent sleep overlays, set the sleep screen mode to **Transparent** 
 - **Multiple Images (recommended):** Create a `.sleep-overlay` directory in the root of the SD card and place any number of valid overlay `.bmp` or `.png` images inside. One will be randomly selected each time the device sleeps. A directory named `sleep-overlay` is also accepted as a fallback.
 - **Single Image:** Place `sleep-overlay.bmp` or `sleep-overlay.png` in the root directory. A root BMP takes priority over a root PNG, and both take priority over the `.sleep-overlay`/`sleep-overlay` directories.
 
-Transparent overlay files are intentionally separate from normal sleep images. Regular BMP formats supported by CrossDeck are accepted; white pixels leave the existing screen unchanged. For per-pixel alpha transparency, use a PNG with an alpha channel or a 32-bit BGRA BMP with both visible and non-opaque pixels. Opaque white pixels in alpha images erase the content behind them.
+Transparent overlay files are intentionally separate from normal sleep images. Regular BMP formats supported by CrossRetro are accepted; white pixels leave the existing screen unchanged. For per-pixel alpha transparency, use a PNG with an alpha channel or a 32-bit BGRA BMP with both visible and non-opaque pixels. Opaque white pixels in alpha images erase the content behind them.
 
 > [!TIP]
 > For best results:
@@ -756,7 +765,7 @@ the former built-in serif family. On upgrade, an existing Noto Serif selection
 uses `NotoSerif` if installed; otherwise, the reader switches to Noto Sans. After
 installing the family later, select it in **Settings → Reader → Font Family**.
 
-CrossDeck loads additional fonts from the SD card. Custom fonts can add Chinese, Japanese, Korean, and other scripts that the built-in reader fonts lack. If your device have external RAM, you can copy `.ttf`, `.otf`, and `.ttc` files directly. Otherwise (the X4 and X3), use `.cpfont` files made from those fonts: [step by step](docs/sd-card-fonts.md#your-own-font-step-by-step).
+CrossRetro loads additional fonts from the SD card. Custom fonts can add Chinese, Japanese, Korean, and other scripts that the built-in reader fonts lack. If your device have external RAM, you can copy `.ttf`, `.otf`, and `.ttc` files directly. Otherwise (the X4 and X3), use `.cpfont` files made from those fonts: [step by step](docs/sd-card-fonts.md#your-own-font-step-by-step).
 
 There are three ways to install fonts:
 
@@ -772,7 +781,7 @@ See [docs/sd-card-fonts.md](./docs/sd-card-fonts.md) for full installation detai
 
 ### 3.9 The Store, Games and Apps
 
-Apps and games are files on the SD card, not part of the firmware. The **Store**, in **Tools**, adds and removes them:
+Apart from the [emulators](#311-the-emulators), apps and games are files on the SD card, not part of the firmware. The **Store**, in **Tools**, adds and removes them:
 
 - **Browse Apps** lists every app, in tabs and numbered pages. It joins Wi-Fi by itself. Tap an app to read about it, then choose **Install**.
 - **Updates** lists the installed apps that have a newer version. You can update one, or all.
@@ -796,11 +805,112 @@ How each app works is in the [guide to the apps](https://hakarune.github.io/Cros
 | `.sleep` or `sleep` | wallpapers for the sleep screen |
 | `.fonts` or `fonts` | fonts you added |
 | `dictionaries` | dictionaries |
+| `Games` | your games for the [emulators](#311-the-emulators), each with its saves beside it: `GB`, `Apple2` and `ZMachine` |
 | `plugins` | the installed apps and games, each with its saves in its own folder |
-| `.crosspoint` | settings, reading positions, bookmarks, clippings, stats, achievements and collections |
+| `.crosspoint` | settings, reading positions, bookmarks, clippings, stats, achievements, collections and the play history |
 | `.crossdeck` | the store's catalogs |
 
 To back up, or to move to a larger card, copy the **whole** card. The folders that begin with a dot are hidden on many computers: turn on hidden files first, or your reading positions and stats stay behind.
+
+### 3.11 The Emulators
+
+Three emulators are built in, first on the **Games** shelf. They play files of your own: no games come with CrossRetro.
+
+| | Plays | Folder on the card | Readers |
+| --- | --- | --- | --- |
+| **GB Emulator** | Game Boy and Game Boy Color, `.gb` and `.gbc` | `/Games/GB` | X4 Pro and others with a touchscreen and PSRAM |
+| **A2 Emulator** | Apple II disks, `.dsk`, `.do`, `.po`, `.nib` and `.d13` | `/Games/Apple2` | the same |
+| **Text Adventure** | Infocom-style stories, `.z3`, `.z5`, `.z8` and `.dat` | `/Games/ZMachine` | all |
+
+The X4 and X3 have too little memory for the first two, so there the shelf shows Text Adventure only.
+
+Copy the files with the card in a computer, or in a browser over **[File Transfer](#35-file-transfer-screen)**. Use only
+games you have the right to use.
+
+#### GB Emulator
+
+Tap a game to play. In portrait the picture is three times its size with a D-pad, **A**, **B**, **SELECT** and **START**
+below. The two side keys are A and B as well. **MENU**, or a swipe from the left edge, opens the menu: **Resume**, **Save**,
+**Settings** and **Quit**. In Settings you can turn the picture to landscape, hide the touch buttons when you play with
+a gamepad, hide the title and swap the side keys. Color games are shown in shades made of dots.
+
+Each game that saves has two saves beside it. **SAVE** (`.sav`, which other emulators read too) is written when you save,
+quit or put the reader to sleep. **AUTO-SAVE** (`.auto.sav`) is written every minute, and if the game crashes. When the
+two differ, the game asks which to go on with.
+
+The game runs at full speed, but an e-ink screen shows only a few pictures a second. Games where you take turns, or can
+wait, suit it best.
+
+#### Turbo
+
+**Turbo** shows two to three times as many pictures a second. It drives the screen outside its normal limits and **may
+shorten the screen's life**, so the reader asks the first time you start a game. If you agree, Turbo comes on with a Game
+Boy game and goes off when you leave it, when the reader sleeps, and at every start. Change your mind in the emulator's
+Settings.
+
+It works on X4 Pros with one of the two kinds of screen; on others the question does not come up. The **Turbo** in
+**Settings → Display** is another one: it is for the whole reader, and the emulator leaves it as you set it. See
+[Refresh modes](docs/crossdeck/refresh-modes.md).
+
+#### Gamepads
+
+The GB Emulator can use a Bluetooth gamepad. In its Settings open **Controllers**, turn **Gamepad** on, choose **Find
+Controllers** and pair it. **Map Buttons** asks you to press each button once, if they are not right by themselves. It has to
+be a Bluetooth **LE** gamepad: older ones, which use Bluetooth Classic, cannot be found.
+
+#### A2 Emulator
+
+An Apple II+ with 64 KB and a disk drive, for adventures, strategy and BASIC. It needs two files from Apple's machine that
+CrossRetro may not include. Put your own copies in `/Games/Apple2`; their names do not matter:
+
+- the Apple II+ ROM, a `.rom` file of 12 KB (or 16 KB). With this alone, **APPLESOFT BASIC** works;
+- the disk drive's ROM, a `.rom` file of 256 bytes, for disks. There is a second one for the oldest disks (DOS 3.2).
+
+The keyboard is below the picture: **SYM** has the punctuation, and **ESC**, **CTRL**, the arrows and **RETURN** are there. The
+side keys are SPACE and RETURN. The menu has **Swap Disk** for games on several disks, **Reset**, **Restart**, **Quit**, which
+keeps your place, and **End Game**, which does not. Your place is kept beside the disk, in a file ending in `.a2s`, also when the
+reader sleeps. Copy-protected disks do not work.
+
+Disks in folders inside `/Games/Apple2` are listed too, one level deep. Flux captures (`.a2r`) can be turned into disk files
+on a computer: `python3 tools_local/apple2/a2r2disk.py "My Disk.zip"`.
+
+#### Text Adventure
+
+Tap a story to start it, and **TYPE A COMMAND** to type. The buttons above it type the usual commands for you: LOOK,
+the directions, WAIT and AGAIN. `SAVE` and `RESTORE` keep a save beside the story, in the Quetzal format that other
+interpreters read. When you leave, your place is kept as well, and the story goes on from there.
+
+On the X4 and X3, which have no touchscreen, **Left** and **Right** go through the buttons and **Select** uses the marked one;
+the side keys scroll the text. These readers have memory for stories of the usual size. A few large ones, mostly `.z8`
+files, do not start there, and the reader says so.
+
+### 3.12 Play Stats and Medals
+
+CrossRetro remembers which games you play and for how long. The **Games** [home](#31-home-screen) shows the last one with a
+**Resume** button and the five you play most; tap the numbers there for all of your play stats and medals.
+
+- A game counts once you have played it for a minute, whether it runs in an emulator or came from the store. A day counts
+  the same way.
+- There are eighteen medals: for the number of games, hours in all, days in a row, one for each emulator and one for all
+  three, an hour at once, five hours in one game, and playing after midnight. The X4 and X3 can earn fifteen.
+- To count days, the reader needs to know the date: join Wi-Fi once.
+- All of it is one file on the SD card, `/.crosspoint/play_history.bin`. Nothing is sent anywhere. Delete the file to
+  start afresh.
+
+### 3.13 Coming from CrossRetro 1
+
+CrossRetro 2 is offered under **Settings → System → Check for updates**, like any other version. What is different:
+
+- **Your games for the emulators and their saves** stay where they are and are found again.
+- **The other games and apps** are no longer in the firmware. Get them from the **Store**, in Tools. They keep their saves
+  in new places, so they start afresh.
+- **Books, reading positions and settings** use the same folder as before, `/.crosspoint`. Settings that no longer exist
+  are ignored.
+- There is one file for each reader instead of the four editions, `quest`, `pet`, `plain` and `both`: Reading Quest and
+  the pet are in the store as well.
+
+Copy the card before you update. To go back, install
+[1.25.0](https://github.com/hakarune/CrossRetro/releases/tag/v1.25.0) from the card.
 
 ---
 
@@ -836,9 +946,9 @@ After the last page you get an end card. Choose it in **Settings → Reader → 
 - **Book Pass** (default): the cover, when you started and finished, how long you read and over how many days, your highlights, and a medal if you just earned one.
 - **Large Cover**: the same, with the cover as large as it can be.
 - **Book and List**: a small cover above a list of what to read next.
-- **An installed app** that brings an end card. CrossDeck asks about a new one once, the first time you finish a book. If you later remove the app, you get CrossDeck's card again.
+- **An installed app** that brings an end card. CrossRetro asks about a new one once, the first time you finish a book. If you later remove the app, you get CrossRetro's card again.
 
-Dates, reading time, highlights, the medal and the next book can each be left off, and **Preview** shows the result with your last book. Reading time and the first day are known for books read on CrossDeck from their beginning.
+Dates, reading time, highlights, the medal and the next book can each be left off, and **Preview** shows the result with your last book. Reading time and the first day are known for books read on CrossRetro from their beginning.
 
 **Save as Picture** keeps the card of every book you finish, without the buttons, in the `End Cards` folder of the SD card: `012-The-Marvelous-Land-of-Oz-pass.bmp` for your twelfth book. (A reader whose clock was never set does not know the number and leaves it off.) It is off until you turn it on. Each card is saved once, as it first showed. For one you finished before, open the book and go past its last page. Delete a picture to have it made again.
 
@@ -879,7 +989,7 @@ On a touchscreen, hold a word and choose **Find** to see where it came up before
 
 ### Dictionary Lookup
 
-Words on the current page can be looked up in an offline StarDict dictionary stored on the SD card. The first time you look a word up, CrossDeck offers to download a free English dictionary. You can also copy your own to the `/dictionaries/` folder and select it in **Settings → Reader → Dictionary**. Start a lookup by choosing **Look Up** in the **[Reader Menu](#5-reader-menu)** (or by holding **Confirm**, if the **Menu long press** setting in **[Controls Settings](#363-controls)** is set to "Dictionary"). Use **Left/Right** to highlight a word and press **Confirm** to show its definition.
+Words on the current page can be looked up in an offline StarDict dictionary stored on the SD card. The first time you look a word up, CrossRetro offers to download a free English dictionary. You can also copy your own to the `/dictionaries/` folder and select it in **Settings → Reader → Dictionary**. Start a lookup by choosing **Look Up** in the **[Reader Menu](#5-reader-menu)** (or by holding **Confirm**, if the **Menu long press** setting in **[Controls Settings](#363-controls)** is set to "Dictionary"). Use **Left/Right** to highlight a word and press **Confirm** to show its definition.
 
 See [docs/dictionary.md](docs/dictionary.md) for supported formats, setup, and where to find dictionaries.
 
@@ -892,7 +1002,7 @@ See [docs/dictionary.md](docs/dictionary.md) for supported formats, setup, and w
 
 ### Supported Languages
 
-CrossDeck renders text using the following Unicode character blocks, enabling support for a wide range of languages:
+CrossRetro renders text using the following Unicode character blocks, enabling support for a wide range of languages:
 
 * **Latin Script (Basic, Supplement, Extended-A/B):** Covers English, German, French, Spanish, Portuguese, Italian, Dutch, Swedish, Norwegian, Danish, Finnish, Polish, Czech, Hungarian, Romanian, Slovak, Slovenian, Turkish, Catalan, and others.
 * **Cyrillic Script (Standard and Extended):** Covers Russian, Ukrainian, Belarusian, Bulgarian, Serbian, Macedonian, Kazakh, Kyrgyz, Mongolian, and others.
@@ -956,7 +1066,7 @@ Saved clippings are listed under **[Notes](#54-notes)**.
 
 Each book can store up to **1,024 clippings on ESP32-S3 devices** or **256 on ESP32-C3 devices**. These limits also apply to clippings downloaded through sync.
 
-The structured clipping store under `.crosspoint/clippings` keeps up to **4 KiB of UTF-8 text per clipping**. Longer selections must be shortened before saving. CrossDeck also appends up to **2,000 UTF-8 bytes** of each saved excerpt to `My Clippings.txt` in the root of the SD card, using Kindle-compatible formatting. If that export fails, the clipping remains saved and the message reports the export failure.
+The structured clipping store under `.crosspoint/clippings` keeps up to **4 KiB of UTF-8 text per clipping**. Longer selections must be shortened before saving. CrossRetro also appends up to **2,000 UTF-8 bytes** of each saved excerpt to `My Clippings.txt` in the root of the SD card, using Kindle-compatible formatting. If that export fails, the clipping remains saved and the message reports the export failure.
 
 Local book and folder moves carry clipping data with them. Deleting a local book removes its local clipping data; it does not delete already synced server copies or historical entries in `My Clippings.txt`. Deleting an individual clipping likewise leaves the text export untouched, but queues its server deletion for the next enabled manual sync. `My Clippings.txt` is an independent append-only export, not the source used to restore or sync highlights.
 
@@ -979,9 +1089,9 @@ Please note that this firmware is currently in active development. The following
 
 ## 7. Troubleshooting Issues & Escaping Bootloop
 
-If you run into a problem or a crash, [open an issue](https://github.com/hakarune/CrossDeck/issues) and attach the logs.
+If you run into a problem or a crash, [open an issue](https://github.com/hakarune/CrossRetro/issues) and attach the logs.
 
-**Crash reports on SD card:** After a crash, CrossDeck automatically saves a crash report to the SD card (no USB connection needed). Check the root of the SD card for a crash log file and include it with any bug report.
+**Crash reports on SD card:** After a crash, CrossRetro automatically saves a crash report to the SD card (no USB connection needed). Check the root of the SD card for a crash log file and include it with any bug report.
 
 **Serial monitor logs:** For more detailed debugging, connect the device to a computer and run the custom debugging monitor script (requires Python 3 with `pyserial`, `colorama`, and `matplotlib`; install via `pip3 install pyserial colorama matplotlib`):
 
@@ -1030,6 +1140,6 @@ If the affected book opens, select Delete Book Cache in the Reader Menu. This cl
 
 If the book does not open or the problem continues, use Settings → Reader → Clear Reading Cache. This clears all saved reading positions, but keeps bookmarks and clippings. It does not reset device configuration or startup state.
 
-If `settings.json` causes the problem, move only `/.crosspoint/settings.json` from the SD card to your computer. This resets device configuration to the defaults. If `state.json` causes the problem, move only `/.crosspoint/state.json` to your computer. This resets startup state, including which book CrossDeck opens on startup. Restart the device after you move the affected file.
+If `settings.json` causes the problem, move only `/.crosspoint/settings.json` from the SD card to your computer. This resets device configuration to the defaults. If `state.json` causes the problem, move only `/.crosspoint/state.json` to your computer. This resets startup state, including which book CrossRetro opens on startup. Restart the device after you move the affected file.
 
 Do not delete the `.crosspoint` directory. That folder also holds your bookmarks, clippings, reading stats, collections, and device settings.

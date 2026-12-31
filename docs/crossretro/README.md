@@ -1,4 +1,6 @@
-# CrossRetro 2
+# How CrossRetro differs from CrossDeck
+
+[Back to the documents](../README.md)
 
 CrossRetro is [CrossDeck](https://github.com/hakarune/CrossDeck) with emulators built in, for
 readers with a touchscreen or Bluetooth. Everything not named here is CrossDeck's, and its
@@ -20,6 +22,8 @@ Apple II. No games come with the firmware.
 with the game. The Turbo setting of CrossDeck, for the whole reader, is left as it was. It works on
 one of the X4 Pro's panels, the UC8279 of variant 68.
 
+How to use them is in the [user guide](../../USER_GUIDE.md#311-the-emulators).
+
 ## Play history, the gaming home and medals
 
 `src/games/PlayHistory.*` keeps `/.crosspoint/play_history.bin`: the games played (the last 60),
@@ -38,7 +42,7 @@ too, and when it ends. Nothing of it leaves the reader. Deleting the file starts
 
 **Numbers that can clash with a later CrossDeck:** `HOME_GAMES` in `CrossPointSettings.h` and
 `ResumeGame`, `TopGames` and `GameMedals` in `SleepWidgets.h` are saved as numbers in the settings.
-When CrossDeck adds a home or a widget, keep these where they are and put its own after them.
+[Updating](updating.md) says what to do when CrossDeck adds a home or a widget.
 
 Tests: `test/games/` and `test/reading_views/GameViewsTest.cpp`.
 
@@ -59,15 +63,7 @@ Tests: `test/games/` and `test/reading_views/GameViewsTest.cpp`.
 | boot and sleep screen, About, names on the network, `platformio.ini` | CrossRetro's name, logo and version |
 | `licenses/` | the emulators' notices |
 
-Tests of the emulators: `bash host-tests/gameboy/run.sh`, and `apple2` and `zmachine`.
+## More
 
-## Taking a new CrossDeck
-
-`python scripts/check_upstream.py` checks [files.md](files.md) as well as CrossDeck's own list.
-
-Fetch CrossDeck and merge its release tag into this branch. Conflicts should only be in the files above.
-
-## Releases
-
-The tag is the version without a `v` (`2.0.0`), as the file names readers ask for are made from it.
-Raise the last of the three numbers for every release: readers compare nothing else.
+[Building, testing and releasing](building.md) · [Taking updates from CrossDeck](updating.md) ·
+[Every file that differs](files.md) · [What has been tried](status.md)

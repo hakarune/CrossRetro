@@ -5,7 +5,8 @@
 ## Checked
 
 - [ ] Builds for both: `pio run -e default` and `pio run -e x4pro`
-- [ ] The tests that cover it pass (see `docs/crossdeck/building.md`)
+- [ ] The tests that cover it pass (see `docs/crossretro/building.md`)
+- [ ] For the emulators: `bash host-tests/gameboy/run.sh`, `apple2` and `zmachine`
 - [ ] `python scripts/check_upstream.py` says 0 problems
 - [ ] Documents and `CHANGELOG.md` say what changed
 - [ ] For the app runtime: `docs/crossdeck/clean-room.md` was read and kept

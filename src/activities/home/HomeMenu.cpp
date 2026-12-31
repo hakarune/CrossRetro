@@ -4,11 +4,13 @@
 #include <I18n.h>
 #include <Logging.h>
 
+#include "apps_local/BuiltinGames.h"
 #include "store/AppStoreCore.h"
 #include "store/AppStorePackage.h"
 
 homemenu::Shelves homemenu::loadShelves(const bool hasTouch) {
   Shelves shelves;
+  shelves.games = builtingames::count(hasTouch) > 0;
   const unsigned long start = millis();
   const bool buttons =
       BoardConfig::ACTIVE.input.confirm != BoardConfig::PIN_UNASSIGNED || BoardConfig::hasHorizontalKeys();

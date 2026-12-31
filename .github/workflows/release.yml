@@ -58,7 +58,7 @@ jobs:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
           version="${RELEASE_TAG#v}"
-          configured_version="$(sed -n '/^\[crossdeck\]/,/^\[/s/^version = //p' platformio.ini | head -n1)"
+          configured_version="$(sed -n '/^\[crossretro\]/,/^\[/s/^version = //p' platformio.ini | head -n1)"
           test "$version" = "$configured_version"
           # A test version ends in -rc1 and so on, and is a pre-release; no other release is. A reader with a
           # test version is then offered the finished one.
@@ -119,7 +119,7 @@ jobs:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
           version="${RELEASE_TAG#v}"
-          asset="crossdeck-${version}-${{ matrix.device }}.bin"
+          asset="crossretro-${version}-${{ matrix.device }}.bin"
           cp ".pio/build/${PIO_ENV}/firmware.bin" "$asset"
           echo "name=$asset" >> "$GITHUB_OUTPUT"
 
@@ -157,7 +157,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           path: dist
-          pattern: crossdeck-*.bin
+          pattern: crossretro-*.bin
           merge-multiple: true
 
       - name: Download license asset
@@ -173,11 +173,18 @@ jobs:
         run: |
           version="${RELEASE_TAG#v}"
           for device in x3-x4 sticky x4pro x4c papermono metalio_eink4 eego_a4 picco onepage ws397; do
-            test -f "dist/crossdeck-${version}-${device}.bin"
+            test -f "dist/crossretro-${version}-${device}.bin"
           done
-          test "$(find dist -maxdepth 1 -type f -name 'crossdeck-*.bin' | wc -l)" -eq 10
+          test "$(find dist -maxdepth 1 -type f -name 'crossretro-*.bin' | wc -l)" -eq 10
           test -s dist/LICENSE
-          gh release upload "$RELEASE_TAG" dist/crossdeck-*.bin dist/LICENSE \
+          # Readers with CrossRetro 1.x ask for the file names it had: one for each of its images.
+          for old in firmware firmware-pet firmware-plain firmware-both; do
+            cp "dist/crossretro-${version}-x4pro.bin" "dist/${old}.bin"
+          done
+          for old in firmware-x4 firmware-x4-pet firmware-x4-plain firmware-x4-both; do
+            cp "dist/crossretro-${version}-x3-x4.bin" "dist/${old}.bin"
+          done
+          gh release upload "$RELEASE_TAG" dist/crossretro-*.bin dist/firmware*.bin dist/LICENSE \
             --repo "$GITHUB_REPOSITORY" --clobber
 
       # Readers are offered the release GitHub calls the latest. A release is published with

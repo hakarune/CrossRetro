@@ -46,13 +46,13 @@ target_link_libraries(BlePageTurnerPolicyTest PRIVATE bleturner_test_flags GTest
 gtest_discover_tests(BlePageTurnerPolicyTest)
 
 # The runtime against a fake radio and a fake host.
-add_executable(BlePageTurnerRuntimeTest RuntimeTest.cpp TickTest.cpp LinkNoteTest.cpp RequestConnectTest.cpp Fakes.cpp ${BLETURNER_ROOT}/src/Runtime.cpp)
+add_executable(BlePageTurnerRuntimeTest RadioOwnershipTest.cpp RuntimeTest.cpp TickTest.cpp LinkNoteTest.cpp RequestConnectTest.cpp Fakes.cpp ${BLETURNER_ROOT}/src/Runtime.cpp)
 target_compile_definitions(BlePageTurnerRuntimeTest PRIVATE BLETURNER_TESTING)
 target_link_libraries(BlePageTurnerRuntimeTest PRIVATE bleturner_test_flags GTest::gtest_main)
 gtest_discover_tests(BlePageTurnerRuntimeTest)
 
 # The S3 profile of the runtime: NimBLE's host in PSRAM, the radio starting at Home and serving every screen.
-add_executable(BlePageTurnerHomeStartTest HomeStartTest.cpp ScreenInputTest.cpp Fakes.cpp ${BLETURNER_ROOT}/src/Runtime.cpp)
+add_executable(BlePageTurnerHomeStartTest RadioOwnershipTest.cpp HomeStartTest.cpp ScreenInputTest.cpp Fakes.cpp ${BLETURNER_ROOT}/src/Runtime.cpp)
 target_compile_definitions(BlePageTurnerHomeStartTest PRIVATE BLETURNER_TESTING FREEINK_BLE_STACK_IN_PSRAM=1)
 target_link_libraries(BlePageTurnerHomeStartTest PRIVATE bleturner_test_flags GTest::gtest_main)
 gtest_discover_tests(BlePageTurnerHomeStartTest)

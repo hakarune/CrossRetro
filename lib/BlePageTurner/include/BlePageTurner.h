@@ -4,6 +4,9 @@
 #include <cstddef>
 #include <cstdint>
 
+// CROSSRETRO: the gamepad state that the lease section below forwards.
+#include "HidGamepad.h"
+
 #include "BleKeyBinding.h"
 
 // Bluetooth page turner: a BLE remote turns the pages of the book in front.
@@ -268,5 +271,70 @@ unsigned rawOverflows();
 #ifdef BLE_PAGE_TURNER_STACK_PROBE
 uint32_t startStackLeft();
 #endif
+
+// Ends the link; the radio stays as it is. The Game Boy drops its gamepad with it.
+void disconnect();
+
+// --- CROSSRETRO: gamepad mode ------------------------------------------------------
+//
+// ONE RADIO, ONE OWNER. There is a single NimBLE stack and a single
+// BleKeyboardHost behind it, so the Game Boy app does not get its own radio; it
+// borrows this one, and a lease says so out loud.
+//
+// While a lease is held, radioVerdict stops applying the page turner's policy:
+// not reading, no remote chosen, the page not painted, the user's page-turner
+// setting, the idle timer. None of those are true of somebody holding a
+// controller in front of a game, and any one of them would take the radio away
+// mid-play. The heap rules still apply in full, and a card handed to USB still
+// wins, because neither of those is policy.
+//
+// The lease does NOT survive leaving the app. releaseRadioForGamepad() stops the
+// radio rather than handing it over warm, so the page turner's next start is a
+// clean one that reconnects its own bond; and sleep drops the lease whatever the
+// app did, so a crash on the emulator screen cannot leave the reader's radio
+// owned by a game that is gone.
+//
+// The app must not start or stop NimBLE itself. These two calls are the seam.
+//
+// Takes the radio for a gamepad and starts it now, on the calling task. False
+// when the stack could not come up (the heap rules refused it); the lease is
+// not held in that case, so nothing has to be released.
+bool takeRadioForGamepad();
+// Gives it back: drops the lease and stops the stack, so page-turner mode is
+// what the next reader tick starts. Safe to call when no lease is held.
+void releaseRadioForGamepad();
+bool gamepadLeaseHeld();
+
+// --- CROSSRETRO: reading a gamepad ---------------------------------------------
+//
+// A gamepad is LEVEL state, not a stream of edges: what a game wants is "what
+// is held now", and a dropped frame is simply superseded by the next one. The
+// button edges of the same reports still arrive through pollEvent() -- drain
+// them there or the raw ring overflows -- but the game itself reads here.
+//
+// All three answer false, harmlessly, in a build without the radio.
+
+// True when the linked device's report map described a gamepad or joystick.
+bool gamepadLinked();
+// One decoded gamepad frame: buttons as the descriptor numbered them, the hat
+// normalised to HidGamepad.h's eight directions, axes centred to
+// kAxisMin..kAxisMax whatever the pad's own range was.
+bool popGamepadState(freeink::GamepadState& out);
+// Connects (and so pairs: the stack encrypts and bonds before it subscribes)
+// this address while the lease is held, and answers true if it is already the
+// peer connected. Deliberately NOT the page turner's pair(): that promotes the
+// peer into Config::peerAddr once it links, the reader's chosen remote, which
+// a gamepad must never overwrite. False when no lease is held, the address is
+// empty, or the stack refused the connect.
+bool connectGamepad(const char* addr);
+// What the linked pad's descriptor declared, so the app's learner knows
+// whether the D-pad needs button mappings: a pad with a hat or axes covers the
+// directions itself. All false when nothing linked or the link is not a pad.
+struct GamepadShape {
+  bool valid = false;
+  bool hat = false;
+  bool axes = false;
+};
+GamepadShape gamepadShape();
 
 }  // namespace bleturner

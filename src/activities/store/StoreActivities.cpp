@@ -25,6 +25,7 @@
 #include "activities/network/WifiSelectionActivity.h"
 #include "activities/util/ConfirmationActivity.h"
 #include "activities/util/KeyboardEntryActivity.h"
+#include "apps_local/BuiltinGames.h"
 #include "components/UITheme.h"
 #include "components/UiAppHelpers.h"
 #include "components/icons/opdsIcons.h"
@@ -508,7 +509,7 @@ void StoreListActivity::drawPages(UiScreen& screen, const fui::Rect band) {
 // Whether the rows are apps and shown as a grid.
 bool StoreListActivity::gridShown() const {
   std::string folder;
-  return hasViews() && iconView() && !rows_.empty() && rowApp(0, folder);
+  return hasViews() && iconView() && !rows_.empty() && (rowApp(0, folder) || rowPicture(0));
 }
 
 // Reads the icons of the rows on show, once.
@@ -1366,12 +1367,17 @@ void ShelfActivity::reload() {
   std::sort(apps_.begin(), apps_.end(),
             [](const auto& a, const auto& b) { return appstore::titleBefore(a.title, b.title); });
   clearRows();
-  if (apps_.empty()) {
+  builtins_ = tag_ == "game" ? builtingames::count(caps.touch) : 0;
+  if (apps_.empty() && builtins_ == 0) {
     addRow(tr(STR_STORE_NO_SHELF_APPS), "", "", false, -1);
     return;
   }
+  for (int i = 0; i < builtins_; ++i) {
+    const builtingames::Game& game = builtingames::at(i);
+    addRow(game.title, game.description, "", true, i);
+  }
   for (size_t i = 0; i < apps_.size(); ++i) {
-    addRow(apps_[i].title.c_str(), apps_[i].description, "", true, static_cast<int>(i));
+    addRow(apps_[i].title.c_str(), apps_[i].description, "", true, builtins_ + static_cast<int>(i));
   }
 }
 
@@ -1380,9 +1386,14 @@ const char* ShelfActivity::tabLabel(const int index) const {
 }
 
 const std::string* ShelfActivity::rowApp(const int row, std::string& folder) const {
-  if (row >= static_cast<int>(apps_.size())) return nullptr;
-  folder = apps_[row].dir;
-  return &apps_[row].id;
+  const int index = row - builtins_;
+  if (index < 0 || index >= static_cast<int>(apps_.size())) return nullptr;
+  folder = apps_[index].dir;
+  return &apps_[index].id;
+}
+
+const uint8_t* ShelfActivity::rowPicture(const int row) const {
+  return row < builtins_ ? builtingames::at(row).picture : nullptr;
 }
 
 void ShelfActivity::buildScreen(UiScreen& screen) { buildListScreen(screen); }
@@ -1390,9 +1401,25 @@ void ShelfActivity::buildScreen(UiScreen& screen) { buildListScreen(screen); }
 void ShelfActivity::activateIndex(const int index) {
   if (index < 0 || index >= static_cast<int>(rows_.size())) return;
   const int action = rows_[index].actionValue;
-  if (action < 0 || action >= static_cast<int>(apps_.size())) return;
+  if (action < 0 || action >= builtins_ + static_cast<int>(apps_.size())) return;
   app.clearTapFlash();
-  const appstore::InstalledApp app = apps_[action];
+  if (action < builtins_) {
+    {
+      RenderLock lock(*this);
+      dropIcons();
+    }
+    auto game = builtingames::at(action).create(renderer, mappedInput);
+    if (!game) {
+      showError(tr(STR_MEMORY_ERROR), "");
+      return;
+    }
+    startActivityForResult(std::move(game), [this](const ActivityResult&) {
+      reload();
+      requestUpdate();
+    });
+    return;
+  }
+  const appstore::InstalledApp app = apps_[action - builtins_];
 #if defined(CROSSDECK_RUNTIME) && CROSSDECK_RUNTIME
   {
     // The app needs the memory more; coming back reads them again.

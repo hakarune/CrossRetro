@@ -83,6 +83,7 @@ class GfxRenderer {
   // One-shot refresh promotion (see promoteNextRefresh). Mutable because
   // Display entry points are const but must consume the flag.
   mutable bool promotedRefreshPending_ = false;
+  mutable bool deferredPaintPending = false;  // CROSSRETRO: see PaintClock.h
   mutable HalDisplay::RefreshMode promotedRefresh_ = HalDisplay::FAST_REFRESH;
   // Swap in (and clear) the promoted mode, if one is pending.
   HalDisplay::RefreshMode applyPromotedRefresh(HalDisplay::RefreshMode refreshMode) const;

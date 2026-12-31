@@ -22,6 +22,7 @@
 #include "../Memory/Memory.h"
 #include "FontCacheManager.h"
 #include "GlyphBitmap.h"
+#include "PaintClock.h"
 #include "ScaledGlyph.h"
 
 #if CROSSPOINT_ACCELERATED_IMAGES
@@ -2005,6 +2006,7 @@ void GfxRenderer::displayBuffer(HalDisplay::RefreshMode refreshMode) const {
   LOG_DBG("GFX", "Time = %lu ms from clearScreen to displayBuffer", elapsed);
   refreshMode = applyRefreshModeSetting(applyPromotedRefresh(refreshMode));
   display.displayBuffer(refreshMode, fadingFix);
+  paintclock::notePainted();  // CROSSRETRO: the emulators take a tap only for a screen that is on the panel
 }
 
 void GfxRenderer::displayWindow(int x, int y, int width, int height) const {
@@ -2022,12 +2024,20 @@ void GfxRenderer::displayBufferAsync(HalDisplay::RefreshMode refreshMode) const 
   // relies on; keep those users on the blocking path.
   if (fadingFix) {
     display.displayBuffer(refreshMode, fadingFix);
+    paintclock::notePainted();
     return;
   }
   display.displayBufferAsync(refreshMode);
+  deferredPaintPending = true;  // it is on the panel when waitRefreshComplete() returns
 }
 
-void GfxRenderer::waitRefreshComplete() const { display.waitRefreshComplete(); }
+void GfxRenderer::waitRefreshComplete() const {
+  display.waitRefreshComplete();
+  if (deferredPaintPending) {
+    deferredPaintPending = false;
+    paintclock::notePainted();
+  }
+}
 
 bool GfxRenderer::supportsAsyncRefresh() const { return !fadingFix && display.supportsAsyncRefresh(); }
 
@@ -2774,6 +2784,7 @@ size_t GfxRenderer::getBufferSize() const { return frameBufferSize; }
 void GfxRenderer::displayGrayscaleBase(HalDisplay::RefreshMode fallback) const {
   absoluteGrayPlanes = false;
   display.displayGrayscaleBase(applyRefreshModeSetting(applyPromotedRefresh(fallback)), fadingFix);
+  paintclock::notePainted();
 }
 
 bool GfxRenderer::displayGrayscaleBase(HalDisplay::GrayscaleMode mode, HalDisplay::RefreshMode fallback) const {
@@ -2782,6 +2793,7 @@ bool GfxRenderer::displayGrayscaleBase(HalDisplay::GrayscaleMode mode, HalDispla
   if (!display.displayGrayscaleBase(mode, applyRefreshModeSetting(chosen), fadingFix)) return false;
   promotedRefreshPending_ = false;
   absoluteGrayPlanes = mode != HalDisplay::GrayscaleMode::Overlay;
+  paintclock::notePainted();
   return true;
 }
 

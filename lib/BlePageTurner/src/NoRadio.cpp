@@ -21,6 +21,9 @@ void poll() {}
 bool popRaw(RawEdge&) { return false; }
 bool popKey(KeyPress&) { return false; }
 bool gamepad(PadState&) { return false; }
+bool hasGamepad() { return false; }
+bool popGamepad(freeink::GamepadState&) { return false; }
+GamepadShape gamepadShape() { return {}; }
 bool armBondedReconnect(uint8_t, const char*) { return false; }
 Peer linked() { return {"", ""}; }
 void scan(uint32_t) {}

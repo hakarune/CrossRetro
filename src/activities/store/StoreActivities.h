@@ -277,17 +277,20 @@ class ShelfActivity : public StoreListActivity {
  private:
   std::string tag_;
   std::string title_;
+  // CrossRetro: the emulators, in front of the installed apps.
+  int builtins_ = 0;
   std::vector<appstore::InstalledApp> apps_;
   int listCount() const override { return static_cast<int>(rows_.size()); }
   void buildScreen(UiScreen& screen) override;
   void onBackButton() override;
   // The two views, in the place of tabs.
-  int tabCount() const override { return apps_.empty() ? 0 : 2; }
+  int tabCount() const override { return apps_.empty() && builtins_ == 0 ? 0 : 2; }
   int activeTab() const override { return iconView() ? 0 : 1; }
   const char* tabLabel(int index) const override;
   void selectTab(int index) override { setIconView(index == 0); }
   bool hasViews() const override { return true; }
   const std::string* rowApp(int row, std::string& folder) const override;
+  const uint8_t* rowPicture(int row) const override;
 };
 
 // Kids Home: the Kids shelf in the place of Home, with Settings after the apps

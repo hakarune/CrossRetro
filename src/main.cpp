@@ -1162,7 +1162,8 @@ void loop() {
   }
 
   renderer.setFadingFix(SETTINGS.fadingFix && CrossPointSettings::fadingFixSupported());
-  renderer.setRefreshModeSetting(SETTINGS.refreshMode);
+  const bool showsMotion = activityManager.showsMotion();
+  renderer.setRefreshModeSetting(showsMotion ? CrossPointSettings::REFRESH_MODE_NORMAL : SETTINGS.refreshMode);
 
   // The ROM console does not depend on Arduino USB CDC's connection state.
   if ((Serial || FREEINK_LOG_TRANSPORT == FREEINK_LOG_TRANSPORT_ROM_PRINTF) && millis() - lastMemPrint >= 10000) {
@@ -1355,7 +1356,7 @@ void loop() {
       refreshNoticeActive = false;
       activityManager.requestUpdate();
     }
-    const bool refreshChord = gpio.isPressed(HalGPIO::BTN_LEFT) && gpio.isPressed(HalGPIO::BTN_RIGHT);
+    const bool refreshChord = !showsMotion && gpio.isPressed(HalGPIO::BTN_LEFT) && gpio.isPressed(HalGPIO::BTN_RIGHT);
     if (refreshChord) {
       if (refreshChordStart == 0) refreshChordStart = millis();
       if (!refreshChordFired && millis() - refreshChordStart >= 700) {

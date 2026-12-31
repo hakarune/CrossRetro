@@ -51,6 +51,9 @@ std::atomic<Why> startRefusal{Why::Ok};
 // Where the start in flight was asked for: the heap rules of Home and of other screens (S3 profile)
 // differ from a book's. Set by the starter.
 std::atomic<Where> startWhere{Where::Elsewhere};
+// CROSSRETRO: the Game Boy app holds the radio for a gamepad (BlePageTurner.h).
+// Atomic because the app's task sets it and tick() on the main loop reads it.
+std::atomic<bool> gamepadLease{false};
 // Written by the start (one at a time), read by the main loop once no start is in flight.
 Tracker heapTracker{port::restartMemo()};
 
@@ -126,6 +129,7 @@ RadioInputs inputsFor(const Phase phase, const Scene& s) {
   in.hasBond = config->peerAddr[0] != '\0';
   in.wifiOn = s.wifiOn && (s.where == Where::Home || s.where == Where::Screen);
   in.linked = true;
+  in.gamepadLease = gamepadLease.load(std::memory_order_relaxed);
   return in;
 }
 
@@ -494,6 +498,10 @@ bool suspend(const uint32_t endTimeoutMs) {
     host->holdFullSpeed(true);
     if (!port::end(endTimeoutMs)) return false;
   }
+  // A suspend with a gamepad lease held must leave exactly one fresh start
+  // attempt: the pad's radio is wanted again once the suspend lifts, and the
+  // retry block bounds what happens if the heap refuses it.
+  if (gamepadLease.load(std::memory_order_relaxed)) visit.attempted = false;
   host->holdFullSpeed(false);
   return true;
 }
@@ -518,6 +526,7 @@ void resetForTests() {
   radioIdleStopped.store(false);
   rearmRequested.store(false);
   heldForBuild.store(false);
+  gamepadLease.store(false);
   connectRequested = false;
   startRefusal.store(Why::Ok);
   startWhere.store(Where::Elsewhere);
@@ -576,12 +585,16 @@ bool tick(const Scene& s) {
   if (!(reader || screen) || !config->enabled || s.visit != visit.id) {
     // A build hold belongs to one book visit; the next visit may start the radio again.
     if (s.visit != visit.id) heldForBuild.store(false, std::memory_order_relaxed);
-    visit.attempted = false;
-    visit.reconnectArmed = false;
-    visit.manualConnect = false;
+    // CROSSRETRO: under a gamepad lease a start the heap refused stays on record, or it would be
+    // asked for again on every pass instead of by the retry clock below.
+    if (s.visit != visit.id || !gamepadLease.load(std::memory_order_relaxed)) {
+      visit.attempted = false;
+      visit.reconnectArmed = false;
+      visit.manualConnect = false;
+      visit.retryAtMs = 0;
+      visit.retries = 0;
+    }
     router = Router();  // the settings screen may have changed the tables meanwhile
-    visit.retryAtMs = 0;
-    visit.retries = 0;
     // The time to link counts from this visit, not from when a radio left up by the last one started.
     idleSinceMs = 0;
     idleClockRunning = false;
@@ -625,7 +638,8 @@ bool tick(const Scene& s) {
     idleClockRunning = false;
     detail::suspend(0);
   } else {
-    if ((reader || (screen && s.where == Where::Screen)) && visit.attempted &&
+    if ((reader || (screen && s.where == Where::Screen) || gamepadLease.load(std::memory_order_relaxed)) &&
+        visit.attempted &&
         readerStartDeferred.load(std::memory_order_relaxed) && !port::running() &&
         !attemptInFlight.load(std::memory_order_acquire) && !radioIdleStopped.load(std::memory_order_relaxed) &&
         visit.retries < kRetryLimit) {
@@ -739,7 +753,14 @@ bool stopNow(const uint32_t timeoutMs) {
   return true;
 }
 
-bool beforeSleep(const uint32_t timeoutMs) { return stopNow(timeoutMs); }
+bool beforeSleep(const uint32_t timeoutMs) {
+  // CROSSRETRO: belt and braces. The app releases its lease on the way out, but a
+  // lease that outlived its app would leave the reader's radio owned by a game
+  // that is gone -- and the reader would never get page-turner mode back. Sleep
+  // is the one place every path reaches, so it is dropped here unconditionally.
+  gamepadLease.store(false, std::memory_order_relaxed);
+  return stopNow(timeoutMs);
+}
 
 void settleStart() {
   // Never stop a start that is still in flight: its task owns the NimBLE discovery, and a
@@ -822,6 +843,51 @@ bool switchOff() {
   return detail::suspend(1000);
 }
 
+bool takeRadioForGamepad() {
+  // Set first, so the start's own verdicts already know the radio has an owner:
+  // the app is typically not in the reader and may have the page turner off, and
+  // either would refuse the start at Phase::Idle.
+  gamepadLease.store(true, std::memory_order_relaxed);
+  if (startSync()) return true;
+  // The stack did not come up -- the heap refused it, and no lease can change
+  // that. Drop it again so a failed take leaves nothing to release, and so the
+  // reader's own rules are back in charge immediately.
+  gamepadLease.store(false, std::memory_order_relaxed);
+  return false;
+}
+
+void releaseRadioForGamepad() {
+  if (!gamepadLease.exchange(false, std::memory_order_relaxed)) return;
+  // Stopped, not handed over warm. The stack is still bonded and subscribed to
+  // a gamepad; page-turner mode is a fresh start that reconnects the reader's
+  // own remote, and the next reader tick does exactly that.
+  radioIdleStopped.store(false, std::memory_order_relaxed);
+  readerStartDeferred.store(false, std::memory_order_relaxed);
+  detail::suspend(1000);
+}
+
+bool gamepadLeaseHeld() { return gamepadLease.load(std::memory_order_relaxed); }
+
+bool gamepadLinked() { return port::compiledIn() && port::connected() && port::hasGamepad(); }
+
+bool popGamepadState(freeink::GamepadState& out) {
+  if (!port::compiledIn() || !port::connected() || !port::hasGamepad()) return false;
+  return port::popGamepad(out);
+}
+
+bool connectGamepad(const char* addr) {
+  if (!gamepadLease.load(std::memory_order_relaxed) || addr == nullptr || addr[0] == '\0') return false;
+  // Already the peer connected: true, and nothing for the stack to redo.
+  if (port::connected()) return strncmp(port::linked().addr, addr, sizeof(Config::peerAddr) - 1) == 0;
+  return port::connect(addr);
+}
+
+GamepadShape gamepadShape() {
+  GamepadShape out{};
+  if (!port::compiledIn() || !port::connected()) return out;
+  return port::gamepadShape();
+}
+
 bool service() {
   port::poll();
   if (pairing.addr[0] == '\0' || !port::connected() ||
@@ -840,11 +906,14 @@ bool pair(const char* addr, const char* name) {
   // Only a candidate until it links: a pairing that fails must not replace a bonded choice with
   // an address the stack cannot reconnect.
   pairing = Pairing{};
-  if (!config->enabled || !switchOn() || !port::connect(addr)) return false;
+  const bool allowed = config->enabled || gamepadLease.load(std::memory_order_relaxed);
+  if (!allowed || !switchOn() || !port::connect(addr)) return false;
   strncpy(pairing.addr, addr, sizeof(pairing.addr) - 1);
   strncpy(pairing.name, name, sizeof(pairing.name) - 1);
   return true;
 }
+
+void disconnect() { port::disconnect(); }
 
 bool forget(const char* addr) {
   port::forget(addr);

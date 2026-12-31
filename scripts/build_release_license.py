@@ -61,8 +61,8 @@ def build_license(environment: str, repository: str, packages_dir: Path) -> str:
         raise ValueError("The SDK checkout differs from the recorded source revision.")
     source_url = f"https://github.com/{repository}"
     text = (
-        "CrossDeck firmware licenses\n\n"
-        "CrossDeck is distributed under GNU GPL v3 or later (GPL-3.0-or-later).\n"
+        "CrossRetro firmware licenses\n\n"
+        "CrossRetro is distributed under GNU GPL v3 or later (GPL-3.0-or-later).\n"
         "Original CrossPoint Reader code remains under MIT; its notice is included below.\n"
         "Third-party code and assets keep their own licenses.\n"
         "The combined firmware executable is distributed under GPLv3 because it includes wolfSSL.\n\n"
@@ -76,7 +76,7 @@ def build_license(environment: str, repository: str, packages_dir: Path) -> str:
         "Use the SDK revision and library source packages listed in this file.\n"
         "platformio.ini selects the platform, flags, and dependency patch scripts.\n"
     )
-    text += section("CrossDeck GPL-3.0-or-later license", (PROJECT_DIR / "LICENSE").read_text())
+    text += section("CrossRetro GPL-3.0-or-later license", (PROJECT_DIR / "LICENSE").read_text())
     for path in sorted((PROJECT_DIR / "licenses").iterdir()):
         if path.is_file():
             text += section(f"licenses/{path.name}", path.read_text(encoding="utf-8"))
@@ -173,7 +173,7 @@ def main() -> None:
     )
     parser.add_argument(
         "--repository",
-        default=os.environ.get("GITHUB_REPOSITORY", "hakarune/CrossDeck"),
+        default=os.environ.get("GITHUB_REPOSITORY", "hakarune/CrossRetro"),
     )
     args = parser.parse_args()
     text = build_license(args.env, args.repository, args.packages_dir)

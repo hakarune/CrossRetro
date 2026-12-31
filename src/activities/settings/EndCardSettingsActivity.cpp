@@ -75,7 +75,7 @@ class EndCardPreviewActivity final : public Activity {
       model.title = book.title;
       model.author = book.author;
     }
-    if (model.title.empty()) model.title = "CrossDeck";
+    if (model.title.empty()) model.title = "CrossRetro";
     {
       const auto loaded = readingStatsStore::load();
       if (loaded.stats) EndOfBookOptions::addReading(model, *loaded.stats, loaded.today, path);

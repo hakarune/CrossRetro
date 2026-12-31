@@ -604,6 +604,8 @@ void ActivityManager::popActivity() {
   pendingAction = PendingAction::Pop;
 }
 
+bool ActivityManager::showsMotion() const { return currentActivity && currentActivity->showsMotion(); }
+
 bool ActivityManager::preventAutoSleep() const { return currentActivity && currentActivity->preventAutoSleep(); }
 
 bool ActivityManager::requiresExclusiveStorageLoop() const {

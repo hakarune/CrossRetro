@@ -133,6 +133,9 @@ bool popKey(KeyPress& out) {
   theRadio.keys.erase(theRadio.keys.begin());
   return true;
 }
+bool hasGamepad() { return false; }
+bool popGamepad(freeink::GamepadState&) { return false; }
+GamepadShape gamepadShape() { return {}; }
 bool gamepad(PadState& out) {
   if (!theRadio.connected || !theRadio.isPad) return false;
   out = theRadio.pad;

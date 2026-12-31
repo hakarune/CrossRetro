@@ -83,7 +83,7 @@ void LocalSendActivity::start() {
   uint8_t mac[6] = {};
   esp_read_mac(mac, ESP_MAC_WIFI_STA);
   char text[24];
-  snprintf(text, sizeof(text), "CrossDeck %02X%02X", mac[4], mac[5]);
+  snprintf(text, sizeof(text), "CrossRetro %02X%02X", mac[4], mac[5]);
   me.alias = text;
   me.model = BoardConfig::isX4Pro() ? "X4 Pro" : gpio.deviceIsX3() ? "X3" : "E-reader";
   snprintf(text, sizeof(text), "%08lx%08lx", static_cast<unsigned long>(esp_random()),

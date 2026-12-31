@@ -1,7 +1,18 @@
 # Changelog
 
 What changed in each version, newest first. The files are on the
-[releases page](https://github.com/hakarune/CrossDeck/releases).
+[releases page](https://github.com/hakarune/CrossRetro/releases).
+
+## CrossRetro 2.0.0 (not released)
+
+- **CrossRetro is now built on CrossDeck**, 1.14.0: its homes, Bookshelf, widgets,
+  reading stats, faster reader and its store of apps and games.
+- **Three emulators are built in**, first on the Games shelf: GB Emulator, A2 Emulator and
+  Text Adventure. The X4 and X3 have Text Adventure.
+- **Turbo comes on with a Game Boy game**, after a question the first time, and goes off
+  when you leave. CrossDeck's Turbo for the whole reader is still in Settings.
+
+The versions below are CrossDeck's.
 
 ## 1.14.0 (2026-12-31)
 

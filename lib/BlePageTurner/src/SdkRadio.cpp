@@ -74,6 +74,18 @@ bool popKey(KeyPress& out) {
   return true;
 }
 
+bool hasGamepad() { return hid().hasGamepad(); }
+bool popGamepad(freeink::GamepadState& out) { return hid().popGamepadState(out); }
+GamepadShape gamepadShape() {
+  GamepadShape out{};
+  const auto& layout = hid().gamepadLayout();
+  out.valid = layout.valid;
+  out.hat = layout.valid && layout.hat.present();
+  out.axes = layout.valid && (layout.axes[0].present() || layout.axes[1].present() || layout.axes[2].present() ||
+                              layout.axes[3].present());
+  return out;
+}
+
 bool gamepad(PadState& out) {
   if (!hid().hasGamepad()) return false;
   freeink::GamepadState state;

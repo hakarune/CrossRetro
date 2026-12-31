@@ -1,263 +1,81 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo/banner-dark.png">
-    <img src="docs/images/logo/banner.png" width="560" alt="CrossDeck: books, apps and games on e-ink">
-  </picture>
+  <img src="docs/images/logo/crossretro.svg" alt="CrossRetro logo: a monitor with a game pad" width="120">
 </p>
+
+<h1 align="center">CrossRetro</h1>
 
 <p align="center">
-  <a href="https://github.com/hakarune/CrossDeck/releases/latest"><b>Download</b></a> &nbsp;|&nbsp;
-  <a href="USER_GUIDE.md"><b>User guide</b></a> &nbsp;|&nbsp;
-  <a href="docs/screenshots/README.md"><b>Screenshots</b></a> &nbsp;|&nbsp;
-  <a href="https://hakarune.github.io/CrossDeck-apps/"><b>Apps and games</b></a> &nbsp;|&nbsp;
-  <a href="#installing"><b>Installing</b></a>
+  <strong>Retro games and old computers, on an e-reader.</strong>
 </p>
 
-CrossDeck is firmware for the Xteink X4 Pro, X4 and X3 e-readers. It is a full
-book reader, built on [CrossPoint Reader](docs/crosspoint/README.md), that also
-keeps your library on a bookshelf, counts your reading and hands out medals for
-it, and runs 67 free apps and games that you add from a store on the reader.
+CrossRetro is firmware for e-readers with a touchscreen or Bluetooth. It is
+[CrossDeck](https://github.com/hakarune/CrossDeck), a full book reader with a
+bookshelf, reading stats, widgets and a store of apps and games, with emulators
+built in:
 
-<table align="center">
-  <tr>
-    <td align="center"><a href="docs/screenshots/home-bookshelf.png"><img src="docs/screenshots/home-bookshelf.png" width="195" alt="The Bookshelf home screen: books as spines on two shelves"></a><br><sub>Your books on a shelf</sub></td>
-    <td align="center"><a href="docs/screenshots/home-reading.png"><img src="docs/screenshots/home-reading.png" width="195" alt="The Reading home screen: cover, time left, stats and the latest medal"></a><br><sub>Your reading at a glance</sub></td>
-    <td align="center"><a href="docs/screenshots/reading.png"><img src="docs/screenshots/reading.png" width="195" alt="A page of a book"></a><br><sub>A clean page</sub></td>
-    <td align="center"><a href="docs/screenshots/games.png"><img src="docs/screenshots/games.png" width="195" alt="The Games shelf: a grid of icons, with a choice of icons or a list above it"></a><br><sub>Your games, by picture</sub></td>
-  </tr>
-</table>
+- **GB Emulator**, for Game Boy and Game Boy Color games, with a Bluetooth gamepad
+  if you have one, and **Turbo**, a faster screen mode, on while you play.
+- **A2 Emulator**, an Apple II+ with a disk drive.
+- **Text Adventure**, a Z-machine for Infocom-style stories.
 
-<p align="center"><a href="docs/screenshots/README.md"><b>More screenshots: every screen, 54 pictures</b></a></p>
-
-**Version 1.14.0.** CrossDeck works on a real Xteink X4 Pro with no issues, and so do
-the apps and games it installs. What is still to be tried on the X4
-and X3, and the known issues, are in [the status page](docs/crossdeck/status.md).
-
-## The goal
-
-An e-reader should be good at books first, and still be able to do more when you
-ask it to.
-
-- **Reading comes first.** Everything CrossPoint's reader does is still here, and
-  nothing else gets in the way of opening your book.
-- **You choose what is on it.** Apps are files on the SD card, not part of the
-  firmware. Add one, delete it, or never open the store at all.
-- **It is yours.** No account. Your reading stats are counted on the reader and
-  stay there, and the store goes online only when you open it.
-
-## Four home screens
-
-Choose one in Settings, Display, Home Screen. You can change it whenever you
-like. More in [docs/crossdeck/home-screens.md](docs/crossdeck/home-screens.md).
-
-<table align="center">
-  <tr>
-    <td align="center"><a href="docs/screenshots/home-simple.png"><img src="docs/screenshots/home-simple.png" width="195" alt="The Simple home screen: current book and a list"></a><br><sub><b>Simple</b><br>Your book and a plain list</sub></td>
-    <td align="center"><a href="docs/screenshots/home-reading.png"><img src="docs/screenshots/home-reading.png" width="195" alt="The Reading home screen"></a><br><sub><b>Reading</b><br>Your book, your time, your medals</sub></td>
-    <td align="center"><a href="docs/screenshots/home-bookshelf-adventure.png"><img src="docs/screenshots/home-bookshelf-adventure.png" width="195" alt="The Bookshelf home screen"></a><br><sub><b>Bookshelf</b><br>Your whole library on shelves</sub></td>
-    <td align="center"><a href="docs/screenshots/home-widgets.png"><img src="docs/screenshots/home-widgets.png" width="195" alt="The Widgets home screen: a clock, a shelf of favorites and this month's reading"></a><br><sub><b>Widgets</b><br>Put together by you</sub></td>
-  </tr>
-</table>
-
-### The Bookshelf
-
-Every book stands on the shelf as a spine, thicker when the book is longer, with
-covers facing out here and there and a tick on the ones you have finished.
-Arrange the shelves by author, series or folder, make your own collections, and
-take a book down to see how long it will take to read. Everything else on the
-reader is one tap away in the menu.
-
-<table align="center">
-  <tr>
-    <td align="center"><a href="docs/screenshots/home-bookshelf.png"><img src="docs/screenshots/home-bookshelf.png" width="195" alt="Shelves with spines and covers"></a><br><sub>The shelves</sub></td>
-    <td align="center"><a href="docs/screenshots/home-bookshelf-menu.png"><img src="docs/screenshots/home-bookshelf-menu.png" width="195" alt="The menu, with Library, Games, Apps, Store and more"></a><br><sub>The menu</sub></td>
-    <td align="center"><a href="docs/screenshots/bookshelf-collections.png"><img src="docs/screenshots/bookshelf-collections.png" width="195" alt="Collections named Favorites and Winter evenings"></a><br><sub>Your collections</sub></td>
-    <td align="center"><a href="docs/screenshots/bookshelf-book.png"><img src="docs/screenshots/bookshelf-book.png" width="195" alt="A book taken off the shelf, with its reading time"></a><br><sub>A book, taken down</sub></td>
-  </tr>
-</table>
-
-### The Library, by cover
-
-The Library shows your books as a list or by their covers, with the title and
-author below each. The button beside the tabs changes from one to the other. A
-page is there at once; covers that were never drawn follow a moment later and are
-kept, and a book without one gets a plain cover with its title on it. It keeps to
-your book folders, or lists the whole card if you prefer.
-
-<table align="center">
-  <tr>
-    <td align="center"><a href="docs/screenshots/library.png"><img src="docs/screenshots/library.png" width="195" alt="The Library as a grid of covers"></a><br><sub>Covers</sub></td>
-    <td align="center"><a href="docs/screenshots/library-list.png"><img src="docs/screenshots/library-list.png" width="195" alt="The Library as a list of titles and authors"></a><br><sub>Or a list</sub></td>
-    <td align="center"><a href="docs/screenshots/bookshelf-recent.png"><img src="docs/screenshots/bookshelf-recent.png" width="195" alt="Recent books on the Bookshelf"></a><br><sub>Recent, on the shelf</sub></td>
-  </tr>
-</table>
-
-## Reading stats and achievements
-
-The Reading home shows how far you are, the time left in the book, today's
-reading and your days in a row. Behind it are your last two weeks, your totals
-and 26 achievements: books finished, hours read, days in a row, and a few for
-night owls, early birds and readers of whole series.
-
-<table align="center">
-  <tr>
-    <td align="center"><a href="docs/screenshots/home-reading.png"><img src="docs/screenshots/home-reading.png" width="195" alt="The Reading home screen"></a><br><sub>The Reading home</sub></td>
-    <td align="center"><a href="docs/screenshots/stats.png"><img src="docs/screenshots/stats.png" width="195" alt="Reading time for the last 14 days and totals"></a><br><sub>Your stats</sub></td>
-    <td align="center"><a href="docs/screenshots/achievements-1.png"><img src="docs/screenshots/achievements-1.png" width="195" alt="Achievements for books, hours and days in a row"></a><br><sub>Achievements</sub></td>
-    <td align="center"><a href="docs/screenshots/achievements-2.png"><img src="docs/screenshots/achievements-2.png" width="195" alt="More achievements, such as Night owl and Epic"></a><br><sub>And a few harder ones</sub></td>
-  </tr>
-</table>
-
-## Reading
-
-Tap the page for the contents, the text and everything else, without leaving it.
-Fonts can be downloaded on the reader, and size, spacing, margins and alignment
-are yours to set. Bookmarks, a night mode and page turns by button, tap or
-Bluetooth remote are there too.
-
-The bottom of the page says how long the rest of the chapter takes at your own
-speed. Come back to a book after a few days and it reminds you where you were, search
-it for any words, or hold a name to see where you met it before.
-Select a sentence to keep it or to write a note about it; everything you marked is
-under **Notes**, in the book and, for all books, on Home. A finished book ends with
-its cover, how long you read it, and the next one in its series.
-
-<table align="center">
-  <tr>
-    <td align="center"><a href="docs/screenshots/reading.png"><img src="docs/screenshots/reading.png" width="195" alt="A page of a book"></a><br><sub>The page</sub></td>
-    <td align="center"><a href="docs/screenshots/reading-toolbar.png"><img src="docs/screenshots/reading-toolbar.png" width="195" alt="The toolbar with progress through the chapter"></a><br><sub>The toolbar</sub></td>
-    <td align="center"><a href="docs/screenshots/reading-text.png"><img src="docs/screenshots/reading-text.png" width="195" alt="Font, size, spacing and alignment"></a><br><sub>Text</sub></td>
-    <td align="center"><a href="docs/screenshots/settings-text-layout.png"><img src="docs/screenshots/settings-text-layout.png" width="195" alt="Text settings with a live preview"></a><br><sub>Layout, with a preview</sub></td>
-  </tr>
-</table>
-
-## Apps, games and the store
-
-There are [67 apps and games](https://hakarune.github.io/CrossDeck-apps/) so far:
-sudoku, solitaire, flashcards, weather, a calendar, a wallet for loyalty cards, a
-finder for free books, and games for children. Each one says which readers it
-runs on.
-
-The store has no server of its own. It reads a catalog, which is a file anyone
-can host, and CrossDeck's own is there from the start. Tap an app to read about
-it, then choose Install. Updates come only when you ask for them.
-
-Every app has its picture: in the store, on the Games, Apps and Kids shelves, and
-on its own first screen. Icons or a list is one tap at the top of each shelf.
-
-<table align="center">
-  <tr>
-    <td align="center"><a href="docs/screenshots/store-browse.png"><img src="docs/screenshots/store-browse.png" width="195" alt="The store: apps as icons, with categories and pages"></a><br><sub>Browse</sub></td>
-    <td align="center"><a href="docs/screenshots/store-install.png"><img src="docs/screenshots/store-install.png" width="195" alt="A question with Cancel and Install"></a><br><sub>Install</sub></td>
-    <td align="center"><a href="docs/screenshots/store-installed.png"><img src="docs/screenshots/store-installed.png" width="195" alt="A message that the app is installed"></a><br><sub>Done</sub></td>
-    <td align="center"><a href="docs/screenshots/app-start.png"><img src="docs/screenshots/app-start.png" width="195" alt="The first screen of Go Fish, with its picture"></a><br><sub>Play</sub></td>
-  </tr>
-</table>
-
-<table align="center">
-  <tr>
-    <td align="center"><a href="docs/screenshots/kids.png"><img src="docs/screenshots/kids.png" width="195" alt="The Kids shelf"></a><br><sub>The Kids shelf</sub></td>
-    <td align="center"><a href="docs/screenshots/games-list.png"><img src="docs/screenshots/games-list.png" width="195" alt="The Games shelf as a list, with small icons and descriptions"></a><br><sub>Games, as a list</sub></td>
-    <td align="center"><a href="docs/screenshots/solitaire.png"><img src="docs/screenshots/solitaire.png" width="195" alt="A game of solitaire"></a><br><sub>Solitaire</sub></td>
-    <td align="center"><a href="docs/screenshots/colouring.png"><img src="docs/screenshots/colouring.png" width="195" alt="A hippo being coloured in, from the Kids shelf"></a><br><sub>Colouring, for children</sub></td>
-  </tr>
-</table>
-
-See [how each app works](https://hakarune.github.io/CrossDeck-apps/guide.html),
-or [write your own](docs/runtime/writing-apps.md): apps run in a sandbox, and one
-file works on every supported reader.
-
-## And the rest
-
-- **Speed.** Four refresh modes, from Super to Pristine, with a shortcut to
-  switch, faster page turns, and an optional Turbo on the X4 Pro.
-- **Bluetooth controls everywhere (X4 Pro).** A gamepad, keyboard or page remote
-  works on Home, in the store, in settings and in games, not only in books.
-- **Wallpapers.** Keep pictures in `.sleep` on the card and they take turns on the
-  sleep screen, or name one `sleep.jpg` to always show it.
-  JPG, PNG and BMP all work, photos from a phone too. A loyalty card or badge
-  can wait there too. See [docs/crossdeck/wallpapers.md](docs/crossdeck/wallpapers.md).
-  Or show your reading in [widgets](docs/crossdeck/widgets.md) instead.
-- **Books without a cable.** Over Wi-Fi, from Calibre, from an OPDS library,
-  from the [LocalSend](docs/crossdeck/localsend.md) app, or
-  [over Bluetooth](docs/crossdeck/bluetooth-transfer.md). They land in your `Books`
-  folder if you have one.
-- **For children.** A Kids shelf, and a Kids Home that shows only that.
-
-<table align="center">
-  <tr>
-    <td align="center"><a href="docs/screenshots/sleep.png"><img src="docs/screenshots/sleep.png" width="195" alt="A wallpaper of a moon over hills on the sleep screen"></a><br><sub>A wallpaper</sub></td>
-    <td align="center"><a href="docs/screenshots/settings.png"><img src="docs/screenshots/settings.png" width="195" alt="The Settings screen"></a><br><sub>Settings</sub></td>
-    <td align="center"><a href="docs/screenshots/settings-display.png"><img src="docs/screenshots/settings-display.png" width="195" alt="Display settings"></a><br><sub>Display</sub></td>
-    <td align="center"><a href="docs/screenshots/file-transfer.png"><img src="docs/screenshots/file-transfer.png" width="195" alt="Ways to send books to the reader"></a><br><sub>File transfer</sub></td>
-  </tr>
-</table>
+They come first on the Games shelf. You bring your own games; none are included.
 
 ## Which readers
 
-| Reader | File in the release | |
+| Reader | File in the release | Emulators |
 | --- | --- | --- |
-| Xteink X4 Pro | the one ending in `x4pro.bin` | everything above; works on a real one with no issues |
-| Xteink X4 and X3 | the one ending in `x3-x4.bin` | everything except what is marked X4 Pro |
-| CrossPoint's other boards | the file with the board's name | built, but CrossDeck's additions have not been tried on them |
+| Xteink X4 Pro | the one ending in `x4pro.bin` | all three |
+| Xteink X4 and X3 | the one ending in `x3-x4.bin` | Text Adventure; the others need more memory than these have |
+| Metalio E-Ink 4 | the one ending in `metalio_eink4.bin` | all three, without Turbo; not yet tried on a real one |
+| CrossPoint's other boards | the file with the board's name | built, not tried |
+
+Turbo works on X4 Pros with one of the two kinds of screen; on the others the
+question about it does not come up.
+
+## Your games on the card
+
+| | Folder |
+| --- | --- |
+| Game Boy and Game Boy Color | `/Games/GB` |
+| Apple II disks | `/Games/Apple2` |
+| Text adventures | `/Games/ZMachine` |
 
 ## Installing
 
 Get the file for your reader from the
-[latest release](https://github.com/hakarune/CrossDeck/releases/latest).
+[latest release](https://github.com/hakarune/CrossRetro/releases/latest).
 
-With CrossDeck or CrossPoint already on the reader, no computer is needed:
-
-- **From the SD card:** copy the `.bin` for your reader to the card, for example
-  with a phone and a card reader. Then Settings, System, SD Card Firmware Update,
-  and choose the file. Keep the reader on until it restarts.
-- **Over Wi-Fi** (from CrossDeck): Settings, System, Check for Updates. It installs
-  the newest CrossDeck release, never stock CrossPoint.
-
-The first install over the stock firmware is done over USB; see
-[CrossPoint's instructions](docs/crosspoint/README.md#install-firmware).
+- **From the SD card:** copy the file to the card, then Settings, System, SD Card
+  Firmware Update.
+- **Over Wi-Fi**, from an earlier CrossRetro: Settings, Check for Updates.
+- The first install over the stock firmware is done over USB; see
+  [CrossPoint's instructions](docs/crosspoint/README.md#install-firmware).
 
 ## Documents
 
 | | |
 | --- | --- |
-| **[User guide](USER_GUIDE.md)** | everything on the reader, from the first start to troubleshooting |
-| [Every screen](docs/screenshots/README.md) | 54 pictures |
-| [Guide to the apps](https://hakarune.github.io/CrossDeck-apps/guide.html) | how every app works, and its folders on the card |
+| [User guide](USER_GUIDE.md) | CrossDeck's, for everything but the emulators |
+| [Screenshots](docs/screenshots/README.md) | CrossDeck's screens |
 | [Changelog](CHANGELOG.md) | what is new in each version |
-| [Writing apps](docs/runtime/writing-apps.md) | make your own, and [host a catalog](docs/crossdeck/app-store.md) |
-| [Building](docs/crossdeck/building.md) | building, testing and releasing |
-| [Merging from CrossPoint](docs/crossdeck/upstream.md) | what differs, and how to update |
-| [Contributing](CONTRIBUTING.md) | how to help |
-| **[All documents](docs/README.md)** | the index |
+| [How CrossRetro differs from CrossDeck](docs/crossretro/README.md) | for developers |
+| [All documents](docs/README.md) | the index |
 
 ## Building
 
 ```sh
-git clone --recurse-submodules https://github.com/hakarune/CrossDeck.git
-cd CrossDeck
-pio run -e default    # X4 and X3
-pio run -e x4pro      # X4 Pro
+git clone --recurse-submodules https://github.com/hakarune/CrossRetro.git
+cd CrossRetro
+pio run -e x4pro            # X4 Pro
+pio run -e default          # X4 and X3
+pio run -e metalio_eink4    # Metalio E-Ink 4
 ```
 
-Tests, flags and how a release is made are in
-[docs/crossdeck/building.md](docs/crossdeck/building.md).
+## Licence and thanks
 
-## Upstream
-
-CrossDeck is based on CrossPoint's `develop` as of 2026-12-24, and takes later fixes one
-at a time. How to do that, and the record of every file that differs, is in
-[docs/crossdeck/upstream.md](docs/crossdeck/upstream.md);
-`python scripts/check_upstream.py` checks that the record is complete. CrossDeck
-numbers its own releases (`[crossdeck] version` in `platformio.ini`), and the
-CrossPoint version it is based on is kept beside it.
-
-## Licence
-
-CrossDeck is distributed under the GNU General Public License, version 3 or
-later (GPL-3.0-or-later); see [LICENSE](LICENSE). Original CrossPoint Reader
-code remains available under the MIT license, kept in
-[licenses/CrossPoint-MIT.txt](licenses/CrossPoint-MIT.txt). CrossPoint Reader
-is by the CrossPoint Reader organization and its contributors; the FreeInk SDK
-is by Free-Ink under MIT. Third-party components keep their own licenses; see
-[licenses/README.md](licenses/README.md).
+CrossRetro is distributed under the GNU General Public License, version 3 or
+later; see [LICENSE](LICENSE). It is built on CrossDeck, on
+[CrossPoint Reader](docs/crosspoint/README.md) (MIT) and on the FreeInk SDK (MIT).
+The Game Boy is a port of Ink-boy's and runs on Peanut-GB and Walnut-CGB; their
+notices are in [licenses/emulators.txt](licenses/emulators.txt), and everyone
+else's in [licenses/README.md](licenses/README.md).

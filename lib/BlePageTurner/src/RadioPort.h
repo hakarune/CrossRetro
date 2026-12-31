@@ -55,6 +55,13 @@ bool popRaw(RawEdge& out);
 bool popKey(KeyPress& out);
 // The linked remote as a gamepad, as it is held now. False when it is not one.
 bool gamepad(PadState& out);
+// CROSSRETRO: gamepad state, forwarded from BleKeyboardHost. Level, not edges:
+// the newest unread decoded frame, and one not read is superseded by the next.
+// hasGamepad(): the linked device's report map described a gamepad.
+bool hasGamepad();
+bool popGamepad(freeink::GamepadState& out);
+// What the linked pad's descriptor declared (bleturner::GamepadShape).
+GamepadShape gamepadShape();
 bool armBondedReconnect(uint8_t policy, const char* priorityAddr);
 Peer linked();
 // durationMs 0 stops a scan.

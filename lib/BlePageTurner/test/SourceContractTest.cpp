@@ -38,6 +38,8 @@ TEST(BlePageTurnerSourceContractTest, IncludesStayInsideTheAllowList) {
         const std::string name = m[1];
         const std::string file = entry.path().filename().string();
         if (kOwn.count(name) || kStd.count(name)) continue;
+        // The gamepad state that the lease (CROSSRETRO) forwards: no NimBLE, no FreeRTOS.
+        if (name == "HidGamepad.h") continue;
         if (name == "BleRemoteProfiles.h" && file == "BleKeyBinding.h") continue;
         if (name == "ArduinoJson.h" && file == "BlePageTurnerJson.h") continue;
         if (kSdkRadioOnly.count(name) && file == "SdkRadio.cpp") continue;

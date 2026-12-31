@@ -79,7 +79,7 @@ BleBookLink::Start BleBookLink::start() {
   uint8_t mac[6] = {};
   esp_read_mac(mac, ESP_MAC_BT);
   char label[24];
-  snprintf(label, sizeof(label), "CrossDeck %02X%02X", mac[4], mac[5]);
+  snprintf(label, sizeof(label), "CrossRetro %02X%02X", mac[4], mac[5]);
   deviceName = label;
 
   if (!NimBLEDevice::init(deviceName)) {

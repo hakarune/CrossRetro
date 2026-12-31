@@ -41,6 +41,8 @@ class HalStorage {
   bool sdUsedBytes(uint64_t& usedBytes);
   // Read the entire file at `path` into a String. Returns empty string on failure.
   String readFile(const char* path);
+  // CROSSRETRO: reads up to bufferSize-1 bytes and ends them with a 0. Returns the bytes read.
+  size_t readFileToBuffer(const char* path, char* buffer, size_t bufferSize, size_t maxBytes = 0);
   // Low-memory helpers:
   // Stream the file contents to a `Print` (e.g. `Serial`, or any `Print`-derived object).
   // Returns true on success, false on failure.
@@ -68,6 +70,8 @@ class HalStorage {
   bool openFileForWrite(const char* moduleName, const char* path, HalFile& file);
   bool openFileForWrite(const char* moduleName, const std::string& path, HalFile& file);
   bool openFileForWrite(const char* moduleName, const String& path, HalFile& file);
+  // CROSSRETRO: read and write in place, for a disk image. Nothing is cut off or appended.
+  bool openFileForUpdate(const char* moduleName, const char* path, HalFile& file);
   bool removeDir(const char* path);
 
   static HalStorage& getInstance() { return instance; }

@@ -18,6 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DOC = ROOT / "docs" / "crossdeck" / "upstream.md"
+EXTRA = ROOT / "docs" / "crossretro" / "files.md"  # CROSSRETRO: its own files, in the same tables
 SECTIONS = {"## Changed": "M", "## Removed": "D", "## Added": "A"}
 WORDS = {"M": "changed", "D": "removed", "A": "added"}
 
@@ -35,7 +36,7 @@ def main():
 
     listed = {"M": [], "D": [], "A": []}
     kind = None
-    for line in text.splitlines():
+    for line in (text + "\n" + EXTRA.read_text(encoding="utf-8")).splitlines():
         if line.startswith("## "):
             kind = next((k for title, k in SECTIONS.items() if line.startswith(title)), None)
         elif kind and line.startswith("| `"):

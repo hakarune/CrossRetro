@@ -3,6 +3,7 @@
 #include <Epub.h>
 #include <FsHelpers.h>
 #include <HalStorage.h>
+#include <LibraryBuilder.h>
 #include <Logging.h>
 #include <Xtc.h>
 #include <strings.h>
@@ -49,7 +50,7 @@ void clearBookCache(const std::string& path) {
 void sleepImageChanged(const char* path) {
   while (path[0] == '/' && path[1] == '/') ++path;
   // FAT names are case-insensitive.
-  if (strcasecmp(path, "/sleep.bmp") != 0 && strncasecmp(path, "/sleep/", 7) != 0 &&
+  if (strncasecmp(path, "/sleep.", 7) != 0 && strncasecmp(path, "/sleep/", 7) != 0 &&
       strncasecmp(path, "/.sleep/", 8) != 0) {
     return;
   }
@@ -71,6 +72,7 @@ void sleepImageChanged(const char* path) {
 bool removeBookFile(const std::string& path) {
   const std::string cachePath = getBookCachePath(path);
   if (!Storage.remove(path.c_str())) return false;
+  library::libraryFileChanged(path);
   sleepImageChanged(path.c_str());
   if (!cachePath.empty() && Storage.exists(cachePath.c_str()) && !Storage.removeDir(cachePath.c_str())) {
     LOG_ERR("BookCache", "Failed to clear cache after deleting book: %s", cachePath.c_str());

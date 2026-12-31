@@ -14,6 +14,7 @@
 
 #include "BookmarkEntry.h"
 #include "ChapterPosition.h"
+#include "ClippingStore.h"
 #include "ClipSelectionActivity.h"
 #include "EpubReaderMenuActivity.h"
 #include "LinkNoteTitle.h"
@@ -21,6 +22,7 @@
 #include "ReaderActivity.h"
 #include "ReaderToolbarUi.h"
 #include "components/OptionPopup.h"
+#include "components/ReadingViews.h"
 
 class EpubReaderActivity final : public ReaderActivity {
 #ifdef BOARD_HAS_PSRAM
@@ -52,8 +54,6 @@ class EpubReaderActivity final : public ReaderActivity {
   static constexpr uint8_t MAX_PAGE_LOAD_RETRIES = 3;
   bool automaticPageTurnActive = false;
   bool showBookmarkMessage = false;
-  bool showDictionaryMessage = false;
-  unsigned long dictionaryMessageTime = 0UL;
   bool showFontDamagedMessage = false;
   unsigned long fontDamagedMessageTime = 0UL;
   bool showClippingMessage = false;
@@ -135,9 +135,6 @@ class EpubReaderActivity final : public ReaderActivity {
   // be running on the panel. settleOverlayRefresh() must run before the
   // framebuffer is touched or another differential refresh is pushed.
   bool overlayRefreshPending = false;
-  // A deferred overlay refresh whose paint nobody has counted yet. Until it is,
-  // UiAppHost::revealed() is false and every tap on the menu is dropped.
-  bool overlayPaintPending = false;
   void pushOverlayRefresh();
   void settleOverlayRefresh();
   int autoTurnOption = 0;  // current auto page-turn rate index (More panel)
@@ -156,6 +153,13 @@ class EpubReaderActivity final : public ReaderActivity {
   static constexpr int MAX_FOOTNOTE_DEPTH = 3;
   SavedPosition savedPositions[MAX_FOOTNOTE_DEPTH] = {};
   int footnoteDepth = 0;
+  std::string lastSearch;
+  // The words a search led to, marked on their page until Back or the next search.
+  struct FoundWords {
+    int spine = -1;
+    uint32_t start = 0;
+    uint32_t end = 0;
+  } foundWords;
   // The back-stack outlives the reader (sleep, home) in links.bin so Back
   // still returns to where a followed link was tapped.
   void saveLinkStack() const;
@@ -165,8 +169,6 @@ class EpubReaderActivity final : public ReaderActivity {
   uint16_t buildViewportHeight = 0;
   bool partialRebuildStartFailed = false;
 
-  // Where the book opened, on page 0, when no saved position was read. -1 once one is read or saved.
-  int fallbackSpineIndex = -1;
   int lastSavedSpineIndex = -1;
   int lastSavedPage = -1;
   int lastSavedPageCount = -1;
@@ -175,6 +177,29 @@ class EpubReaderActivity final : public ReaderActivity {
   // Chapter title shown in the status bar, cached per spine item.
   mutable int statusTitleSpine = -1;
   mutable std::string statusTitle;
+  // Where the chapter on screen ends, for the time left in it. One that shares its file with
+  // others is looked up between page turns (chapterEndTick), never while a page is drawn.
+  struct ChapterEnd {
+    int spine = -1;
+    int lastSpine = -1;    // the chapter runs on through files without a title of their own
+    bool shared = false;   // several chapters in this file
+    int firstPage = 0;     // of a shared file: the pages this chapter has
+    int endPage = -1;      // -1: to the end of lastSpine
+    int pageCount = -1;    // the layout firstPage and endPage are for; -1 before they are known
+  };
+  mutable ChapterEnd chapterEnd;
+  bool chapterEndKnown() const;
+  void chapterEndTick();
+  std::string timeLeftInChapter(bool afterTitle) const;
+
+  // "Last time you were here": in place of the first page until any key or tap. Set before the
+  // first render and cleared by the loop task under the render lock.
+  std::atomic<bool> recap{false};
+  bool openedByJump = false;
+  void onEarlierReading() override;
+  bool drawRecap();
+  bool drawPageLines(int page, bool lastOnes, int marginLeft, const readingviews::Box& box);
+  bool handleRecapInput();
 
   static constexpr int BUILD_PAGES_PER_CHUNK = 8;
   // Near the end of a chapter the next one is laid out in idle moments, so turning into it is quick.
@@ -234,19 +259,11 @@ class EpubReaderActivity final : public ReaderActivity {
   void openReaderMenu();
   // reopenMenu: return to the reader menu on exit, else repaint the page.
   void openTextSettings(bool reopenMenu);
-  void openBookmarks(bool reopenMenuOnCancel);
 #if FREEINK_CAP_TOUCH
   bool onTapZoneAction(tap_zones::Action action) override;
 #endif
   // Toolbar reader menu (see Overlay above).
   bool usesToolbarMenu() const;
-  // The toolbar and its panels are UI drawn over the page: on a gray-UI panel
-  // their frames go out as 16-level images like any other screen's. Begun when
-  // the chrome is painted, ended once that paint has been pushed.
-  bool overlayGrayFrame = false;
-  // The page on screen went out with a grayscale pass (images or AA text).
-  bool pageShownWithGrays = false;
-  void endOverlayGrayFrame();
   void openOverlay(Overlay target);
   void closeOverlayToPage();
   void discardOverlayPage();
@@ -259,9 +276,6 @@ class EpubReaderActivity final : public ReaderActivity {
   void showTextRowPopup(int row);
   // Persist + re-paginate + re-render under the open panel (live preview).
   void applyTextSettingLive();
-#if FREEINK_DEVICE_METALIO_EINK4_PLUS
-  void stepFontSize(int direction);
-#endif
   void paintOverlayPopup();
   // Persist the reader text settings, (re)load the selected SD font, and
   // re-paginate the current chapter so changes apply without re-opening the book.
@@ -273,13 +287,24 @@ class EpubReaderActivity final : public ReaderActivity {
   void activateMoreRow(int row);
   void openFootnoteSelect(bool reopenMenuOnCancel);
   void openDictionaryWordSelect();
+  // False when the card has no dictionary; the offer to download one is then on screen.
+  bool ensureDictionary();
   // Selection to restore when returning from a dictionary lookup.
   ClipSelectionActivity::Selection pendingLookupSelection;
   ClipSelectionActivity::Selection lookupReturnSelection;
   void startClipSelection(int initialX = -1, int initialY = -1,
                           ClipSelectionActivity::Mode mode = ClipSelectionActivity::Mode::Clip);
   int clippingAtPoint(const Page& page, int x, int y) const;
-  void openClippings();
+  // `clipping`: the highlight to start on, with what can be done with it.
+  void openNotes(bool reopenMenuOnCancel, int clipping = -1);
+  // Search inside the book; with `before`, for the words selected there and only up to them.
+  void openSearch(const ClippingResult* before = nullptr);
+  // Gives a child screen the memory of the section; the page comes back from the cache.
+  void releaseSection();
+  void savePosition();
+  void releasePages() override { section.reset(); }
+  int highlightCount() const override { return static_cast<int>(CLIPPINGS.clippingCount()); }
+  void openNotesFromEnd() override { openNotes(false); }
   void applyProgressChange(const ProgressChangeResult& progress);
   bool launchKOReaderSync();
   unsigned long confirmLongPressThreshold() const;

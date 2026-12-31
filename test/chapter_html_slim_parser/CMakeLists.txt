@@ -39,8 +39,8 @@ target_include_directories(ChapterHtmlSlimParserTest PRIVATE
 
 target_link_libraries(ChapterHtmlSlimParserTest PRIVATE
   crosspoint_test_common
-  expat_vendored
   GTest::gtest_main
+  expat
 )
 
 gtest_discover_tests(ChapterHtmlSlimParserTest)

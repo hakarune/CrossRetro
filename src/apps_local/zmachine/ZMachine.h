@@ -58,7 +58,8 @@ class Machine {
   // files that are not deliberately pathological. The per-frame evaluation
   // stack is what push/pull uses.
   static constexpr int kMaxFrames = 32;
-#if defined(CROSSRETRO_EDITION_X4) && CROSSRETRO_EDITION_X4
+#if (defined(CROSSRETRO_EDITION_X4) && CROSSRETRO_EDITION_X4) || \
+    (defined(ARDUINO_ARCH_ESP32) && !defined(BOARD_HAS_PSRAM))
   // The X4 keeps the interpreter in internal RAM; the smaller evaluation stack
   // and transcript ring leave room for dynamic memory and a save scratch block.
   static constexpr int kMaxEval = 128;

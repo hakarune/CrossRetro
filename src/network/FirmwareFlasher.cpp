@@ -5,13 +5,7 @@
 #include <Logging.h>
 #include <esp_ota_ops.h>
 #include <esp_partition.h>
-#if __has_include(<mbedtls/sha256.h>)
 #include <mbedtls/sha256.h>
-#else
-// mbedTLS 4 (ESP-IDF 6) moved the one-shot SHA-256 API behind this opt-in.
-#define MBEDTLS_DECLARE_PRIVATE_IDENTIFIERS
-#include <mbedtls/private/sha256.h>
-#endif
 #include <spi_flash_mmap.h>
 
 #include <algorithm>
@@ -20,7 +14,6 @@
 
 #include "FirmwareBoardTag.h"
 #include "OtaBootSwitch.h"
-#include "UpdateSlot.h"
 
 namespace firmware_flash {
 
@@ -283,7 +276,7 @@ Result flashFromSdPath(const char* sdPath, ProgressCb onProgress, void* ctx, boo
   // Resolve destination first so we can size-check during validation. The full image-integrity
   // pass below verifies header, segment table, XOR checksum and SHA256 trailer end-to-end before
   // we touch otadata, so a truncated/corrupted .bin can never become the next boot target.
-  const esp_partition_t* dest = updateSlot();
+  const esp_partition_t* dest = esp_ota_get_next_update_partition(nullptr);
   if (!dest) {
     LOG_ERR("FLASH", "no next-update partition");
     return Result::NO_PARTITION;

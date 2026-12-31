@@ -1,16 +1,15 @@
 #include "Epub.h"
 
-#include <Bitmap.h>
 #include <BitmapHelpers.h>
 #include <CoverToBmpConverter.h>
 #include <Fnv1a.h>
 #include <FsHelpers.h>
 #include <GifImageLayout.h>
 #include <GifLimitedWriter.h>
-#include <HalDisplay.h>
 #include <HalStorage.h>
 #include <Logging.h>
 #include <Memory.h>
+#include <Mobi.h>
 #include <Txt.h>
 #include <Utf8.h>
 #include <ZipFile.h>
@@ -95,6 +94,7 @@ std::string Epub::findCachePath(const std::string& filepath, const std::string& 
 
 Epub::Epub(std::string filepath, const std::string& cacheDir) : filepath(std::move(filepath)) {
   cachePath = findCachePath(this->filepath, cacheDir);
+  contentPath = FsHelpers::hasMobiExtension(this->filepath) ? cachePath + "/book.epub" : this->filepath;
 }
 
 bool Epub::findContentOpfFile(std::string* contentOpfFile, ZipFile* sharedZip) const {
@@ -331,7 +331,7 @@ bool Epub::parseTocNavFile(ZipFile* sharedZip) const {
 
 void Epub::discoverCssFilesFromZip(ZipFile* sharedZip) {
   const std::string& opfDir = contentBasePath;
-  ZipFile localZip(filepath);
+  ZipFile localZip(contentPath);
   auto& zf = sharedZip ? *sharedZip : localZip;
 
   if (!zf.enumerateFilePaths([&](std::string_view filePath) {
@@ -401,7 +401,7 @@ CssParser::ParseResult Epub::parseCssFiles(const CssParser::CacheStatus existing
     std::sort(dedupEntries.get(), dedupEntries.get() + cssFiles.size(),
               [](const CssDedupEntry& lhs, const CssDedupEntry& rhs) { return lhs.pathHash < rhs.pathHash; });
 
-    ZipFile(filepath).enumerateFileEntries([&](std::string_view entryPath, uint32_t crc32, uint32_t compressedSize) {
+    ZipFile(contentPath).enumerateFileEntries([&](std::string_view entryPath, uint32_t crc32, uint32_t compressedSize) {
       if (!FsHelpers::hasCssExtension(entryPath)) {
         return;
       }
@@ -547,6 +547,7 @@ CssParser::ParseResult Epub::parseCssFiles(const CssParser::CacheStatus existing
 // means normal ZIP reads should be used. A hard error refuses the open with a
 // user-presentable reason.
 bool Epub::openProtection() {
+  if (FsHelpers::hasMobiExtension(filepath)) return true;  // seen when it is unpacked
   std::string err;
   decryptor = freeink::content::openProtectedBook(filepath, err);
   if (!err.empty()) {
@@ -560,10 +561,22 @@ bool Epub::openProtection() {
   return true;
 }
 
+bool Epub::unpackMobi() {
+  setupCacheDir();
+  const uint32_t start = millis();
+  const mobi::Result result = mobi::toEpub(filepath, contentPath);
+  if (result == mobi::Result::Protected) protectionError = mobi::describe(result);
+  LOG_INF("EBP", "MOBI unpacked: %s, %lu ms", mobi::describe(result), millis() - start);
+  return result == mobi::Result::Ok;
+}
+
 bool Epub::load(const bool buildIfMissing, const bool skipLoadingCss) {
   LOG_DBG("EBP", "Loading ePub: %s", filepath.c_str());
 
   if (!openProtection()) return false;
+  if (contentPath != filepath && !Storage.exists(contentPath.c_str()) && (!buildIfMissing || !unpackMobi())) {
+    return false;
+  }
 
   // Initialize spine/TOC cache
   bookMetadataCache = makeUniqueNoThrow<BookMetadataCache>(cachePath);
@@ -656,7 +669,7 @@ bool Epub::load(const bool buildIfMissing, const bool skipLoadingCss) {
 
   // Keep size lookups and reads on the same open archive. Protected
   // entries still go through the content decryptor.
-  ZipFile zip(filepath);
+  ZipFile zip(contentPath);
   ZipFile* sharedZip = !decryptor && zip.open() ? &zip : nullptr;
 
   // OPF Pass
@@ -718,7 +731,7 @@ bool Epub::load(const bool buildIfMissing, const bool skipLoadingCss) {
 
   // Build final book.bin
   const uint32_t buildStart = millis();
-  if (!bookMetadataCache->buildBookBin(filepath, bookMetadata)) {
+  if (!bookMetadataCache->buildBookBin(contentPath, bookMetadata)) {
     LOG_ERR("EBP", "Could not update mappings and sizes");
     return false;
   }
@@ -770,7 +783,15 @@ bool Epub::loadMetadata(std::string& title, std::string& author) {
   }
   metadataCache.reset();
 
-  ZipFile zip(filepath);
+  if (contentPath != filepath) {
+    mobi::Info info;
+    if (mobi::readInfo(filepath, info) != mobi::Result::Ok) return false;
+    title = utf8ComposeNfc(info.title);
+    author = utf8ComposeNfc(info.author);
+    return true;
+  }
+
+  ZipFile zip(contentPath);
   if (!zip.open()) {
     LOG_DBG("EBP", "Could not open ePub for package metadata: %s", filepath.c_str());
     return false;
@@ -788,8 +809,10 @@ bool Epub::loadMetadata(std::string& title, std::string& author) {
 
 bool Epub::loadSyncMetadata(SyncMetadata& metadata) {
   metadata = {};
+  // A MOBI book names no series, and its other details are of no use here.
+  if (contentPath != filepath) return false;
 
-  ZipFile zip(filepath);
+  ZipFile zip(contentPath);
   if (!zip.open()) {
     LOG_DBG("EBP", "Could not open ePub for sync metadata: %s", filepath.c_str());
     return false;
@@ -914,34 +937,6 @@ bool extractGifCover(const Epub& epub, const std::string& href, const std::strin
   return success;
 }
 
-// True when bmpPath needs no work. A full-size cover on a gray-UI panel must also carry its gray copy.
-bool coverUpToDate(const std::string& bmpPath, [[maybe_unused]] const int thumbHeight) {
-  if (!Storage.exists(bmpPath.c_str())) return false;
-#if CROSSPOINT_GRAY_UI
-  if (thumbHeight == 0) return !Bitmap::lacksGrayCopy(bmpPath);
-#endif
-  return true;
-}
-
-// Converts imagePath into bmpPath. On a gray-UI panel, a full-size cover also gets its gray copy.
-bool makeCoverBmp(const std::string& imagePath, const std::string& bmpPath, const int thumbHeight, const bool cropped,
-                  const bool originalThresholds) {
-#if CROSSPOINT_GRAY_UI
-  if (thumbHeight == 0) {
-    // Keep a usable cover that only lacks the copy. Remove a damaged one, because the converter needs a free name.
-    if (Storage.exists(bmpPath.c_str())) {
-      if (CoverToBmpConverter::addGrayCopy(imagePath, bmpPath, cropped)) return true;
-      Storage.remove(bmpPath.c_str());
-    }
-    if (!CoverToBmpConverter::coverFileToBmpFile(imagePath, bmpPath, 0, cropped, originalThresholds)) return false;
-    // The 2-bit cover is complete, so a missing gray copy is not a failure.
-    CoverToBmpConverter::addGrayCopy(imagePath, bmpPath, cropped);
-    return true;
-  }
-#endif
-  return CoverToBmpConverter::coverFileToBmpFile(imagePath, bmpPath, thumbHeight, cropped, originalThresholds);
-}
-
 // Extracts the cover to the book cache and converts it into bmpPath.
 // A thumbHeight above 0 selects the 1-bit thumbnail; cropped and originalThresholds then do not apply.
 bool generateBmpFromCover(const Epub& epub, const std::string& href, const char* tempName, const std::string& bmpPath,
@@ -953,14 +948,15 @@ bool generateBmpFromCover(const Epub& epub, const std::string& href, const char*
   }
   const ScopedCleanup unlock{[]() { xSemaphoreGive(coverGenerationMutex); }};
   // Another caller may have completed this cache while we waited.
-  if (coverUpToDate(bmpPath, thumbHeight)) return true;
+  if (Storage.exists(bmpPath.c_str())) return true;
 
   const auto imagePath = epub.getCachePath() + tempName;
   const bool extracted = FsHelpers::hasGifExtension(href) ? extractGifCover(epub, href, imagePath)
                                                           : epub.extractItemToFile(href, imagePath);
   if (!extracted) return false;
 
-  const bool success = makeCoverBmp(imagePath, bmpPath, thumbHeight, cropped, originalThresholds);
+  const bool success =
+      CoverToBmpConverter::coverFileToBmpFile(imagePath, bmpPath, thumbHeight, cropped, originalThresholds);
   removeCoverTemporaryFile(imagePath);
   LOG_DBG("EBP", "Generated %s, success: %s", bmpPath.c_str(), success ? "yes" : "no");
   return success;
@@ -969,7 +965,7 @@ bool generateBmpFromCover(const Epub& epub, const std::string& href, const char*
 
 bool Epub::generateCoverBmp(bool cropped, bool originalThresholds) const {
   // Already generated, return true
-  if (coverUpToDate(getCoverBmpPath(cropped, originalThresholds), 0)) {
+  if (Storage.exists(getCoverBmpPath(cropped, originalThresholds).c_str())) {
     return true;
   }
 
@@ -985,7 +981,8 @@ bool Epub::generateCoverBmp(bool cropped, bool originalThresholds) const {
   }
 
   if (Txt::isTxtOrMd(filepath)) {
-    return makeCoverBmp(coverImageHref, getCoverBmpPath(cropped, originalThresholds), 0, cropped, originalThresholds);
+    return CoverToBmpConverter::coverFileToBmpFile(coverImageHref, getCoverBmpPath(cropped, originalThresholds), 0,
+                                                   cropped, originalThresholds);
   }
 
   if (const char* tempName = coverTempName(coverImageHref)) {
@@ -1022,9 +1019,10 @@ bool Epub::generateThumbBmpFromSource(int height) {
     setupCacheDir();
     return generateThumbBmpForCover(height, companionCover);
   }
+  if (contentPath != filepath) return generateThumbBmpFromMobi(height);
   // Parser input and metadata outlive parsing but exceed the small task stack budget.
   auto metadata = makeUniqueNoThrow<BookMetadataCache::BookMetadata>();
-  auto zip = makeUniqueNoThrow<ZipFile>(filepath);
+  auto zip = makeUniqueNoThrow<ZipFile>(contentPath);
   if (!metadata || !zip) {
     LOG_ERR("EBP", "OOM: cover metadata");
     return false;
@@ -1049,6 +1047,24 @@ bool Epub::generateThumbBmpFromSource(int height) {
     return false;
   }
   return generateThumbBmpForCover(height, metadata->coverItemHref);
+}
+
+bool Epub::generateThumbBmpFromMobi(const int height) const {
+  setupCacheDir();
+  if (!coverGenerationMutex || xSemaphoreTake(coverGenerationMutex, portMAX_DELAY) != pdTRUE) return false;
+  const ScopedCleanup unlock{[]() { xSemaphoreGive(coverGenerationMutex); }};
+  if (Storage.exists(getThumbBmpPath(height).c_str())) return true;
+  std::string image = cachePath + "/.cover";
+  const mobi::Result result = mobi::extractCover(filepath, image);
+  if (result == mobi::Result::Unsupported) {
+    auto marker = Storage.open(getThumbBmpPath(height).c_str(), O_WRONLY | O_CREAT);
+    if (!marker) LOG_ERR("EBP", "Could not cache missing thumbnail");
+    return false;
+  }
+  const bool success =
+      result == mobi::Result::Ok && CoverToBmpConverter::coverFileToBmpFile(image, getThumbBmpPath(height), height);
+  if (result != mobi::Result::NotMobi) removeCoverTemporaryFile(image);
+  return success;
 }
 
 bool Epub::generateThumbBmpForCover(int height, const std::string& coverImageHref) const {
@@ -1112,7 +1128,7 @@ uint8_t* Epub::readItemContentsToBytes(const std::string& itemHref, size_t* size
     return content;
   }
 
-  const auto content = ZipFile(filepath).readFileToMemory(path.c_str(), size, trailingNullByte);
+  const auto content = ZipFile(contentPath).readFileToMemory(path.c_str(), size, trailingNullByte);
   if (!content) {
     LOG_DBG("EBP", "Failed to read item %s", path.c_str());
     return nullptr;
@@ -1153,7 +1169,7 @@ bool Epub::readItemContentsToStream(const std::string& itemHref, Print& out, con
     return true;
   }
 
-  return ZipFile(filepath).readFileToStream(path.c_str(), out, chunkSize, allowEarlyStop);
+  return ZipFile(contentPath).readFileToStream(path.c_str(), out, chunkSize, allowEarlyStop);
 }
 
 bool Epub::extractItemToFile(const std::string& itemHref, const std::string& destPath) const {
@@ -1182,7 +1198,7 @@ bool Epub::getItemSize(const std::string& itemHref, size_t* size) const {
     return false;
   }
   const std::string path = FsHelpers::normalisePath(itemHref);
-  return ZipFile(filepath).getInflatedFileSize(path.c_str(), size);
+  return ZipFile(contentPath).getInflatedFileSize(path.c_str(), size);
 }
 
 int Epub::getSpineItemsCount() const {

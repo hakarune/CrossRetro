@@ -1,8 +1,4 @@
-"""Build the Arduino 3.3.11, 3.3.12 and 4.0.0-RC1 NetworkManager with the DNS cache clear in TCP/IP context.
-
-Arduino 4.0.0 takes the TCP/IP core lock around dns_clear_cache() itself, so
-its NetworkManager is built unpatched.
-"""
+"""Build Arduino 3.3.11's NetworkManager with the DNS cache clear in TCP/IP context."""
 
 import json
 from pathlib import Path
@@ -24,15 +20,6 @@ AFTER = """    // Clearing pending DNS requests can invoke the SNTP retry callba
     hasGlobalV6 = hasGlobalV6Now;
     hasGlobalV4 = hasGlobalV4Now;"""
 
-UPSTREAM_FIX = """#if CONFIG_LWIP_TCPIP_CORE_LOCKING
-    bool locked = false;
-    if (!sys_thread_tcpip(LWIP_CORE_LOCK_QUERY_HOLDER)) {
-      LOCK_TCPIP_CORE();
-      locked = true;
-    }
-#endif
-    dns_clear_cache();"""
-
 
 def patch_network_manager(env, node):
     framework = Path(env.PioPlatform().get_package_dir("framework-arduinoespressif32"))
@@ -40,10 +27,7 @@ def patch_network_manager(env, node):
     if Path(node.srcnode().get_abspath()).resolve() != upstream.resolve():
         return node
     source = upstream.read_text(encoding="utf-8")
-    version = json.loads((framework / "package.json").read_text())["version"]
-    if version == "4.0.0" and source.count(UPSTREAM_FIX) == 1:
-        return node
-    if version not in ("3.3.11", "3.3.12", "4.0.0") or source.count(BEFORE) != 1:
+    if json.loads((framework / "package.json").read_text())["version"] != "3.3.11" or source.count(BEFORE) != 1:
         raise RuntimeError("Review the Arduino DNS cache patch for this framework version")
 
     patched = source.replace(BEFORE, AFTER)

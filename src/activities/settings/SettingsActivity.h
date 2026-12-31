@@ -12,8 +12,6 @@
 #include "activities/UiListActivity.h"
 #include "components/OptionPopup.h"
 
-struct ButtonGestureSettings;
-
 enum class SettingType : uint8_t { TOGGLE, ENUM, ACTION, VALUE, STRING };
 
 enum class SettingAction {
@@ -31,6 +29,10 @@ enum class SettingAction {
   SdFirmwareUpdate,
   Language,
   DownloadFonts,
+  DownloadDictionaries,
+  Widgets,
+  HomeWidgets,
+  EndCard,
   TextSettings,
   Plugins,
   KeyboardLayouts,
@@ -38,9 +40,6 @@ enum class SettingAction {
 #if FREEINK_CAP_TOUCH
   HomeButton,
   TapZones,
-#endif
-#if FREEINK_DEVICE_METALIO_EINK4_PLUS
-  ShortcutButton,
 #endif
   ControlsPower,
   ControlsFront,
@@ -148,10 +147,8 @@ class SettingsActivity final : public UiListActivity {
   void rebuildSettings();
   void rebuildRowItems();
   void toggleSelectedSetting();
-#if FREEINK_CAP_TOUCH
-  void openButtonGestures(const ButtonGestureSettings& gestures);
-#endif
   void openSleepTimeoutPicker();
+  void openWidgets(bool justChosen, bool home = false);
   void applyUiSettingChange(uint8_t CrossPointSettings::* valuePtr);
   void syncQuickResumeTimeoutForSleepScreen(bool sleepScreenChanged, bool quickResumeTimeoutChanged);
   static std::string settingValueText(const SettingInfo& setting);

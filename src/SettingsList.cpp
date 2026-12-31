@@ -113,13 +113,6 @@ constexpr SettingDef homeButton(size_t gesture) {
 }
 #endif
 
-#if FREEINK_DEVICE_METALIO_EINK4_PLUS
-constexpr SettingDef shortcutButton(size_t gesture) {
-  return choice(shortcut_button::GESTURE_LABELS[gesture], shortcut_button::FIELDS[gesture], home_button::ACTION_LABELS,
-                shortcut_button::KEYS[gesture], StrId::STR_CAT_CONTROLS);
-}
-#endif
-
 // Enum settings are persisted as numeric values. Assign these labels by enum
 // value so a reordered menu or enum cannot silently swap their behavior.
 constexpr auto SLEEP_SCREEN_VALUES = [] {
@@ -132,19 +125,14 @@ constexpr auto SLEEP_SCREEN_VALUES = [] {
   values[S::BLANK] = StrId::STR_NONE_OPT;
   values[S::QUICK_RESUME] = StrId::STR_QUICK_RESUME;
   values[S::TRANSPARENT_CUSTOM] = StrId::STR_TRANSPARENT;
-  values[S::NOTE] = StrId::STR_SLEEP_NOTE;  // CrossPlay
   values[S::COVER_TRANSPARENT] = StrId::STR_COVER_TRANSPARENT;
+  values[S::WIDGETS] = StrId::STR_WIDGETS;
   return values;
 }();
 
-// The cover homes must stay last, in UI_THEME order: expand() drops them on
-// boards without PSRAM for their cover cache.
+// Cover Grid must stay last: expand() drops it on boards that do not support it.
 constexpr StrId UI_THEME_IDS[] = {StrId::STR_THEME_CLASSIC, StrId::STR_THEME_LYRA, StrId::STR_THEME_LYRA_EXTENDED,
-                                  StrId::STR_THEME_ROUNDEDRAFF, StrId::STR_THEME_COVER_GRID,
-                                  // fork-local: CrossNext appearances
-                                  StrId::STR_THEME_CAROUSEL, StrId::STR_THEME_FRAMED, StrId::STR_THEME_CAROUSEL2,
-                                  StrId::STR_THEME_BOOKSHELF};
-static_assert(std::size(UI_THEME_IDS) == S::BOOKSHELF + 1, "UI_THEME_IDS must list every UI_THEME");
+                                  StrId::STR_THEME_ROUNDEDRAFF, StrId::STR_THEME_COVER_GRID};
 
 constexpr SettingDef SETTINGS_TABLE[] = {
     // --- Display ---
@@ -159,10 +147,30 @@ constexpr SettingDef SETTINGS_TABLE[] = {
     choice(StrId::STR_HIDE_BATTERY, &S::hideBatteryPercentage,
            LABELS<StrId::STR_NEVER, StrId::STR_IN_READER, StrId::STR_ALWAYS>, "hideBatteryPercentage",
            StrId::STR_CAT_DISPLAY),
+    choice(StrId::STR_REFRESH_MODE, &S::refreshMode,
+           LABELS<StrId::STR_REFRESH_SUPER, StrId::STR_REFRESH_FAST, StrId::STR_NORMAL, StrId::STR_REFRESH_PRISTINE>,
+           "refreshMode", StrId::STR_CAT_DISPLAY),
+#if defined(CROSSDECK_TURBO) && CROSSDECK_TURBO
+    toggle(StrId::STR_TURBO, &S::turbo, "turbo", StrId::STR_CAT_DISPLAY, WEB_HIDDEN),
+#endif
     choice(StrId::STR_REFRESH_FREQ, &S::refreshFrequency,
            LABELS<StrId::STR_PAGES_1, StrId::STR_PAGES_5, StrId::STR_PAGES_10, StrId::STR_PAGES_15, StrId::STR_PAGES_30,
                   StrId::STR_NEVER>,
            "refreshFrequency", StrId::STR_CAT_DISPLAY),
+    choice(StrId::STR_HOME_SCREEN, &S::homeScreen,
+           LABELS<StrId::STR_HOME_SCREEN_SIMPLE, StrId::STR_HOME_SCREEN_READING, StrId::STR_HOME_SCREEN_BOOKSHELF,
+                  StrId::STR_WIDGETS, StrId::STR_STORE_SHELF_GAMES>,
+           "homeScreen", StrId::STR_CAT_DISPLAY),
+    choice(StrId::STR_SHELF_ORDER, &S::shelfOrder,
+           LABELS<StrId::STR_LIBRARY_TAB_AUTHOR, StrId::STR_SHELF_SERIES, StrId::STR_SHELF_FOLDER>, "shelfOrder",
+           StrId::STR_CAT_DISPLAY),
+    choice(StrId::STR_SHELF_LOOK, &S::shelfLook,
+           LABELS<StrId::STR_HOME_SCREEN_SIMPLE, StrId::STR_SHELF_DARK_WOOD, StrId::STR_SHELF_LIGHT_WOOD>, "shelfLook",
+           StrId::STR_CAT_DISPLAY),
+    choice(StrId::STR_APP_VIEW, &S::appView, LABELS<StrId::STR_VIEW_ICONS, StrId::STR_VIEW_LIST>, "appView",
+           StrId::STR_CAT_DISPLAY),
+    choice(StrId::STR_LIBRARY_VIEW, &S::libraryView, LABELS<StrId::STR_VIEW_LIST, StrId::STR_VIEW_COVERS>,
+           "libraryView", StrId::STR_CAT_DISPLAY),
     choice(StrId::STR_UI_THEME, &S::uiTheme, UI_THEME_IDS, "uiTheme", StrId::STR_CAT_DISPLAY),
     toggle(StrId::STR_SUNLIGHT_FADING_FIX, &S::fadingFix, "fadingFix", StrId::STR_CAT_DISPLAY, BUTTONS_ONLY),
 #if FREEINK_CAP_FRONTLIGHT
@@ -218,6 +226,7 @@ constexpr SettingDef SETTINGS_TABLE[] = {
            "imageRendering", StrId::STR_CAT_READER),
     choice(StrId::STR_READER_MENU_STYLE, &S::readerMenuStyle,
            LABELS<StrId::STR_MENU_STYLE_LIST, StrId::STR_MENU_STYLE_TOOLBAR>, "readerMenuStyle", StrId::STR_CAT_READER),
+    toggle(StrId::STR_RECAP, &S::recapEnabled, "recapEnabled", StrId::STR_CAT_READER),
     toggle(StrId::STR_SAVE_VOCABULARY_LOOKUPS, &S::vocabularyHistoryEnabled, "vocabularyHistoryEnabled",
            StrId::STR_CAT_READER),
 
@@ -281,9 +290,11 @@ constexpr SettingDef SETTINGS_TABLE[] = {
     value(StrId::STR_TIME_TO_SLEEP, &S::sleepTimeoutMinutes,
           {S::MIN_SLEEP_TIMEOUT_MINUTES, S::MAX_SLEEP_TIMEOUT_MINUTES, 1}, "sleepTimeoutMinutes",
           StrId::STR_CAT_SYSTEM),
+    toggle(StrId::STR_STORE_KIDS_HOME, &S::kidsHome, "kidsHome", StrId::STR_CAT_SYSTEM),
     toggle(StrId::STR_SHOW_HIDDEN_FILES, &S::showHiddenFiles, "showHiddenFiles", StrId::STR_CAT_SYSTEM),
     toggle(StrId::STR_SHOW_FILE_EXTENSIONS, &S::showFileExtensions, "showFileExtensions", StrId::STR_CAT_SYSTEM),
     toggle(StrId::STR_LIBRARY_USE_METADATA, &S::libraryUseMetadata, "libraryUseMetadata", StrId::STR_CAT_SYSTEM),
+    toggle(StrId::STR_LIBRARY_ALL_FOLDERS, &S::libraryAllFolders, "libraryAllFolders", StrId::STR_CAT_SYSTEM),
     toggle(StrId::STR_LIBRARY_RECENT_OPENED_ONLY, &S::libraryRecentOpenedOnly, "libraryRecentOpenedOnly",
            StrId::STR_CAT_SYSTEM),
     toggle(StrId::STR_REMOVE_READ_FROM_RECENTS, &S::removeReadBooksFromRecents, "removeReadBooksFromRecents",
@@ -305,18 +316,6 @@ constexpr SettingDef SETTINGS_TABLE[] = {
     // Frontlight quick-panel state: the swipe panel owns it on the device, and
     // its category is a web group only, so the device Settings screen leaves it out.
     value(StrId::STR_BRIGHTNESS, &S::frontlightBrightness, {0, 100, 5}, "frontlightBrightness", StrId::STR_FRONTLIGHT),
-
-    // CrossPlay. Placed last by SettingsActivity, after the action rows, not by
-    // this declaration order: it is the one setting that opens the device to
-    // the network, so it should not sit next to a reading preference.
-    toggle(StrId::STR_DEV_MODE, &S::devMode, "devMode", StrId::STR_CAT_SYSTEM),
-
-    // Trivia ships international by default; this opts a US player back into
-    // the US-centric questions. Persisted + web-exposed, but CATEGORY-LESS so
-    // the device's Settings screen does not list it: it lives on TRIVIA's own
-    // SETTINGS screen (triviaui::buildSettings). Its key and its place in
-    // CrossPointSettings are already saved on devices; do not move either.
-    toggle(StrId::STR_TRIVIA_US_CENTRIC, &S::triviaShowUsCentric, "triviaShowUsCentric", StrId::STR_NONE_OPT),
 #if FREEINK_CAP_WARMLIGHT
     value(StrId::STR_WARMTH, &S::frontlightWarmth, {0, 100, 5}, "frontlightWarmth", StrId::STR_FRONTLIGHT),
 #endif
@@ -392,6 +391,7 @@ constexpr SettingDef SETTINGS_TABLE[] = {
            "statusBarProgressBarThickness", StrId::STR_CUSTOMISE_STATUS_BAR),
     choice(StrId::STR_TITLE, &S::statusBarTitle, STATUS_BAR_TITLE_IDS, "statusBarTitle",
            StrId::STR_CUSTOMISE_STATUS_BAR),
+    toggle(StrId::STR_CHAPTER_TIME_LEFT, &S::statusBarTimeLeft, "statusBarTimeLeft", StrId::STR_CUSTOMISE_STATUS_BAR),
     toggle(StrId::STR_BATTERY, &S::statusBarBattery, "statusBarBattery", StrId::STR_CUSTOMISE_STATUS_BAR),
     choice(StrId::STR_XTC_STATUS_BAR, &S::xtcStatusBarMode, XTC_STATUS_BAR_IDS, "xtcStatusBarMode",
            StrId::STR_CUSTOMISE_STATUS_BAR),
@@ -420,11 +420,6 @@ constexpr SettingDef SETTINGS_TABLE[] = {
     homeButton(0),
     homeButton(1),
     homeButton(2),
-#endif
-#if FREEINK_DEVICE_METALIO_EINK4_PLUS
-    shortcutButton(0),
-    shortcutButton(1),
-    shortcutButton(2),
 #endif
 };
 
@@ -480,7 +475,7 @@ SettingInfo expand(const SettingDef& d) {
   } else {
     s.valuePtr = d.access.field;
     if (s.valuePtr == &S::uiTheme && !UITheme::supportsCoverGrid()) {
-      s.staticEnumValues = s.staticEnumValues.first(S::COVER_GRID);
+      s.staticEnumValues = s.staticEnumValues.first(d.labelCount - 1);
     }
   }
   return s;

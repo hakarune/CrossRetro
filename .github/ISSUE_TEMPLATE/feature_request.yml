@@ -1,0 +1,37 @@
+name: Feature Request
+description: Propose a new feature or a change
+title: "Short, descriptive title of the request"
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the idea! Ideas for reading, the store or the
+        screens that are not about games help more people in
+        [CrossDeck](https://github.com/hakarune/CrossDeck/issues), which CrossRetro is built on.
+        For a new app or game, or a change to one, please use
+        [CrossDeck-apps](https://github.com/hakarune/CrossDeck-apps/issues) instead.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would it make better?
+      description: What do you want to do on the reader that is not possible or is awkward now?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Your idea
+      description: How it could work. A sketch or a photo helps.
+    validations:
+      required: true
+
+  - type: input
+    id: device
+    attributes:
+      label: Your reader
+      placeholder: Ex. Xteink X4 Pro
+    validations:
+      required: false

@@ -3,6 +3,7 @@
 #include <FontCacheManager.h>
 #include <FsHelpers.h>
 #include <HalStorage.h>
+#include <I18n.h>
 #include <KOReaderCredentialStore.h>
 #include <KOReaderDocumentId.h>
 #include <Memory.h>
@@ -18,16 +19,20 @@
 #include "RecentBooksStore.h"
 #include "SdCardFontSystem.h"
 #include "XtcReaderActivity.h"
-#include "apps_local/readingstats/ReadingStatsLog.h"  // fork-local seam
 #include "activities/RenderLock.h"
+#include "components/BookMoments.h"
+#include "components/UITheme.h"
+#include "stats/ReadingStatsStore.h"
 #include "sync/ReadingSessionLog.h"
+#include "util/LibraryIndexing.h"
 #include "util/PluginEvents.h"
+#include "util/RefreshModePolicy.h"
 
 ReaderActivity::ReaderActivity(const char* name, GfxRenderer& renderer, MappedInputManager& mappedInput,
                                std::string bookPath, const bool allowFastInitialRefresh)
     : Activity(name, renderer, mappedInput), bookPath(std::move(bookPath)) {
   if (allowFastInitialRefresh) {
-    const int refreshFrequency = SETTINGS.getRefreshFrequency();
+    const int refreshFrequency = refreshmode::pageFullRefreshInterval();
     pagesUntilFullRefresh = refreshFrequency > 1 ? refreshFrequency : 2;
   }
 }
@@ -64,6 +69,12 @@ void ReaderActivity::onEnter() {
   // leak (free falls) from fragmentation (free stable, largest collapses).
   LOG_INF("MEM", "reader enter: free=%u max_block=%u", (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMaxAllocHeap());
 
+  // Moved outside this reader, for example on a computer: look for it once.
+  if (!Storage.exists(bookPath.c_str()) && library::isLibraryBookFile(bookPath)) {
+    RenderLock lock(*this);
+    GUI.drawPopup(renderer, tr(STR_LIBRARY_REBUILDING));
+    libraryindex::findMovedBook(bookPath);
+  }
   if (!Storage.exists(bookPath.c_str())) {
     LOG_ERR("READER", "File does not exist: %s", bookPath.c_str());
     finish();
@@ -86,8 +97,27 @@ void ReaderActivity::onEnter() {
     if (!handleLoadFailure()) finish();
     return;
   }
+  loadEarlierReading();
 
   requestUpdate();
+}
+
+void ReaderActivity::loadEarlierReading() {
+  const auto loaded = readingStatsStore::load();
+  openedOn = loaded.today;
+  if (loaded.stats) {
+    newestMedalAtOpen = loaded.stats->newestMedal();
+    medalsAtOpen = loaded.stats->earnedCount();
+  }
+  if (!loaded.stats || !loaded.stats->bookReading(readingstats::bookId(bookPath.c_str()), earlierReading)) return;
+  earlierPace = {earlierReading.seconds, earlierReading.gainedBp};
+  onEarlierReading();
+}
+
+uint32_t ReaderActivity::minutesFor(const float partBp) const {
+  auto pace = earlierPace;
+  pace.add(readerSession.durationSeconds(), readerSession.gainedBp());
+  return readingpace::minutesFor(pace, partBp);
 }
 
 void ReaderActivity::rememberBookOnceRendered() {
@@ -138,12 +168,12 @@ void ReaderActivity::onExit() {
 void ReaderActivity::prepareForSleep() { flushReaderSession(); }
 
 void ReaderActivity::flushReaderSession() {
-  // fork-local seam: Reading Stats keeps every session, subscriber or not (src/apps_local/readingstats/).
-  readingstats::recordSession(bookPath, getBookTitle(), readerSession, getScreenshotInfo().endProgressPercent);
   if (!readerSession.isEmitWorthy()) {
     readerSession.reset();
     return;
   }
+
+  earlierPace.add(readerSession.durationSeconds(), readerSession.gainedBp());
 
   // The history uses the id progress sync uses, so the server files a session under the same book.
   // Plugins always receive the binary id; hash the file only when one of the two needs it.
@@ -214,13 +244,66 @@ bool ReaderActivity::onTapZoneAction(const tap_zones::Action action) {
 }
 #endif
 
-void ReaderActivity::clearEndOfBookOptionsIfNeeded() {
-  if (isAtEndOfBook() || !endOfBookOptionsReady.load(std::memory_order_acquire)) return;
+void ReaderActivity::updateEndOfBook() {
+  const bool ready = endOfBookOptionsReady.load(std::memory_order_acquire);
+  if (isAtEndOfBook() == ready) return;
 
   RenderLock lock(*this);
-  endOfBookOptionsReady.store(false, std::memory_order_release);
-  endOfBookOptions.reset();
+  if (ready) {
+    endOfBookOptionsReady.store(false, std::memory_order_release);
+    endOfBookOptions.reset();
+    return;
+  }
+  endOfBookOptions = makeUniqueNoThrow<EndOfBookOptions>(renderer);
+  if (!endOfBookOptions) {
+    LOG_ERR("READER", "OOM: EndOfBookOptions");
+    onReturnFromEndOfBook();
+    requestUpdate();
+    return;
+  }
+  countLastPage();
+  releasePages();
+
+  bookmoments::EndingModel model;
+  model.title = getBookTitle();
+  model.author = getBookAuthor();
+  model.highlights = highlightCount();
+  {
+    const auto loaded = readingStatsStore::load();
+    if (loaded.stats) EndOfBookOptions::addReading(model, *loaded.stats, loaded.today, bookPath);
+    if (loaded.stats && loaded.stats->earnedCount() > medalsAtOpen) model.medal = loaded.stats->newestMedal();
+  }
+  endOfBookOptions->load(bookPath, std::move(model));
+  endOfBookOptions->keepPicture();
+#if defined(CROSSDECK_RUNTIME) && CROSSDECK_RUNTIME
+  endOfBookOptions->askAboutNewCard();
+#endif
+  endOfBookOptionsReady.store(true, std::memory_order_release);
+  requestUpdate();
 }
+
+// The last page is read: count it now, so that this book and its medal show.
+void ReaderActivity::countLastPage() {
+  bool fromChip = false;
+  const int64_t epoch = readingSessionLog::clockNow(&fromChip);
+  readerSession.onRenderComplete(millis(), epoch, fromChip, getProgressBasisPoints());
+  flushReaderSession();
+}
+
+#if defined(CROSSDECK_RUNTIME) && CROSSDECK_RUNTIME
+std::string ReaderActivity::endCardPicture(const std::string& app) {
+  RenderLock lock(*this);
+  countLastPage();
+  releasePages();
+  bookmoments::EndingModel model;
+  model.title = getBookTitle();
+  {
+    const auto loaded = readingStatsStore::load();
+    if (loaded.stats) EndOfBookOptions::addReading(model, *loaded.stats, loaded.today, bookPath);
+  }
+  return EndOfBookOptions::pictureFor(model, app.c_str());
+}
+#endif
 
 bool ReaderActivity::endOfBookMenuActive() const {
   return isAtEndOfBook() && endOfBookOptionsReady.load(std::memory_order_acquire) && endOfBookOptions->menuActive();
@@ -236,6 +319,9 @@ bool ReaderActivity::handleEndOfBookMenu(const bool suppressConfirmRelease) {
     case EndOfBookOptions::Action::OpenBook:
       activityManager.goToReader(openPath);
       return true;
+    case EndOfBookOptions::Action::OpenNotes:
+      openNotesFromEnd();
+      return true;
     case EndOfBookOptions::Action::GoHome:
       onGoHome();
       return true;
@@ -245,6 +331,13 @@ bool ReaderActivity::handleEndOfBookMenu(const bool suppressConfirmRelease) {
       return true;
     case EndOfBookOptions::Action::Redraw:
       requestUpdate();
+      return true;
+    case EndOfBookOptions::Action::OpenApp:
+#if defined(CROSSDECK_RUNTIME) && CROSSDECK_RUNTIME
+      if (!activityManager.openEndCardApp(*this)) requestUpdate();
+#endif
+      return true;
+    case EndOfBookOptions::Action::Busy:
       return true;
     case EndOfBookOptions::Action::None:
       return false;
@@ -270,7 +363,7 @@ bool ReaderActivity::handleEndOfBookPageTurn(const bool prevTriggered, const boo
 
 void ReaderActivity::loop() {
   rememberBookOnceRendered();
-  clearEndOfBookOptionsIfNeeded();
+  updateEndOfBook();
   if (handleEndOfBookMenu()) return;
   if (handleFormatInput()) return;
   if (handleBackNavigation()) return;
@@ -298,18 +391,10 @@ void ReaderActivity::loop() {
 
 void ReaderActivity::render(RenderLock&&) {
   if (isAtEndOfBook()) {
-    if (!endOfBookOptions) {
-      endOfBookOptions = makeUniqueNoThrow<EndOfBookOptions>(renderer);
-      if (!endOfBookOptions) LOG_ERR("READER", "OOM: EndOfBookOptions");
-    }
+    // The last page stays until updateEndOfBook() has everything.
+    if (!endOfBookOptionsReady.load(std::memory_order_acquire)) return;
     renderer.clearScreen();
-    if (endOfBookOptions) {
-      endOfBookOptions->loadOnce(bookPath);
-      // Release-publish AFTER loadOnce() so the main task's acquire load can't
-      // observe an object whose names/selector are still being populated.
-      endOfBookOptionsReady.store(true, std::memory_order_release);
-      endOfBookOptions->render(renderer, mappedInput);
-    }
+    endOfBookOptions->render(renderer, mappedInput);
     renderer.displayBuffer();
     onEndOfBookRendered();
     markPageRendered();

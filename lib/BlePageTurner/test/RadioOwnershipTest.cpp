@@ -239,7 +239,8 @@ TEST_F(RadioOwnershipTest, AHeapTooSmallRefusesTheTakeAndKeepsNoLease) {
   // is asking, so a game on a device whose heap cannot hold the radio gets a
   // refusal -- and critically, no lease is left behind, because one that
   // outlived a failed take would switch the reader's own rules off for good.
-  host().heap = {bleturner::kStartFreeBytes - 1, bleturner::kMinimumLargestBlockBytes};
+  const auto& profile = bleturner::activeProfile();
+  host().heap = {profile.startFreeBytes - 1, profile.minimumLargest};
   EXPECT_FALSE(enterGame());
   EXPECT_FALSE(bleturner::gamepadLeaseHeld());
   EXPECT_FALSE(radio().running);

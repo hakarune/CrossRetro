@@ -1,0 +1,4 @@
+clear
+text_box 0,374 480x51 "Hello" font=title align=centre lines=1 flags=0
+refresh
+exit 1

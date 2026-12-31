@@ -19,7 +19,6 @@ class HalPowerManager {
 
   mutable int _batteryCachedPercent = 0;         // Last read battery percentage (0-100)
   mutable unsigned long _batteryLastPollMs = 0;  // Timestamp of last battery read in milliseconds
-  mutable bool _batteryWasCharging = false;      // Charge state the smoothed ADC percentage was built under
 
   enum LockMode { None, NormalSpeed };
   LockMode currentLockMode = None;
@@ -41,32 +40,10 @@ class HalPowerManager {
 
   // Setup wake up GPIO and enter deep sleep
   // Should be called inside main loop() to handle the currentLockMode
-  // `timerWakeMicros` arms an RTC timer beside the power button, so the device
-  // ends its own sleep. 0 keeps the old behaviour: only the button wakes it.
-  // `wakeOnHeldButton` arms the wake without waiting for the power button's
+  // wakeOnHeldButton: arm the wake without waiting for the power button's
   // release, so a press that is still down wakes the device straight back up
-  // through the normal power-button wake path; the timer is armed either way.
-  // Ends in freeink::PowerManager::deepSleep, which is itself [[noreturn]].
-  // Declared so here too, because main.cpp's boot path relies on it: a boot
-  // that decides to sleep again must be unable to reach the frontlight and
-  // the sleep-screen repaint that follow the wake switch, and without the
-  // attribute that is a comment rather than a fact the compiler checks. The
-  // simulator links its OWN HalPowerManager, whose deep sleep returns when the
-  // window closes, so the attribute is device-only.
-  [[noreturn]] void startDeepSleep(HalGPIO& gpio, uint64_t timerWakeMicros = 0, bool wakeOnHeldButton = false) const;
-  // Upstream CrossPoint's shape is startDeepSleep(gpio, bool wakeOnHeldButton).
-  // Against the declaration above that call would compile and arm a 1us timer,
-  // so the bool-only overload is deleted: an upstream call site merged in
-  // unchanged fails the build instead of waking the device at once.
-  void startDeepSleep(HalGPIO& gpio, bool wakeOnHeldButton) const = delete;
-
-#if FREEINK_DEVICE_METALIO_EINK4_PLUS
-  // Metalio Plus fallback for when the power switch did not cut power: deep
-  // sleep woken by the expander's INT (any key), or, if INT is held low, stay
-  // awake at the low-power clock until the power key. setup() calls it again
-  // straight away after a wake that was not the power key.
-  [[noreturn]] void sleepOnExpanderKey() const;
-#endif
+  // through the normal power-button wake path.
+  void startDeepSleep(HalGPIO& gpio, bool wakeOnHeldButton = false, uint64_t wakeAfterMicros = 0) const;
 
 #if FREEINK_DEVICE_PICCO
   // While USB powers the device, light-sleep instead of deep sleep (deep sleep

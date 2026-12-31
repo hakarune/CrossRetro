@@ -3,35 +3,21 @@
 #include <vector>
 
 #include "./FileBrowserActivity.h"
+#include "HomeMenu.h"
 #include "RecentBooksStore.h"
 #include "activities/Activity.h"
-// Not a forward declaration: the std::vector<RecentBook> member below needs
-// the complete type wherever this header's implicit destructor instantiates,
-// and the host simulator build (libc++) instantiates it in every including TU.
-#include "RecentBooksStore.h"
-#include "components/CoverHomeUi.h"
+#include "components/CoverGridHomeUi.h"
+#include "components/themes/BaseTheme.h"
 #include "util/ButtonNavigator.h"
 
-struct Rect;
-
 class HomeActivity final : public Activity {
-  // Cover Grid or a CrossNext appearance; null for the list themes.
-  std::unique_ptr<CoverHomeUi> coverGridUi;
+  std::unique_ptr<CoverGridHomeUi> coverGridUi;
   ButtonNavigator buttonNavigator;
   int selectorIndex = 0;
   bool recentsLoading = false;
   bool recentsLoaded = false;
   bool firstRenderDone = false;
   bool hasOpdsServers = false;
-  // fork-local seam: drawn row spacing, so the touch grid hit-tests the same
-  // pitch it drew.
-  int menuSpacingRendered = 0;
-  // fork-local seam: drawn row height (0 until the first render, then the
-  // theme's own or the tighter one render() fitted), for the same reason.
-  int menuRowHeightRendered = 0;
-  // Pixels between the menu rect's top and its first row: Classic's
-  // drawButtonMenu starts one verticalSpacing down, the others at the top.
-  int menuLeadInRendered = 0;
   bool hasPlugins = false;
   // The home "library" slot (index 2) shows Plugins while the plugin system is
   // enabled, otherwise OPDS when a server is configured. NONE hides the slot.
@@ -55,43 +41,26 @@ class HomeActivity final : public Activity {
   int coverRectY = 0;
   int coverRectW = 0;
   int coverRectH = 0;
-  // Menu top as actually drawn. render() may shrink the cover tile to fit the
-  // menu, which moves the menu up; the touch grid must follow the drawn rows,
-  // not the metrics table. 0 until the first render (touch falls back to the
-  // static formula, which is also what render uses when nothing shrank).
-  int menuTopRendered = 0;
-  // Row gap actually drawn; the touch grid must use the same one.
   std::vector<RecentBook> recentBooks;
   const HomeMenuItem initialMenuItem;
   const bool cleanInitialRefresh;
 
-  // Convert HomeMenuItem to menu index (used in onEnter)
-  static int menuItemToIndex(HomeMenuItem item, HomeMenuItem slot) {
-    int i = 0;
-    if (item == HomeMenuItem::FILE_BROWSER) return i;
-    ++i;
-    if (item == HomeMenuItem::LIBRARY) return i;
-    ++i;
-    if (slot != HomeMenuItem::NONE && item == slot) return i;
-    if (item == HomeMenuItem::PLUGINS) return 0;
-    if (slot != HomeMenuItem::NONE) ++i;
-    // File Transfer also opens the OPDS browser, so it returns there without its slot.
-    if (item == HomeMenuItem::FILE_TRANSFER || item == HomeMenuItem::OPDS_BROWSER) return i;
-    ++i;
-    if (item == HomeMenuItem::SETTINGS_MENU) return i;
-    return 0;
-  }
+  // Built in onEnter from what is installed: the classic Home menu rows.
+  std::vector<HomeMenuItem> menuEntries;
+  bool hasShelfGames = false;
+  bool hasShelfApps = false;
+  bool hasShelfKids = false;
+  // The menu below the cover: selectorIndex of its first row, its place, rows.
+  int menuBase() const;
+  Rect menuRect() const;
+  BaseTheme::MenuLayout menuLayout() const;
 
-  // Convert menu index to HomeMenuItem (used in loop)
-  static HomeMenuItem indexToMenuItem(int idx, HomeMenuItem slot) {
-    int i = 0;
-    if (idx == i++) return HomeMenuItem::FILE_BROWSER;
-    if (idx == i++) return HomeMenuItem::LIBRARY;
-    if (slot != HomeMenuItem::NONE && idx == i++) return slot;
-    if (idx == i++) return HomeMenuItem::FILE_TRANSFER;
-    if (idx == i) return HomeMenuItem::SETTINGS_MENU;
-    return HomeMenuItem::NONE;
-  }
+  // Convert HomeMenuItem to menu index (used in onEnter). Unknown items fall
+  // back to the Tools row, or the first row.
+  int menuItemToIndex(HomeMenuItem item) const;
+  HomeMenuItem indexToMenuItem(int idx) const;
+  void buildMenuEntries();
+  void loadShelfApps();
   void onRecentBookSelected(const std::string& path);
   void onFileBrowserOpen();
   void onLibraryOpen();
@@ -99,12 +68,12 @@ class HomeActivity final : public Activity {
   void onFileTransferOpen();
   void onOpdsBrowserOpen();
   void onPluginsOpen();
+  void onToolsOpen();
 
   int getMenuItemCount() const;
-  int upstreamMenuRows() const;  // fork-local seam
-  bool storeCoverBuffer();       // Store frame buffer for cover image
-  bool restoreCoverBuffer();     // Restore frame buffer from stored cover
-  void freeCoverBuffer();        // Free the stored cover buffer
+  bool storeCoverBuffer();    // Store frame buffer for cover image
+  bool restoreCoverBuffer();  // Restore frame buffer from stored cover
+  void freeCoverBuffer();     // Free the stored cover buffer
   void loadRecentBooks(int maxBooks);
   // Returns whether a cover-grid book's cover changed (made, or found missing).
   bool loadRecentCovers(int coverHeight);

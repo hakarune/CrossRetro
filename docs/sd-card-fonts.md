@@ -7,13 +7,33 @@ If CrossPoint enables external RAM on your device, you can load `.ttf`, `.otf`,
 and `.ttc` files directly. Otherwise, convert them to `.cpfont` files first.
 All devices can use `.cpfont` files.
 
-In the reader’s Text panel, the font-size popup shows as many sizes as fit on screen.
-Swipe up or down to scroll, then tap a size. Navigation buttons move the selection
-and scroll it into view; Select applies it.
-
 The font releases include a `LICENSE` file with the original font notices.
 If you distribute font copies, keep the applicable notices with those copies.
 The source notices are in [licenses/fonts.txt](../licenses/fonts.txt).
+
+## Your own font, step by step
+
+**X4 Pro**: copy the `.ttf` or `.otf` files to `/fonts/` on the card. Nothing has to be
+converted. See [Direct TTF/OTF/TTC fonts](#direct-ttfotfttc-fonts).
+
+**X4 and X3**: they have less memory, so a font is first made into `.cpfont` files, one
+for each size. The easy way needs nothing installed:
+
+1. Open [Use your own font](https://hakarune.github.io/CrossDeck-apps/fonts/) and choose
+   the TTF or OTF files: the regular one, and bold and italic if you have them.
+2. Tick the alphabets you read, if they are more than English and other Latin letters.
+3. Leave the sizes, or choose others, up to 28 pt. For the menus too, add 8, 10 and 12.
+4. Choose **Make the files**. The page shows how the font looks on the reader.
+5. Download the zip and unzip it onto the card, or send the unzipped folder from the
+   **Fonts** tab of File Transfer.
+6. On the reader: **Settings > Reader > Font Family**.
+
+The font is converted in your browser and is not uploaded.
+To do it on your own computer instead, see
+[Converting Custom Fonts](#converting-custom-fonts).
+
+Many fonts may be used but not shared, so keep converted files of a bought font to
+yourself.
 
 ## Installing Fonts
 
@@ -91,15 +111,10 @@ name, the copy in `/.fonts/` takes priority.
 downloadable family. It does not offer to update it with `.cpfont` files, or to
 delete a loose font file.
 
-Direct fonts offer every whole point size from 8 pt up to a device-dependent
-maximum. The maximum is 22 pt at the standard UI scale and increases on boards
-with a larger UI scale.
-
-The **Fonts** tab in File Transfer accepts `.cpfont` files everywhere and
-`.ttf`/`.otf` on devices with external RAM (the X4 Pro has it); `.ttc` is not
-accepted there, so copy it to the SD card instead. To remove a loose font file,
-delete that file from the SD card. The Fonts page can delete families stored in
-subfolders.
+Direct fonts use the standard reader sizes: 12, 14, 16, and 18 pt. On devices
+with external RAM, the **Fonts** tab in File Transfer accepts `.ttf` and `.otf`
+uploads as well as `.cpfont` files. To remove a loose font file, delete that
+file from the SD card. The Fonts page can delete families stored in subfolders.
 
 ## Menu Fonts
 

@@ -135,6 +135,16 @@ class HalGPIO {
   bool wasTouchReleased() const;
   bool isTouchTapCandidate(float& nx, float& ny, unsigned long& heldMs) const;
   bool isTouchHeldAt(float& nx, float& ny) const;
+  // Every finger on the screen in the last controller frame, for a keyboard that
+  // two thumbs share. `id` stays with its finger until it lifts. Only where the
+  // controller tells fingers apart (tracksTouchFingers()).
+  struct TouchFinger {
+    uint8_t id;
+    float nx;
+    float ny;
+  };
+  bool tracksTouchFingers() const;
+  uint8_t touchFingers(TouchFinger* fingers, uint8_t capacity) const;
   // One-shot long-press, fired by the SDK classifier while the finger is still
   // down (stationary contact held past its threshold). Position = touch-down
   // point. Callers that act on it should suppressTouchContact() so the lift
@@ -143,12 +153,8 @@ class HalGPIO {
   // Ignore the remainder of the current contact (its continued hold and its
   // release edge). Self-clears once the contact ends.
   void suppressTouchContact();
-  void discardBufferedTouch() { inputMgr.discardBufferedTouch(); }
-  uint32_t touchFrameTime() const { return inputMgr.touchFrameTime(); }
   unsigned long lastTouchHeldMs() const;
   bool wasSwipe(float& nxStart, float& nyStart, float& nxEnd, float& nyEnd) const;
-  // Two-finger pinch on release: scale < 1 pinched in, > 1 spread apart.
-  bool wasPinch(float& scale) const;
   bool wasTouchActivity() const;
 #ifdef CROSSPOINT_SERIAL_TEST_HOOKS
   // Serial test hook: touch down at normalized panel coordinates, held for
@@ -182,7 +188,7 @@ class HalGPIO {
   // Returns true once per edge (plug or unplug) since the last update()
   bool wasUsbStateChanged() const;
 
-  enum class WakeupReason { PowerButton, Timer, AfterFlash, AfterUSBPower, Other };
+  enum class WakeupReason { PowerButton, AfterFlash, AfterUSBPower, Other };
 
   WakeupReason getWakeupReason() const;
 

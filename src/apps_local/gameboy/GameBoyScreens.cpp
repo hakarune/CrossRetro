@@ -134,6 +134,7 @@ void buildLibrary(toybox::Screen& screen, const LibraryModel& model) {
   }
 
   fui::ListProps list;
+  list.subtitleText = toybox::rowNoteText();
   list.items = items;
   list.count = static_cast<uint16_t>(count);
   list.selectedIndex = static_cast<int16_t>(model.selected >= 0 ? model.selected - model.topRow : -1);
@@ -163,13 +164,12 @@ void buildMenu(toybox::Screen& screen, const MenuModel& model) {
   rows[static_cast<int>(MenuRow::Quit)].actionValue = static_cast<int16_t>(MenuRow::Quit);
 
   fui::ListProps list;
+  list.subtitleText = toybox::rowNoteText();
   list.items = rows;
   list.count = static_cast<uint16_t>(MenuRow::Count);
   list.selectedIndex = 0;
   list.action = ActionMenuRow;
-  const int n = static_cast<int>(MenuRow::Count);
-  const int16_t height = static_cast<int16_t>(n * toybox::kRowHeight + (n - 1) * toybox::kGutter / 2 + toybox::kGutter);
-  screen.list(list, height, fui::LayoutAnchor::Bottom);
+  toybox::fittedList(screen, list, fui::LayoutAnchor::Bottom);
 }
 
 void buildSaveChoice(toybox::Screen& screen, const SaveChoiceModel& model) {
@@ -193,13 +193,12 @@ void buildSaveChoice(toybox::Screen& screen, const SaveChoiceModel& model) {
   rows[autoRow].actionValue = static_cast<int16_t>(gameboy::SaveSlot::Auto);
 
   fui::ListProps list;
+  list.subtitleText = toybox::rowNoteText();
   list.items = rows;
   list.count = static_cast<uint16_t>(gameboy::kSaveSlotCount);
   list.selectedIndex = static_cast<int16_t>(model.autoIsNewer ? autoRow : saveRow);
   list.action = ActionSaveSlotRow;
-  const int n = static_cast<int>(gameboy::kSaveSlotCount);
-  const int16_t height = static_cast<int16_t>(n * toybox::kRowHeight + (n - 1) * toybox::kGutter / 2 + toybox::kGutter);
-  screen.list(list, height, fui::LayoutAnchor::Top);
+  toybox::fittedList(screen, list, fui::LayoutAnchor::Top);
 
   // Why there are two, once, under the rows: a picker that appears out of
   // nowhere needs to say what it is asking.
@@ -257,6 +256,7 @@ void buildSettings(toybox::Screen& screen, const SettingsModel& model) {
   }
 
   fui::ListProps list;
+  list.subtitleText = toybox::rowNoteText();
   list.items = rows;
   list.count = static_cast<uint16_t>(SettingRow::Count);
   list.selectedIndex = static_cast<int16_t>(model.selected < 0 ? 0 : model.selected);
@@ -395,13 +395,12 @@ void buildControllers(toybox::Screen& screen, const ControllersModel& model) {
   }
 
   fui::ListProps list;
+  list.subtitleText = toybox::rowNoteText();
   list.items = rows;
   list.count = count;
   list.selectedIndex = static_cast<int16_t>(model.selected < 0 ? 0 : model.selected);
   list.action = ActionControllerRow;
-  const int16_t height =
-      static_cast<int16_t>(count * toybox::kRowHeight + count * toybox::kGutter / 2 + toybox::kGutter);
-  screen.list(list, height, fui::LayoutAnchor::Top);
+  toybox::fittedList(screen, list, fui::LayoutAnchor::Top);
 
   fui::ButtonProps done;
   done.label = "DONE";

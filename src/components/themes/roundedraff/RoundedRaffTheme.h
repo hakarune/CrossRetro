@@ -91,10 +91,10 @@ class RoundedRaffTheme : public BaseTheme {
                            int selectorIndex, bool& coverRendered, bool& coverBufferStored, bool& bufferRestored,
                            std::function<bool()> storeCoverBuffer, int) const override;
   int getMenuRowHeight(const GfxRenderer& renderer) const override;
+  MenuLayout menuLayout(const GfxRenderer& renderer, int height, int rowCount, int selectedIndex) const override;
   void drawButtonMenu(GfxRenderer& renderer, Rect rect, int buttonCount, int selectedIndex,
                       const std::function<std::string(int index)>& buttonLabel,
-                      const std::function<UIIcon(int index)>& rowIcon, int rowSpacing = -1,
-                      int rowHeight = -1) const override;
+                      const std::function<UIIcon(int index)>& rowIcon) const override;
   void drawTextField(const GfxRenderer& renderer, Rect rect, int textWidth, bool cursorMode = false,
                      int contentStartX = 0, int contentWidth = 0) const override;
   void drawButtonHints(GfxRenderer& renderer, const char* btn1, const char* btn2, const char* btn3,

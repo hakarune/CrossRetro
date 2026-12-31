@@ -3,12 +3,11 @@
 #include <Arduino.h>
 #include <Logging.h>
 #include <ResumableFetch.h>
-#include <WiFi.h>
+#include <esp_heap_caps.h>
 
 #include <algorithm>
 #include <functional>
 #include <string>
-#include <utility>
 
 #include "WifiPowerSaveGuard.h"
 
@@ -26,99 +25,21 @@ constexpr int MAX_REDIRECTS = 5;
 // must not balloon the heap.
 constexpr size_t MAX_RESPONSE_BYTES = 4096;
 
+void applyCommonClientSetup(freeink::SecureHttpClient& http) {
+  http.setTimeout(HTTP_TIMEOUT_MS);
+  http.setInsecure();
+  // setUserAgent replaces SecureHttpClient's built-in UA; addHeader would
+  // append a second User-Agent header, which strict servers reject (aiohttp
+  // answers 400 "Duplicate 'User-Agent' header found").
+  http.setUserAgent("CrossPoint-ESP32-" CROSSPOINT_VERSION);
+}
+
 // Written after every request, and read by the UI right after a failure.
 int g_lastStatus = 0;
 // Whether the last answer came from another origin than the request started at.
 bool g_lastRedirected = false;
 // Content-Disposition of the last successful GET response ("" when absent).
 std::string g_lastContentDisposition;
-
-// ---- the one door every request in this file goes through -----------------
-//
-// fork-local seam. runGetSecure, fetchUrl(FetchOptions), postForm and
-// postToFile each build a request of their own, and what CrossPlay adds to a
-// request (the radio check, the device report, a cancel that works before the
-// first byte) used to live only in runGetSecure, so upstream's later paths
-// walked straight past it. It lives in these helpers instead, and
-// host-tests/httpdoor fails any function here that opens a client or calls
-// fetchResumable without passing openRequest() first.
-
-// Starts a request; false, logged, when none may be made.
-//
-// No radio, no request. Entering the TLS stack with WiFi never started does
-// not fail, it PANICS: the socket layer takes a mutex that has not been
-// created and FreeRTOS asserts on the null handle (xQueueSemaphoreTake,
-// queue.c:1709). Trivia's pack download shipped that way and crashed the
-// device on the button. A caller that forgets the radio deserves an error it
-// can show, not a reboot. Also correct while a match owns the radio: ESP-NOW
-// leaves status disconnected, so a fetch mid-game is refused rather than
-// fighting for it.
-bool openRequest(const char* method, const std::string& url) {
-  // Cleared per request: a transport failure returns before it is set, and a
-  // stale 200 from the previous fetch would read as success.
-  g_lastStatus = 0;
-  g_lastRedirected = false;
-  if (WiFi.status() == WL_CONNECTED) return true;
-  LOG_ERR("HTTP", "no WiFi connection; refusing to %s %s", method, url.c_str());
-  return false;
-}
-
-// Every hop of every request. Device report headers ride only on the starting
-// origin (`url`): a redirect off one of our hosts carries nothing onward.
-void applyCommonClientSetup(freeink::SecureHttpClient& http, const std::string& url, const bool sameOrigin) {
-  http.setTimeout(HTTP_TIMEOUT_MS);
-  http.setInsecure();
-  // setUserAgent replaces SecureHttpClient's built-in UA; addHeader would
-  // append a second User-Agent header, which strict servers reject (aiohttp
-  // answers 400 "Duplicate 'User-Agent' header found").
-  http.setUserAgent("CrossRetro-ESP32-" CROSSPOINT_VERSION);
-}
-
-// Ends a request: the status lastStatus() reads (-1 or 0 for no answer).
-void closeRequest(const std::string& url, const int status, const bool sameOrigin) {
-  g_lastStatus = status < 0 ? 0 : status;
-  g_lastRedirected = !sameOrigin;
-}
-
-// How often the abort poll is allowed to pump input. SecureHttpClient calls the
-// abort callback in a tight loop, so pumping on every call would spend the wait
-// redrawing instead of waiting.
-constexpr unsigned long ABORT_PUMP_INTERVAL_MS = 50;
-
-// The abort callback for any request a caller can cancel. Cancel used to be
-// dead until the first body byte. SecureHttpClient polls the abort callback
-// while it waits for the status line and headers, and the caller pumps input
-// from its progress callback, so running progress from the poll makes the
-// button live during connect and during any server-side work before the
-// response starts (a catalog that converts a book on demand, which is
-// seconds). Report body progress through progressed() so the poll repeats
-// the latest numbers rather than zero.
-class AbortPoll {
- public:
-  AbortPoll(HttpDownloader::ProgressCallback progress, const bool* cancelFlag)
-      : progress_(std::move(progress)), cancelFlag_(cancelFlag) {}
-  void progressed(const size_t bytes, const size_t total) {
-    heldBytes_ = bytes;
-    heldTotal_ = total;
-    if (progress_) progress_(bytes, total);
-  }
-  bool operator()() {
-    const unsigned long now = millis();
-    if (progress_ && now - lastPumpMs_ >= ABORT_PUMP_INTERVAL_MS) {
-      lastPumpMs_ = now;
-      progress_(heldBytes_, heldTotal_);
-    }
-    return cancelFlag_ && *cancelFlag_;
-  }
-  bool reportsProgress() const { return static_cast<bool>(progress_); }
-
- private:
-  HttpDownloader::ProgressCallback progress_;
-  const bool* cancelFlag_;
-  size_t heldBytes_ = 0;
-  size_t heldTotal_ = 0;
-  unsigned long lastPumpMs_ = 0;
-};
 
 // All HTTP(S) fetches go through wolfSSL (the firmware's only TLS stack: it
 // speaks TLS 1.3 and reads large bodies reliably). Plain-http URLs still use a
@@ -130,24 +51,16 @@ HttpDownloader::DownloadError runGetSecure(const std::string& url, const std::st
                                            const freeink::FetchSink& sink, const bool* cancelFlag = nullptr,
                                            size_t* bytesOut = nullptr, const bool downgradeRedirectsToHttp = false,
                                            freeink::SecureHttpClient** clientOut = nullptr) {
-  if (!openRequest("fetch", url)) return HttpDownloader::HTTP_ERROR;
   WifiPowerSaveGuard psGuard;
   freeink::FetchOptions options;
   options.redirectToHttp = downgradeRedirectsToHttp;
-
-  AbortPoll abortPoll(sink.progress, cancelFlag);
-  freeink::FetchSink tracked = sink;
-  if (abortPoll.reportsProgress()) {
-    tracked.progress = [&abortPoll](const size_t bytes, const size_t total) { abortPoll.progressed(bytes, total); };
-  }
-
   bool answeredBySameOrigin = true;
   const freeink::FetchResult result = freeink::fetchResumable(
       url, options,
       [&](freeink::SecureHttpClient& http, const bool sameOrigin) {
         if (clientOut) *clientOut = &http;
         answeredBySameOrigin = sameOrigin;
-        applyCommonClientSetup(http, url, sameOrigin);
+        applyCommonClientSetup(http);
         // Credentials and caller headers stay with the starting origin; a
         // redirect elsewhere (or to plain http) gets neither.
         if (sameOrigin) {
@@ -157,10 +70,11 @@ HttpDownloader::DownloadError runGetSecure(const std::string& url, const std::st
         LOG_DBG("HTTP", "wolfSSL GET: %s (heap %u, max block %u)", url.c_str(), (unsigned)ESP.getFreeHeap(),
                 (unsigned)ESP.getMaxAllocHeap());
       },
-      tracked, [&abortPoll] { return abortPoll(); });
+      sink, [cancelFlag] { return cancelFlag && *cancelFlag; });
   if (bytesOut) *bytesOut = result.bytes;
   // FetchResult::status is -1 when no response arrived (bad URL, DNS, connect, TLS).
-  closeRequest(url, result.status, answeredBySameOrigin);
+  g_lastStatus = result.status < 0 ? 0 : result.status;
+  g_lastRedirected = !answeredBySameOrigin;
 
   if (result.aborted) return HttpDownloader::ABORTED;
   if (result.stopped) return HttpDownloader::FILE_ERROR;
@@ -181,19 +95,24 @@ HttpDownloader::DownloadError runGetSecure(const std::string& url, const std::st
 
 }  // namespace
 
+bool HttpDownloader::hasMemoryForTls() {
+  const uint32_t freeInternal = ESP.getFreeHeap();
+#if defined(BOARD_HAS_PSRAM)
+  const uint32_t minFree = psramFound() ? MIN_TLS_INTERNAL_WITH_PSRAM : MIN_TLS_FREE_HEAP;
+#else
+  const uint32_t minFree = MIN_TLS_FREE_HEAP;
+#endif
+  // Whatever malloc can hand out: PSRAM counts where there is some.
+  const uint32_t largest = heap_caps_get_largest_free_block(MALLOC_CAP_8BIT);
+  const bool enough = freeInternal >= minFree && largest >= MIN_TLS_MAX_ALLOC;
+  LOG_INF("HTTP", "Memory for TLS: %s (%u internal free, %u largest internal, %u largest block)",
+          enough ? "ok" : "too low", static_cast<unsigned>(freeInternal), static_cast<unsigned>(ESP.getMaxAllocHeap()),
+          static_cast<unsigned>(largest));
+  return enough;
+}
+
 int HttpDownloader::lastStatus() { return g_lastStatus; }
 
-bool HttpDownloader::fetchUrl(const std::string& url, std::string& outContent, const std::string& username,
-                              const std::string& password) {
-  outContent.clear();  // start clean; the sink appends, so don't carry prior content
-  return fetchUrl(
-      url,
-      [&outContent](const uint8_t* data, size_t len) {
-        outContent.append(reinterpret_cast<const char*>(data), len);
-        return true;
-      },
-      username, password);
-}
 bool HttpDownloader::lastAnswerRedirected() { return g_lastRedirected; }
 
 const std::string& HttpDownloader::lastContentDisposition() { return g_lastContentDisposition; }
@@ -211,16 +130,12 @@ bool HttpDownloader::fetchUrl(const std::string& url, const DataCallback& onData
   // and a 401 body (auth documents are served as 401 bodies). Direct GET with
   // a manual redirect loop; catalog feeds are small enough that Range resume
   // isn't worth carrying here (books go through downloadToFile, which has it).
-  if (options.wwwAuthenticateOut) options.wwwAuthenticateOut->clear();
-  if (!openRequest("fetch", url)) {
-    if (options.statusOut) *options.statusOut = 0;
-    return false;
-  }
   WifiPowerSaveGuard psGuard;
   std::string current = url;
   const std::string startOrigin = freeink::fetchOrigin(url);
   int status = 0;
   bool sinkStopped = false;
+  if (options.wwwAuthenticateOut) options.wwwAuthenticateOut->clear();
   for (int hop = 0; hop <= MAX_REDIRECTS; ++hop) {
     freeink::SecureHttpClient http;
     if (!http.begin(current)) {
@@ -228,11 +143,10 @@ bool HttpDownloader::fetchUrl(const std::string& url, const DataCallback& onData
       status = 0;
       break;
     }
+    applyCommonClientSetup(http);
     // Credentials belong to the starting origin only: a redirect to another
     // origin (a CDN) must not receive them.
-    const bool sameOrigin = freeink::fetchOrigin(current) == startOrigin;
-    applyCommonClientSetup(http, url, sameOrigin);
-    if (sameOrigin) {
+    if (freeink::fetchOrigin(current) == startOrigin) {
       if (!options.bearer.empty()) {
         http.addHeader("Authorization", "Bearer " + options.bearer);
       } else if (!options.username.empty() && !options.password.empty()) {
@@ -262,26 +176,23 @@ bool HttpDownloader::fetchUrl(const std::string& url, const DataCallback& onData
     }
     break;
   }
-  closeRequest(url, status, freeink::fetchOrigin(current) == startOrigin);
+  g_lastStatus = status > 0 ? status : 0;
+  g_lastRedirected = freeink::fetchOrigin(current) != startOrigin;
   if (options.statusOut) *options.statusOut = g_lastStatus;
   return status >= 200 && status < 300 && !sinkStopped;
 }
 
 bool HttpDownloader::postForm(const std::string& url, const std::string& formBody, std::string& outResponse,
                               int* statusOut) {
-  outResponse.clear();
-  if (!openRequest("POST", url)) {
-    if (statusOut) *statusOut = 0;
-    return false;
-  }
   WifiPowerSaveGuard psGuard;
+  outResponse.clear();
   freeink::SecureHttpClient http;
   if (!http.begin(url)) {
     LOG_ERR("HTTP", "bad URL: %s", url.c_str());
     if (statusOut) *statusOut = 0;
     return false;
   }
-  applyCommonClientSetup(http, url, /*sameOrigin=*/true);
+  applyCommonClientSetup(http);
   http.addHeader("Content-Type", "application/x-www-form-urlencoded");
   LOG_DBG("HTTP", "wolfSSL POST: %s", url.c_str());
   const int status = http.sendRequest("POST", reinterpret_cast<const uint8_t*>(formBody.data()), formBody.size(),
@@ -291,8 +202,7 @@ bool HttpDownloader::postForm(const std::string& url, const std::string& formBod
                                         outResponse.append(reinterpret_cast<const char*>(data), std::min(len, room));
                                         return true;
                                       });
-  closeRequest(url, status, /*sameOrigin=*/true);
-  if (statusOut) *statusOut = g_lastStatus;
+  if (statusOut) *statusOut = status > 0 ? status : 0;
   return status >= 200 && status < 300;
 }
 
@@ -300,7 +210,6 @@ HttpDownloader::DownloadError HttpDownloader::postToFile(const std::string& url,
                                                          const std::string& contentType, const std::string& destPath,
                                                          ProgressCallback progress, const bool* cancelFlag) {
   LOG_DBG("HTTP", "POST download: %s -> %s", url.c_str(), destPath.c_str());
-  if (!openRequest("POST", url)) return HTTP_ERROR;
   WifiPowerSaveGuard psGuard;
 
   const std::string partPath = destPath + ".part";
@@ -316,10 +225,9 @@ HttpDownloader::DownloadError HttpDownloader::postToFile(const std::string& url,
     LOG_ERR("HTTP", "bad URL: %s", url.c_str());
     return HTTP_ERROR;
   }
-  applyCommonClientSetup(http, url, /*sameOrigin=*/true);
+  applyCommonClientSetup(http);
   http.addHeader("Content-Type", contentType);
 
-  AbortPoll abortPoll(progress, cancelFlag);
   size_t downloaded = 0;
   bool writeFailed = false;
   const int status = http.sendRequest(
@@ -332,11 +240,10 @@ HttpDownloader::DownloadError HttpDownloader::postToFile(const std::string& url,
           return false;
         }
         downloaded += len;
-        if (http.hasContentLength()) abortPoll.progressed(downloaded, http.getContentLength());
+        if (progress && http.hasContentLength()) progress(downloaded, http.getContentLength());
         return true;
       },
-      [&abortPoll] { return abortPoll(); });
-  closeRequest(url, status, /*sameOrigin=*/true);
+      [cancelFlag] { return cancelFlag && *cancelFlag; });
   // Close before any remove() on the same path; DESTRUCTOR_CLOSES_FILE would
   // otherwise close only after the remove.
   if (file.isOpen()) file.close();

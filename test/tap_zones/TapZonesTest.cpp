@@ -9,11 +9,6 @@ TEST(TapZones, DefaultsAreValidAndDefault) {
   reset(cells);
   EXPECT_TRUE(isValid(cells));
   EXPECT_TRUE(isDefault(cells));
-
-  // CrossRetro: taps turn pages out of the box (tap + swipe before the grid).
-  uint8_t tapAndSwipe[CELL_COUNT];
-  fromLegacyTaps(tapAndSwipe, true, true, false);
-  EXPECT_TRUE(isDefault(tapAndSwipe));
 }
 
 TEST(TapZones, LastMenuCellCannotBeRemoved) {
@@ -86,7 +81,7 @@ TEST(TapZones, LegacyInvertedTapSwapsSidesOnlyWhenSplit) {
   EXPECT_EQ(cells[2], static_cast<uint8_t>(Action::Next));
 }
 
-TEST(TapZones, LegacyLoneDirectionOwnsWholePageAndNoTapsKeepsOnlyMenu) {
+TEST(TapZones, LegacyLoneDirectionOwnsWholePageAndNoTapsIsDefault) {
   uint8_t cells[CELL_COUNT];
   fromLegacyTaps(cells, false, true, false);
   for (int i = 0; i < CELL_COUNT; i++) {
@@ -94,8 +89,5 @@ TEST(TapZones, LegacyLoneDirectionOwnsWholePageAndNoTapsKeepsOnlyMenu) {
   }
 
   fromLegacyTaps(cells, false, false, false);
-  for (int i = 0; i < CELL_COUNT; i++) {
-    EXPECT_EQ(cells[i], static_cast<uint8_t>(i == CENTER ? Action::Menu : Action::None));
-  }
-  EXPECT_FALSE(isDefault(cells));
+  EXPECT_TRUE(isDefault(cells));
 }

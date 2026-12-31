@@ -52,7 +52,8 @@ class ZMachineActivity final : public Activity, public zmachine::StorySource {
 
   // Wrapping is redone when the transcript grows or the panel/font changes.
   // 2600 lines is more than 24KB of transcript can produce at this width.
-  static constexpr int kWrappedMax = 2600;
+  // Lines on hand to scroll back through. The X4's text buffer is a third as long.
+  static constexpr int kWrappedMax = zmachine::Machine::kSmallTranscript ? 800 : 2600;
   static constexpr int kShortcutCount = 8;
 
   void scanLibrary();
@@ -79,6 +80,7 @@ class ZMachineActivity final : public Activity, public zmachine::StorySource {
   // FORK CHANGE (CrossRetro): page buttons, and a highlighted row for the X4.
   void stepLibraryPage(int step);
   void moveLibrarySelection(int step);
+  void moveCommandChoice(int step);
   bool storyEndedOrFailed() const;
   static bool hitRect(const Hit& rect, int x, int y);
 
@@ -133,4 +135,5 @@ class ZMachineActivity final : public Activity, public zmachine::StorySource {
   Hit backRect;
   Hit shortcutRect[kShortcutCount];
   int shortcutCount = 0;
+  int commandChoice = kShortcutCount;  // the marked button without a touchscreen; past the last is TYPE
 };

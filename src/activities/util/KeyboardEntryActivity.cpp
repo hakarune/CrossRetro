@@ -13,6 +13,7 @@
 #include "MappedInputManager.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
+#include "util/QuickRefresh.h"
 
 namespace fui = freeink::ui;
 
@@ -20,6 +21,7 @@ namespace {
 
 constexpr fui::ActionId ACTION_KEY = 1;
 constexpr int KEYBOARD_MIN_GAP = 6;
+constexpr size_t TEXT_ROOM = 256;
 constexpr int KEYBOARD_PANEL_PADDING = 4;
 constexpr int BUTTON_KEY_HEIGHT = 42;
 constexpr int BUTTON_KEYBOARD_HINT_GAP = 4;
@@ -156,16 +158,14 @@ void KeyboardEntryActivity::onEnter() {
   rightLongHandled = false;
   savedCursorPos = 0;
   rightStartCursorPos = 0;
+  // render() reads the text on its own task while keys arrive on this one: with
+  // the room reserved, a new letter does not move what is being read.
+  text.reserve(std::max(maxLength, text.length()) + TEXT_ROOM);
+  typing.ignoreCurrent();
   touchRouter.reset();
-#if FREEINK_DEVICE_METALIO_EINK4_PLUS
-  touchRouter.holdMs = TOUCH_LONG_PRESS_MS - MappedInputManager::TOUCH_DOWN_SELECT_DELAY_MS;
-  touchRouter.overrideHoldMs = TOUCH_DEL_LONG_PRESS_MS - MappedInputManager::TOUCH_DOWN_SELECT_DELAY_MS;
-#else
-  touchRouter.holdMs = 350;
-  touchRouter.overrideHoldMs = 900;
-#endif
+  touchRouter.holdMs = TOUCH_LONG_PRESS_MS;
+  touchRouter.overrideHoldMs = TOUCH_DEL_LONG_PRESS_MS;
   interactionsReady = false;
-  revealGate.arm();
   requestUpdate();
 }
 
@@ -251,6 +251,14 @@ void KeyboardEntryActivity::moveSelectionLinear(const int delta) {
   const int newCols = layout.rows[selRow].count;
   selCol = delta > 0 ? 0 : (newCols > 0 ? newCols - 1 : 0);
   clampSelection();
+}
+
+void KeyboardEntryActivity::moveSelectionVertical(const int delta) {
+  if (BoardConfig::hasHorizontalKeys() || mappedInput.isRemotePadFrame()) {
+    moveSelectionRow(delta);
+  } else {
+    moveSelectionLinear(delta);
+  }
 }
 
 bool KeyboardEntryActivity::syncSelectionToValue(const int16_t value) {
@@ -473,8 +481,7 @@ bool KeyboardEntryActivity::cursorPositionFromPoint(const int x, const int y, si
                           metrics.verticalSpacing * 4 + metrics.keyboardVerticalOffset;
 
   int availableWidth = content.width;
-  // Clear the side-button hint gutters, which only render on edge-button boards without touch.
-  if (gpio.hasEdgeSideButtons() && !gpio.hasTouch()) {
+  if (gpio.deviceIsX3()) {
     availableWidth -= 2 * metrics.sideButtonHintsWidth;
   }
   const int effectiveMargin = (content.width - availableWidth * metrics.keyboardTextFieldWidthPercent / 100) / 2;
@@ -555,28 +562,44 @@ fui::Rect KeyboardEntryActivity::keyboardRect() const {
                    static_cast<int16_t>(hasTouch ? pageHeight - y : height)};
 }
 
-void KeyboardEntryActivity::loop() {
-#if FREEINK_DEVICE_METALIO_EINK4_PLUS
-  if (flashArmed && millis() - flashArmedAt > FLASH_HOLD_MS) {
-    interactions.clearFlash();
-    flashArmed = false;
-    requestUpdate();
+bool KeyboardEntryActivity::typeWithFingers() {
+  TypingTouch::Finger fingers[TypingTouch::MAX_FINGERS];
+  const int count = mappedInput.screenFingers(fingers);
+  if (count < 0) {
+    typing.ignoreCurrent();
+    return false;
   }
+  const auto keyAt = [this](const int x, const int y, fui::Interaction& key) {
+    return interactions.hitPublished(static_cast<int16_t>(x), static_cast<int16_t>(y), ACTION_KEY, key);
+  };
+  bool finished = false;
+  typing.update(
+      fingers, static_cast<uint8_t>(count), millis(),
+      [&](const int x, const int y) {
+        fui::Interaction key;
+        const bool backspace = keyAt(x, y, key) && key.value == fui::QWERTY_KEY_BACKSPACE;
+        return static_cast<uint32_t>(backspace ? TOUCH_DEL_LONG_PRESS_MS : TOUCH_LONG_PRESS_MS);
+      },
+      [&](const int x, const int y, const bool held) {
+        fui::Interaction key;
+        if (finished || !keyAt(x, y, key)) return;
+        haptic_feedback::touchAction(held);
+        syncSelectionToValue(key.value);
+        if (activateValue(key.value, held)) {
+          requestUpdate();
+        } else if (key.value == fui::QWERTY_KEY_ENTER) {
+          finished = true;  // the screen is closing: nothing typed after OK counts
+        }
+      });
+  return finished || count > 0;
+}
 
-#endif
+void KeyboardEntryActivity::loop() {
   int tx = 0;
   int ty = 0;
 
-  // The keyboard is published before the panel shows it; until the first paint
-  // lands, a tap belongs to whatever screen is still on the glass. Ignore
-  // touch, not input: the branches below this one are the physical buttons and
-  // they stay live throughout. Nothing is suppressed at the InputManager level
-  // either -- suppressTouchContact() would also kill isTouchTapCandidate,
-  // isTouchHeldAt and wasSwipe, cancelling holds while the finger is down.
-  const bool revealed = revealGate.revealed();
-
   size_t touchedCursorPos = 0;
-  if (revealed && mappedInput.wasScreenTapped(tx, ty) && cursorPositionFromPoint(tx, ty, touchedCursorPos)) {
+  if (mappedInput.wasScreenTapped(tx, ty) && cursorPositionFromPoint(tx, ty, touchedCursorPos)) {
     haptic_feedback::touchAction();
     cursorPos = std::min(touchedCursorPos, text.length());
     // The masked text field maps taps per byte; snap back to a boundary so
@@ -588,11 +611,15 @@ void KeyboardEntryActivity::loop() {
     togglePos = false;
     hintVisible = false;
     touchRouter.reset();
+    typing.ignoreCurrent();
     requestUpdate();
     return;
   }
 
-  if (!cursorMode && interactionsReady && revealed) {
+  const bool fingers = mappedInput.tracksFingers();
+  if (fingers && !cursorMode && interactionsReady && typeWithFingers()) return;
+
+  if (!fingers && !cursorMode && interactionsReady) {
     const bool pressedDown = mappedInput.wasScreenTouchDown(tx, ty);
     int tapX = 0;
     int tapY = 0;
@@ -608,18 +635,6 @@ void KeyboardEntryActivity::loop() {
       syncSelectionToValue(result.event.value);
       if (activateValue(result.event.value, result.event.longPress)) {
         haptic_feedback::touchAction(result.event.longPress);
-#if FREEINK_DEVICE_METALIO_EINK4_PLUS
-        // Arm the buffer's tap flash so the full repaint showing the typed
-        // character also flashes the key it came from. A frame countdown
-        // would clear it before a fast second tap's repaint ever paints (see
-        // the header note); the hold is on a wall clock, cleared in loop().
-        syncSelectionToValue(result.event.value);
-        // Shift may have released, which gives the same key its lowercase value.
-        const fui::KeyboardKey* key = selectedKey();
-        interactions.setFlash(result.event.action, key ? key->value : result.event.value);
-        flashArmed = true;
-        flashArmedAt = millis();
-#endif
         requestUpdate();
       }
       return;
@@ -648,7 +663,7 @@ void KeyboardEntryActivity::loop() {
 
   if (mappedInput.wasReleased(MappedInputManager::Button::Up)) {
     if (upHeld && !upLongHandled && !cursorMode) {
-      BoardConfig::hasHorizontalKeys() ? moveSelectionRow(-1) : moveSelectionLinear(-1);
+      moveSelectionVertical(-1);
       requestUpdate();
     }
     upHeld = false;
@@ -671,7 +686,7 @@ void KeyboardEntryActivity::loop() {
 
   if (mappedInput.wasReleased(MappedInputManager::Button::Down)) {
     if (downHeld && !downLongHandled && !cursorMode) {
-      BoardConfig::hasHorizontalKeys() ? moveSelectionRow(1) : moveSelectionLinear(1);
+      moveSelectionVertical(1);
       requestUpdate();
     }
     downHeld = false;
@@ -802,8 +817,7 @@ void KeyboardEntryActivity::render(RenderLock&&) {
   // keyboard use (matches cursorPositionFromPoint); content.x offsets them past
   // the bezel on inset panels (EEGO A4).
   int availableWidth = content.width;
-  // Clear the side-button hint gutters, which only render on edge-button boards without touch.
-  if (gpio.hasEdgeSideButtons() && !gpio.hasTouch()) {
+  if (gpio.deviceIsX3()) {
     availableWidth -= 2 * metrics.sideButtonHintsWidth;
   }
   const int effectiveMargin = (content.width - availableWidth * metrics.keyboardTextFieldWidthPercent / 100) / 2;
@@ -1042,45 +1056,76 @@ void KeyboardEntryActivity::render(RenderLock&&) {
   props.modeLabel =
       (symbols || (inputType == InputType::Url && urlPanel)) ? tr(STR_KEY_MODE_ABC) : tr(STR_KEY_MODE_SYMBOLS);
   props.inputMask = static_cast<uint16_t>(fui::InputTouch | fui::InputLongPress);
-  props.selectedIndex = (cursorMode || mappedInput.hasTouch()) ? -1 : static_cast<int16_t>(selectedLogicalIndex());
+  // Touch boards type by touch; a remote needs to see which key it is on.
+  const bool showSelection = !mappedInput.hasTouch() || mappedInput.remotePadUsed();
+  props.selectedIndex = (cursorMode || !showSelection) ? -1 : static_cast<int16_t>(selectedLogicalIndex());
   // The 12-column Arabic rows need the smaller font for wide isolated letters.
   props.labelText.font = layoutId == fui::KeyboardLayoutId::ArabicAr && !symbols ? fui::GfxRendererTarget::FONT_SMALL
                                                                                  : fui::GfxRendererTarget::FONT_BODY;
   props.altText.font = fui::GfxRendererTarget::FONT_SMALL;
   props.gap = props.rowGap = static_cast<int16_t>(keyboardGap(metrics));
   if (urlPanel) props.uniformKeyWidth = false;  // Shortcut rows stretch independently.
-#if FREEINK_DEVICE_METALIO_EINK4_PLUS
-  // Solid black and white let DU clear the flashed key completely.
-  props.background = fui::Paint::none();
-#else
   if (!mappedInput.hasTouch()) props.background = fui::Paint::none();
   frame.target().fill(kbRect, props.background);
-#endif
   const int bottomEdge =
       mappedInput.hasTouch() ? renderer.getScreenHeight() : renderer.getScreenHeight() - metrics.buttonHintsHeight;
   props.bottomHitOverflow = static_cast<int16_t>(std::max(0, bottomEdge - keysRect.bottom()));
-  fui::keyboard(frame, keysRect, props, std::integral_constant<bool, FREEINK_DEVICE_METALIO_EINK4_PLUS>{});
+  fui::keyboard(frame, keysRect, props);
   interactions.publish();
   interactionsReady = true;
-  // Measures from THIS build rather than the first, so a render that rebuilds
-  // before its single paint does not open the gate early. No-op once the first
-  // paint has landed.
-  revealGate.markBuilt();
 
   const auto labels = mappedInput.mapLabels(tr(STR_BACK), tr(STR_SELECT), tr(STR_DIR_LEFT), tr(STR_DIR_RIGHT));
   GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
 
   GUI.drawSideButtonHints(renderer, ">", "<");
 
-  // CrossRetro: blocking on every board. CrossPoint defers this paint on the
-  // Metalio Plus, and nothing here waits for it, so UiAppHost would never count
-  // the screen as shown and would drop every tap (host-tests/deferredpaint).
+  const QuickRefreshScope quick;
   renderer.displayBuffer();
 }
 
 void KeyboardEntryActivity::onComplete(std::string text) {
   setResult(KeyboardResult{std::move(text)});
   finish();
+}
+
+void KeyboardEntryActivity::onRemoteText(const RemoteTextKey key, const char character) {
+  if (key == RemoteTextKey::Enter) {
+    onComplete(text);
+    return;
+  }
+  cursorMode = false;
+  togglePos = false;
+  hintVisible = false;
+  delPressCount = 0;
+  cursorPos = std::min(cursorPos, text.length());
+  switch (key) {
+    case RemoteTextKey::Character: {
+      const char typed[2] = {character, '\0'};
+      insertUtf8(typed);
+      break;
+    }
+    case RemoteTextKey::Backspace:
+      backspaceUtf8();
+      break;
+    case RemoteTextKey::Delete:
+      text.erase(cursorPos, utf8Next(text, cursorPos) - cursorPos);
+      break;
+    case RemoteTextKey::Left:
+      cursorPos = utf8Prev(text, cursorPos);
+      break;
+    case RemoteTextKey::Right:
+      cursorPos = utf8Next(text, cursorPos);
+      break;
+    case RemoteTextKey::Home:
+      cursorPos = 0;
+      break;
+    case RemoteTextKey::End:
+      cursorPos = text.length();
+      break;
+    case RemoteTextKey::Enter:
+      break;
+  }
+  requestUpdate();
 }
 
 void KeyboardEntryActivity::onCancel() {

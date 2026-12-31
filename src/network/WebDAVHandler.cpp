@@ -555,6 +555,7 @@ void WebDAVHandler::handleMove(WebServer& s) {
 
   if (success) {
     if (!dstExists) sleepImageChanged(dstPath.c_str());
+    library::markLibraryIndexDirty();  // also for a folder, which takes its books along
     s.send(dstExists ? 204 : 201);
   } else {
     s.send(500, "text/plain", "Move failed");
@@ -676,7 +677,7 @@ void WebDAVHandler::handleLock(WebServer& s) {
       "<D:locktype><D:write/></D:locktype>\n"
       "<D:lockscope><D:exclusive/></D:lockscope>\n"
       "<D:depth>infinity</D:depth>\n"
-      "<D:owner><D:href>crossretro</D:href></D:owner>\n"
+      "<D:owner><D:href>crosspoint</D:href></D:owner>\n"
       "<D:timeout>Second-3600</D:timeout>\n"
       "<D:locktoken><D:href>urn:uuid:dummy-lock-token</D:href></D:locktoken>\n"
       "<D:lockroot><D:href>/</D:href></D:lockroot>\n"

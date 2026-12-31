@@ -3,7 +3,6 @@
 #include <Logging.h>
 #include <WiFi.h>
 #include <esp_sntp.h>
-#include <sys/time.h>
 #include <time.h>
 
 HalClock halClock;  // Singleton instance
@@ -14,35 +13,6 @@ void HalClock::begin() {
   (void)time(nullptr);
   _available = _sdkRtc.begin();
   LOG_INF("CLK", _available ? "SDK RTC found" : "RTC not found");
-
-  // Load the hardware RTC into system time. Nothing else ever did: time()
-  // started at the 1970 epoch on every hard boot (flash, reset, battery loss)
-  // and stayed there until an NTP sync happened to run in that power cycle.
-  // The status-bar clock hid it by reading the RTC chip directly, while every
-  // consumer of time() -- Connections' today(), Study's due dates, the
-  // clock-predates-build resync check -- saw 1970. Deep-sleep wakes preserve
-  // system time, which is why the X4 Pro rarely showed it and a
-  // frequently-reflashed device always did. The RTC stores UTC (the NTP path
-  // writes it as UTC); a year before 2020 means the chip itself was never
-  // set, and epoch is no worse than garbage, so leave system time alone.
-  Rtc::DateTime dt;
-  if (_available && _sdkRtc.now(dt) && dt.year >= 2020) {
-    struct tm t = {};
-    t.tm_year = dt.year - 1900;
-    t.tm_mon = dt.month - 1;
-    t.tm_mday = dt.day;
-    t.tm_hour = dt.hour;
-    t.tm_min = dt.minute;
-    t.tm_sec = dt.second;
-    const time_t epoch = mktime(&t);  // TZ unset on device: interpreted as UTC
-    if (epoch > 0) {
-      struct timeval tv = {};
-      tv.tv_sec = epoch;
-      settimeofday(&tv, nullptr);
-      LOG_INF("CLK", "System time restored from RTC: %04u-%02u-%02u %02u:%02u:%02u UTC", dt.year, dt.month, dt.day,
-              dt.hour, dt.minute, dt.second);
-    }
-  }
 }
 
 namespace {
@@ -97,7 +67,8 @@ bool HalClock::utcNow(time_t& out) const {
 
 bool HalClock::localTime(struct tm& out) const {
   time_t utc;
-  if (!cachedUtc(utc)) return false;
+  // The cached reading alone may be of the minute before.
+  if (!utcNow(utc) && !cachedUtc(utc)) return false;
   localtime_r(&utc, &out);
   return true;
 }
@@ -128,63 +99,44 @@ bool HalClock::syncFromNTP() {
 
   LOG_INF("CLK", "Starting NTP sync...");
   // configTzTime overwrites the process TZ with UTC0 for the SNTP exchange;
-  // remember the display timezone so it can be restored on every exit below.
+  // remember the display timezone so it can be restored below.
   const char* tzBefore = getenv("TZ");
   char savedTz[64] = {0};
   if (tzBefore) snprintf(savedTz, sizeof(savedTz), "%s", tzBefore);
+  configTzTime("UTC0", "pool.ntp.org", "time.nist.gov");
 
-  // Two rounds of 8 seconds rather than one of 5: the sync often runs right
-  // after association, while DHCP and DNS are still settling, and one lost
-  // UDP packet used to surface as a user-facing "Sync failed". Restarting
-  // SNTP between rounds forces a fresh DNS lookup and request instead of
-  // waiting out the stack's own retry interval.
-  constexpr int kRounds = 2;
-  constexpr int kAttemptsPerRound = 80;  // x 100ms = 8s per round
-  for (int round = 0; round < kRounds; ++round) {
-    if (esp_sntp_enabled()) {
-      esp_sntp_stop();
-    }
-    LOG_INF("CLK", "NTP sync attempt %d/%d", round + 1, kRounds);
-    configTzTime("UTC0", "pool.ntp.org", "time.nist.gov");
-    for (int i = 0; i < kAttemptsPerRound; i++) {
-      if (sntp_get_sync_status() == SNTP_SYNC_STATUS_COMPLETED) {
-        time_t now = time(nullptr);
-        struct tm timeinfo;
-        gmtime_r(&now, &timeinfo);
+  // Wait for SNTP sync to complete (up to 5 seconds)
+  constexpr int maxAttempts = 50;
+  for (int i = 0; i < maxAttempts; i++) {
+    if (sntp_get_sync_status() == SNTP_SYNC_STATUS_COMPLETED) {
+      time_t now = time(nullptr);
+      struct tm timeinfo;
+      gmtime_r(&now, &timeinfo);
 
-        Rtc::DateTime dt;
-        dt.year = static_cast<uint16_t>(timeinfo.tm_year + 1900);
-        dt.month = static_cast<uint8_t>(timeinfo.tm_mon + 1);
-        dt.day = static_cast<uint8_t>(timeinfo.tm_mday);
-        dt.hour = static_cast<uint8_t>(timeinfo.tm_hour);
-        dt.minute = static_cast<uint8_t>(timeinfo.tm_min);
-        dt.second = static_cast<uint8_t>(timeinfo.tm_sec);
-        dt.weekday = static_cast<uint8_t>(timeinfo.tm_wday);
-        // One retry: on the Metalio Plus the shared I2C bus has NACKed this write
-        // while WiFi was busy.
-        bool ok = _sdkRtc.set(dt);
-        if (!ok) {
-          delay(10);
-          ok = _sdkRtc.set(dt);
-        }
-        if (ok) {
-          _cachedUtc = epochFromUtc(dt);
-          _hasCachedTime = true;
-          _lastReadMs = millis();  // the chip now holds this reading
-          _lastPollMs = 0;
-          LOG_INF("CLK", "RTC set to %04u-%02u-%02u %02u:%02u:%02u UTC", dt.year, dt.month, dt.day, dt.hour, dt.minute,
-                  dt.second);
-        } else {
-          LOG_ERR("CLK", "RTC refused the time write");
-        }
-        setTimezone(savedTz);
-        return ok;
+      Rtc::DateTime dt;
+      dt.year = static_cast<uint16_t>(timeinfo.tm_year + 1900);
+      dt.month = static_cast<uint8_t>(timeinfo.tm_mon + 1);
+      dt.day = static_cast<uint8_t>(timeinfo.tm_mday);
+      dt.hour = static_cast<uint8_t>(timeinfo.tm_hour);
+      dt.minute = static_cast<uint8_t>(timeinfo.tm_min);
+      dt.second = static_cast<uint8_t>(timeinfo.tm_sec);
+      dt.weekday = static_cast<uint8_t>(timeinfo.tm_wday);
+      const bool ok = _sdkRtc.set(dt);
+      if (ok) {
+        _cachedUtc = epochFromUtc(dt);
+        _hasCachedTime = true;
+        _lastReadMs = millis();  // the chip now holds this reading
+        _lastPollMs = 0;
+        LOG_INF("CLK", "RTC set to %04u-%02u-%02u %02u:%02u:%02u UTC", dt.year, dt.month, dt.day, dt.hour, dt.minute,
+                dt.second);
       }
-      delay(100);
+      setTimezone(savedTz);
+      return ok;
     }
+    delay(100);
   }
 
-  LOG_ERR("CLK", "NTP sync timed out %d times; DNS or UDP port 123 may be blocked", kRounds);
+  LOG_ERR("CLK", "NTP sync timed out");
   setTimezone(savedTz);
   return false;
 }

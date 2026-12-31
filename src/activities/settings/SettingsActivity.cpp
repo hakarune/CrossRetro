@@ -5,7 +5,6 @@
 #include <GfxRenderer.h>
 #include <HalClock.h>
 #include <HalDisplay.h>
-#include <LibraryBuilder.h>
 #include <Logging.h>
 #include <Memory.h>
 #include <WiFi.h>
@@ -20,7 +19,7 @@
 #include "ClearCacheActivity.h"
 #include "ClockSettingsActivity.h"
 #include "CrossPointSettings.h"
-#include "DeveloperModeActivity.h"
+#include "DictionaryDownloadActivity.h"
 #include "FontDownloadActivity.h"
 #include "HomeButtonSettingsActivity.h"
 #include "KOReaderSettingsActivity.h"
@@ -36,12 +35,16 @@
 #include "StatusBarSettingsActivity.h"
 #include "TapZonesSettingsActivity.h"
 #include "TextSettingsActivity.h"
+#include "EndCardSettingsActivity.h"
+#include "WidgetSettingsActivity.h"
 #include "activities/network/WifiSelectionActivity.h"
+#include "activities/util/ConfirmationActivity.h"
 #include "activities/util/IntervalSelectionActivity.h"
 #include "components/UITheme.h"
 #include "components/UIThemeTokens.h"
 #include "components/UiAppHelpers.h"
 #include "fontIds.h"
+#include "util/LibraryIndexing.h"
 #include "util/PluginEvents.h"
 
 namespace fui = freeink::ui;
@@ -52,15 +55,7 @@ namespace {
 SettingsSection sectionFor(const SettingInfo& setting);
 
 bool showOnDevice(const SettingInfo& setting) {
-  // Gesture actions live on their own sub-screens (HomeButtonSettingsActivity).
   if (sectionFor(setting) == SettingsSection::End || home_button::isSetting(setting.valuePtr)) return false;
-#if FREEINK_DEVICE_METALIO_EINK4_PLUS
-  if (shortcut_button::isSetting(setting.valuePtr)) return false;
-#endif
-  if (setting.valuePtr == &CrossPointSettings::hapticIntensity &&
-      SETTINGS.vibration == CrossPointSettings::VIBRATION_OFF) {
-    return false;
-  }
   // Merged into the Text Settings screen.
   if (setting.category == StrId::STR_CAT_READER && setting.inTextSettings) return false;
   return true;
@@ -69,6 +64,7 @@ bool showOnDevice(const SettingInfo& setting) {
 // only group the web UI; their rows live on their own sub-screens.
 SettingsSection sectionFor(const SettingInfo& setting) {
   if (setting.valuePtr == &CrossPointSettings::libraryUseMetadata ||
+      setting.valuePtr == &CrossPointSettings::libraryAllFolders ||
       setting.valuePtr == &CrossPointSettings::libraryRecentOpenedOnly ||
       setting.valuePtr == &CrossPointSettings::removeReadBooksFromRecents ||
       setting.valuePtr == &CrossPointSettings::moveFinishedToReadFolder) {
@@ -112,14 +108,7 @@ bool belongsToControlsGroup(const SettingInfo& setting, ControlsGroup group) {
 }
 
 // Device-only action rows added per section, beyond the shared list.
-constexpr size_t EXTRA_ROWS_PER_SECTION = 6;
-
-// CrossPlay's own General rows. Both are DEVICE-wide: what the device reports,
-// and whether it accepts firmware over Wi-Fi. An app's own option never
-// belongs here -- triviaShowUsCentric is category-less, so it never reaches a
-// section at all. They sort below every CrossPoint row, action rows included;
-// see rebuildSettings() and LOCAL_SCOPE.md.
-bool isForkGeneralRow(const SettingInfo& setting) { return setting.valuePtr == &CrossPointSettings::devMode; }
+constexpr size_t EXTRA_ROWS_PER_SECTION = 7;
 }  // namespace
 
 void SettingsActivity::rebuildSettings() {
@@ -151,6 +140,7 @@ void SettingsActivity::rebuildSettings() {
   addAction(SettingsSection::General, StrId::STR_KEYBOARD_LAYOUTS, SettingAction::KeyboardLayouts);
   addAction(SettingsSection::Reader, StrId::STR_TEXT_SETTINGS, SettingAction::TextSettings);
   addAction(SettingsSection::Reader, StrId::STR_MANAGE_FONTS, SettingAction::DownloadFonts);
+  addAction(SettingsSection::Reader, StrId::STR_DICT_GET, SettingAction::DownloadDictionaries);
   if (section == SettingsSection::Controls) {
     // Remapping assigns four roles to four distinct physical front keys.
     const bool canRemapFront = !BoardConfig::hasTouch() && BoardConfig::hasHorizontalKeys();
@@ -179,11 +169,6 @@ void SettingsActivity::rebuildSettings() {
     } else if (controlsGroup == ControlsGroup::Front && canRemapFront) {
       addAction(section, StrId::STR_REMAP_FRONT_BUTTONS, SettingAction::RemapFrontButtons);
     }
-#if FREEINK_DEVICE_METALIO_EINK4_PLUS
-    if (controlsGroup == ControlsGroup::Side) {
-      addAction(section, StrId::STR_SHORTCUT_BUTTON, SettingAction::ShortcutButton);
-    }
-#endif
 #if FREEINK_CAP_TOUCH
     if (controlsGroup == ControlsGroup::Touch && BoardConfig::hasTouch()) {
       addAction(section, StrId::STR_TAP_ZONES, SettingAction::TapZones);
@@ -193,15 +178,16 @@ void SettingsActivity::rebuildSettings() {
 
   for (auto& setting : all) {
     if (!include(setting)) continue;
-    // Held back rather than pushed here: the action rows below are appended
-    // after this loop and would otherwise sit underneath them.
-    if (isForkGeneralRow(setting)) continue;
     if (section == SettingsSection::Controls && setting.valuePtr == &CrossPointSettings::longPressButtonBehavior) {
       setting.nameId = StrId::STR_PAGE_TURN_LONG_PRESS;
     }
     const bool isUiTheme = setting.nameId == StrId::STR_UI_THEME;
+    const bool isSleepScreen = setting.nameId == StrId::STR_SLEEP_SCREEN;
+    const bool isHomeScreen = setting.nameId == StrId::STR_HOME_SCREEN;
     settings.push_back(std::move(setting));
     if (isUiTheme) addAction(SettingsSection::Display, StrId::STR_UI_FONT, SettingAction::UiFont);
+    if (isSleepScreen) addAction(SettingsSection::Display, StrId::STR_SLEEP_WIDGETS, SettingAction::Widgets);
+    if (isHomeScreen) addAction(SettingsSection::Display, StrId::STR_HOME_WIDGETS, SettingAction::HomeWidgets);
   }
 
   if (section == SettingsSection::Controls && controlsGroup == ControlsGroup::Front) {
@@ -224,6 +210,7 @@ void SettingsActivity::rebuildSettings() {
     addAction(SettingsSection::General, StrId::STR_CLOCK, SettingAction::ClockSettings);
   }
   addAction(SettingsSection::Reader, StrId::STR_CUSTOMISE_STATUS_BAR, SettingAction::CustomiseStatusBar);
+  addAction(SettingsSection::Reader, StrId::STR_END_CARD, SettingAction::EndCard);
   addAction(SettingsSection::Reader, StrId::STR_CLEAR_READING_CACHE, SettingAction::ClearCache);
 
   addAction(SettingsSection::Library, StrId::STR_LIBRARY_REBUILD, SettingAction::RefreshLibrary);
@@ -245,13 +232,6 @@ void SettingsActivity::rebuildSettings() {
     addAction(SettingsSection::General, StrId::STR_SD_FIRMWARE_UPDATE, SettingAction::SdFirmwareUpdate);
   }
   addAction(SettingsSection::General, StrId::STR_ABOUT, SettingAction::About);
-  // The fork's own rows go last, under every upstream row, so a reader looking
-  // for a CrossPoint setting never scrolls past one of ours to reach it.
-  // host-tests/settingsorder/ holds the line. See LOCAL_SCOPE.md.
-  for (auto& setting : all) {
-    if (!include(setting) || !isForkGeneralRow(setting)) continue;
-    settings.push_back(std::move(setting));
-  }
   rebuildRowItems();
 }
 
@@ -344,14 +324,41 @@ void SettingsActivity::toggleSelectedSetting() {
     return;
   }
 
-  // Developer Mode is a TOGGLE so it persists and shows On/Off like any other,
-  // but selecting it opens a screen rather than flipping in place. It has to:
-  // turning it on produces a pairing code, and a code nobody can read is the
-  // same as no code at all. The screen owns the flip.
-  if (setting.nameId == StrId::STR_DEV_MODE) {
-    startActivityForResult(std::make_unique<DeveloperModeActivity>(renderer, mappedInput), nullptr);
+#if defined(CROSSDECK_TURBO) && CROSSDECK_TURBO
+  if (setting.valuePtr == &CrossPointSettings::turbo) {
+    if (SETTINGS.turbo) {
+      SETTINGS.turbo = 0;
+      SETTINGS.saveToFile();
+      {
+        RenderLock lock;
+        display.setTurbo(false);
+        renderer.promoteNextRefresh(HalDisplay::HALF_REFRESH);
+      }
+      rebuildSettings();
+      requestUpdate();
+      return;
+    }
+    auto confirm = makeUniqueNoThrow<ConfirmationActivity>(renderer, mappedInput, tr(STR_TURBO), tr(STR_TURBO_WARNING),
+                                                          tr(STR_CANCEL), tr(STR_TURN_ON));
+    if (!confirm) {
+      LOG_ERR("SET", "OOM: turbo warning");
+      return;
+    }
+    startActivityForResult(std::move(confirm), [this](const ActivityResult& result) {
+      if (result.isCancelled) return;
+      SETTINGS.turbo = 1;
+      SETTINGS.saveToFile();
+      {
+        RenderLock lock;
+        display.setTurbo(true);
+        renderer.promoteNextRefresh(HalDisplay::HALF_REFRESH);
+      }
+      rebuildSettings();
+      requestUpdate();
+    });
     return;
   }
+#endif
 
   if (setting.type == SettingType::TOGGLE && setting.valuePtr != nullptr) {
     // Toggle the boolean value using the member pointer
@@ -364,11 +371,21 @@ void SettingsActivity::toggleSelectedSetting() {
       const auto valuePtr = setting.valuePtr;
       optionPopup.show(setting.nameId, enumLabels.data(), static_cast<int>(enumLabels.size()), currentValue,
                        [this, valuePtr, sleepScreenChanged, quickResumeTimeoutChanged](int idx) {
+                         const uint8_t before = SETTINGS.*valuePtr;
                          SETTINGS.*valuePtr = idx;
                          syncQuickResumeTimeoutForSleepScreen(sleepScreenChanged, quickResumeTimeoutChanged);
                          SETTINGS.saveToFile();
                          rebuildSettings();
                          applyUiSettingChange(valuePtr);
+                         if (sleepScreenChanged && idx == CrossPointSettings::WIDGETS && before != idx) {
+                           SETTINGS.sleepScreenBeforeWidgets = before;
+                           openWidgets(/*justChosen=*/true);
+                         }
+                         if (valuePtr == &CrossPointSettings::homeScreen && idx == CrossPointSettings::HOME_WIDGETS &&
+                             before != idx) {
+                           SETTINGS.homeBeforeWidgets = before;
+                           openWidgets(/*justChosen=*/false, /*home=*/true);
+                         }
                        });
       requestUpdate();
       return;
@@ -440,14 +457,16 @@ void SettingsActivity::toggleSelectedSetting() {
         return;
       }
 #if FREEINK_CAP_TOUCH
-      case SettingAction::HomeButton:
-        openButtonGestures(home_button::SCREEN);
+      case SettingAction::HomeButton: {
+        // Activities must outlive this call and are owned by the activity stack.
+        auto activity = makeUniqueNoThrow<HomeButtonSettingsActivity>(renderer, mappedInput);
+        if (!activity) {
+          LOG_ERR("SET", "OOM: Home button settings");
+          return;
+        }
+        startActivityForResult(std::move(activity), [this](const ActivityResult&) { requestUpdate(); });
         return;
-#if FREEINK_DEVICE_METALIO_EINK4_PLUS
-      case SettingAction::ShortcutButton:
-        openButtonGestures(shortcut_button::SCREEN);
-        return;
-#endif
+      }
       case SettingAction::TapZones: {
         auto activity = makeUniqueNoThrow<TapZonesSettingsActivity>(renderer, mappedInput);
         if (!activity) {
@@ -517,7 +536,7 @@ void SettingsActivity::toggleSelectedSetting() {
         RenderLock lock;
         GUI.drawPopup(renderer, tr(STR_LIBRARY_REBUILDING));
         library::BuildStats stats;
-        const bool ok = library::buildLibraryIndex("/", stats, SETTINGS.libraryUseMetadata != 0);
+        const bool ok = libraryindex::rebuild(stats);
         if (!ok) LOG_ERR("SET", "library index build failed");
         GUI.drawPopup(renderer, ok ? tr(STR_LIBRARY_REBUILD_DONE) : tr(STR_LIBRARY_REBUILD_FAILED));
         delay(1000);
@@ -536,6 +555,19 @@ void SettingsActivity::toggleSelectedSetting() {
                                  SETTINGS.saveToFile();
                                  rebuildSettings();
                                });
+        break;
+      case SettingAction::DownloadDictionaries:
+        startActivityForResult(std::make_unique<DictionaryDownloadActivity>(renderer, mappedInput),
+                               [this](const ActivityResult&) { rebuildSettings(); });
+        break;
+      case SettingAction::Widgets:
+        openWidgets(/*justChosen=*/false);
+        break;
+      case SettingAction::HomeWidgets:
+        openWidgets(/*justChosen=*/false, /*home=*/true);
+        break;
+      case SettingAction::EndCard:
+        startActivityForResult(std::make_unique<EndCardSettingsActivity>(renderer, mappedInput), resultHandler);
         break;
       case SettingAction::TextSettings:
         startActivityForResult(std::make_unique<TextSettingsActivity>(renderer, mappedInput, &sdFontSystem.registry(),
@@ -690,17 +722,18 @@ void SettingsActivity::syncQuickResumeTimeoutForSleepScreen(bool sleepScreenChan
   }
 }
 
-#if FREEINK_CAP_TOUCH
-void SettingsActivity::openButtonGestures(const ButtonGestureSettings& gestures) {
-  // Activities must outlive this call and are owned by the activity stack.
-  auto activity = makeUniqueNoThrow<HomeButtonSettingsActivity>(renderer, mappedInput, gestures);
+void SettingsActivity::openWidgets(const bool justChosen, const bool home) {
+  auto activity = makeUniqueNoThrow<WidgetSettingsActivity>(renderer, mappedInput, justChosen, home);
   if (!activity) {
-    LOG_ERR("SET", "OOM: Button gesture settings");
+    LOG_ERR("SET", "OOM: widget settings");
     return;
   }
-  startActivityForResult(std::move(activity), [this](const ActivityResult&) { requestUpdate(); });
+  startActivityForResult(std::move(activity), [this](const ActivityResult&) {
+    SETTINGS.saveToFile();
+    rebuildSettings();
+    requestUpdate();
+  });
 }
-#endif
 
 void SettingsActivity::openSleepTimeoutPicker() {
   startActivityForResult(

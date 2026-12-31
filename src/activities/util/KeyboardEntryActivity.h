@@ -1,7 +1,6 @@
 #pragma once
 #include <FreeInkUIGfxRenderer.h>
 #include <GfxRenderer.h>
-#include <PaintClock.h>
 
 #include <atomic>
 #include <cstdint>
@@ -10,6 +9,7 @@
 
 #include "activities/Activity.h"
 #include "util/ButtonNavigator.h"
+#include "util/TypingTouch.h"
 
 enum class InputType { Text, Password, Url };
 
@@ -33,6 +33,8 @@ class KeyboardEntryActivity : public Activity {
   void loop() override;
   void render(RenderLock&&) override;
   bool preventAutoSleep() override { return true; }
+  RemoteUse remoteUse() const override { return RemoteUse::Text; }
+  void onRemoteText(RemoteTextKey key, char character) override;
 
  private:
   std::string title;
@@ -63,16 +65,7 @@ class KeyboardEntryActivity : public Activity {
   // the headroom. Two generations of 16-byte entries: 256 bytes for the eight
   // extra slots, no heap.
   freeink::ui::InteractionBuffer<56> interactions;
-#if FREEINK_DEVICE_METALIO_EINK4_PLUS
-  // Tap flash on a wall clock (not FreeInkApp's frame countdown: a second
-  // fast tap would arm after the countdown cleared, so its key never paints;
-  // and a burst re-arms before the clear frame runs, leaving the previous
-  // key flashed). loop() arms it on key activation and clears it when the
-  // hold expires; every repaint in between paints the armed key in its
-  // flash style.
-  bool flashArmed = false;
-  unsigned long flashArmedAt = 0;
-#endif
+
   // GPIO selection over the current layout grid (row/col in layout terms;
   // the bottom action row is just the last row).
   int selRow = 0;
@@ -96,6 +89,10 @@ class KeyboardEntryActivity : public Activity {
   // Tap/hold routing (threshold long-press, release swallow, slide re-arm)
   // lives in the SDK; loop() feeds it the level-triggered touch state.
   freeink::ui::TouchHoldRouter touchRouter;
+  // Used instead where the panel tells fingers apart, for typing with two thumbs.
+  TypingTouch typing;
+  // Presses since the last pass. True when a finger is on the screen.
+  bool typeWithFingers();
 
   // loop() runs on the main task while render() rebuilds the interaction
   // table on the render task; render() opts `interactions` into the SDK's
@@ -109,26 +106,6 @@ class KeyboardEntryActivity : public Activity {
   // atomic (not volatile) so the flag also orders the first table publication
   // on dual-core targets.
   std::atomic<bool> interactionsReady{false};
-
-  // interactionsReady opens when the table is PUBLISHED; the panel does not
-  // show it until displayBuffer() returns, 0.3-2s later. For that whole window
-  // the screen under the user's finger is still whatever pushed this activity
-  // -- a settings list, a Wi-Fi picker -- and a tap where one of ITS rows was
-  // lands on a key. This latch keeps touch shut until the first paint.
-  //
-  // Armed on screen ENTRY only, and revealed() latches, so no later render
-  // re-arms it. That is deliberate and is the difference between this and the
-  // digest gate the toybox screens use (paintclock::RevealedInteractions).
-  // Digesting this table would gate every LAYER change, and shift swaps the
-  // whole layout -- builtinKeyboardLayout(layoutId, shifted, ...) returns a
-  // different table with different key VALUES per layer, and shift
-  // auto-releases after one character. Every capital letter would therefore be
-  // followed by a full refresh of dead keyboard, which is the frozen-device
-  // failure this mechanism exists to avoid. A layer change is also the benign
-  // half of the problem: it is caused by the user's own released tap, so the
-  // next tap is a deliberate new contact, not a stationary finger being
-  // betrayed by a change it did not cause.
-  paintclock::RevealGate revealGate;
 
   int delPressCount = 0;
   bool hintVisible = false;
@@ -155,6 +132,8 @@ class KeyboardEntryActivity : public Activity {
   void moveSelectionCol(int delta);
   // Grid walk in reading order, for boards with no Left/Right keys.
   void moveSelectionLinear(int delta);
+  // Up and Down: by row where there are Left and Right keys too, on the device or on a remote.
+  void moveSelectionVertical(int delta);
   bool syncSelectionToValue(int16_t value);
   // Handles one key activation (by stable key id). Returns true when the
   // screen needs a repaint; OK/cancel finish the activity instead.
@@ -170,12 +149,8 @@ class KeyboardEntryActivity : public Activity {
 
   static constexpr uint16_t LONG_PRESS_MS = 500;
   static constexpr uint16_t DEL_LONG_PRESS_MS = 1500;
-  // Contact time; the router counts from the touch-down report, which arrives
-  // MappedInputManager::TOUCH_DOWN_SELECT_DELAY_MS into the contact.
-  static constexpr uint16_t TOUCH_LONG_PRESS_MS = 440;
-  static constexpr uint16_t TOUCH_DEL_LONG_PRESS_MS = 990;
-  // How long a tap's key flash stays armed (wall clock, not frames).
-  static constexpr uint16_t FLASH_HOLD_MS = 400;
+  static constexpr uint16_t TOUCH_LONG_PRESS_MS = 500;
+  static constexpr uint16_t TOUCH_DEL_LONG_PRESS_MS = 900;
 
   // App-specific key id: toggles the URL snippet panel (URL fields only).
   static constexpr int16_t URL_PANEL_KEY = -3;

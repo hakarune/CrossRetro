@@ -18,7 +18,6 @@
 #include "RecentBooksStore.h"
 #include "clippings/SelectionGeometry.h"
 #include "components/HeaderBackTapTarget.h"
-#include "components/HeaderLayoutRecord.h"
 #include "components/UIScale.h"
 #include "components/UITheme.h"
 #include "components/UIThemeTokens.h"
@@ -54,6 +53,59 @@ void drawBookmarkStatusIcon(const GfxRenderer& renderer, const int x, const int 
 
 }  // namespace
 
+void BaseTheme::drawBatteryOutline(const GfxRenderer& renderer, int x, int y, int battWidth, int rectHeight) {
+  // Top line
+  renderer.drawLine(x + 1, y, x + battWidth - 3, y);
+  // Bottom line
+  renderer.drawLine(x + 1, y + rectHeight - 1, x + battWidth - 3, y + rectHeight - 1);
+  // Left line
+  renderer.drawLine(x, y + 1, x, y + rectHeight - 2);
+  // Battery end
+  renderer.drawLine(x + battWidth - 2, y + 1, x + battWidth - 2, y + rectHeight - 2);
+  renderer.drawPixel(x + battWidth - 1, y + 3);
+  renderer.drawPixel(x + battWidth - 1, y + rectHeight - 4);
+  renderer.drawLine(x + battWidth - 0, y + 4, x + battWidth - 0, y + rectHeight - 5);
+}
+
+void BaseTheme::drawBatteryLightningBolt(const GfxRenderer& renderer, int boltX, int boltY) {
+  // Draw lightning bolt (white/inverted on black fill for visibility)
+  renderer.drawLine(boltX + 4, boltY + 0, boltX + 5, boltY + 0, false);
+  renderer.drawLine(boltX + 3, boltY + 1, boltX + 4, boltY + 1, false);
+  renderer.drawLine(boltX + 2, boltY + 2, boltX + 5, boltY + 2, false);
+  renderer.drawLine(boltX + 3, boltY + 3, boltX + 4, boltY + 3, false);
+  renderer.drawLine(boltX + 2, boltY + 4, boltX + 3, boltY + 4, false);
+  renderer.drawLine(boltX + 1, boltY + 5, boltX + 4, boltY + 5, false);
+  renderer.drawLine(boltX + 2, boltY + 6, boltX + 3, boltY + 6, false);
+  renderer.drawLine(boltX + 1, boltY + 7, boltX + 2, boltY + 7, false);
+}
+
+void BaseTheme::fillBatteryIcon(const GfxRenderer& renderer, Rect rect, uint16_t percentage) const {
+  const bool charging = gpio.isUsbConnected();
+
+  const int maxFillWidth = rect.width - 5;
+  const int fillHeight = rect.height - 4;
+  if (maxFillWidth <= 0 || fillHeight <= 0) {
+    return;
+  }
+  // +1 to round up so we always fill at least one pixel
+  int filledWidth = percentage * maxFillWidth / 100 + 1;
+  if (filledWidth > maxFillWidth) {
+    filledWidth = maxFillWidth;
+  }
+
+  // When charging, ensure minimum fill so lightning bolt is fully visible
+  constexpr int minFillForBolt = 8;
+  if (charging && filledWidth < minFillForBolt) {
+    filledWidth = std::min(minFillForBolt, maxFillWidth);
+  }
+
+  renderer.fillRect(rect.x + 2, rect.y + 2, filledWidth, fillHeight);
+
+  if (charging) {
+    drawBatteryLightningBolt(renderer, rect.x + 4, rect.y + 2);
+  }
+}
+
 void BaseTheme::drawBatteryLeft(const GfxRenderer& renderer, Rect rect, const bool showPercentage) const {
   // Left aligned: icon on left, percentage on right (reader mode)
   const uint16_t percentage = powerManager.getBatteryPercentage();
@@ -63,32 +115,19 @@ void BaseTheme::drawBatteryLeft(const GfxRenderer& renderer, Rect rect, const bo
   const auto fontIt = renderer.getFontMap().find(SMALL_FONT_ID);
   if (fontIt != renderer.getFontMap().end()) {
     if (const auto glyph = fontIt->second.getGlyph('0', EpdFontFamily::REGULAR)) {
-      // Glyph metrics are physical pixels; rect and the ascender are logical.
-      const float scale = renderer.uiScale();
-      const int glyphTop = static_cast<int>(lroundf(glyph->top / scale));
-      const int glyphH = static_cast<int>(lroundf(glyph->height / scale));
-      const int inkTop = renderer.getFontAscenderSize(SMALL_FONT_ID) - glyphTop;
-      y = rect.y + inkTop + (glyphH - rect.height) / 2;
+      const int inkTop = renderer.getFontAscenderSize(SMALL_FONT_ID) - static_cast<int>(glyph->top);
+      y = rect.y + inkTop + (static_cast<int>(glyph->height) - rect.height) / 2;
     }
   }
 
   if (showPercentage) {
     const auto percentageText = std::to_string(percentage) + "%";
-    renderer.drawText(SMALL_FONT_ID, rect.x + batteryPercentSpacing + rect.width + 2, rect.y, percentageText.c_str());
+    renderer.drawText(SMALL_FONT_ID, rect.x + batteryPercentSpacing + rect.width, rect.y, percentageText.c_str());
   }
 
-  namespace fui = freeink::ui;
-  fui::GfxRendererFrame<1> ui(renderer, SMALL_FONT_ID);
-  fui::BatteryIndicatorProps props;
-  props.percent = static_cast<uint8_t>(std::min<uint16_t>(percentage, 100));
-  props.charging = gpio.isUsbConnected();
-  props.glyphWidth = static_cast<int16_t>(rect.width);
-  props.glyphHeight = static_cast<int16_t>(rect.height);
-  // The SDK glyph width excludes its two-pixel terminal nub.
-  fui::batteryIndicator(ui.frame,
-                        fui::Rect{static_cast<int16_t>(rect.x), static_cast<int16_t>(y),
-                                  static_cast<int16_t>(rect.width + 2), static_cast<int16_t>(rect.height)},
-                        props);
+  const Rect iconRect{rect.x, y, rect.width, rect.height};
+  drawBatteryOutline(renderer, rect.x, y, rect.width, rect.height);
+  fillBatteryIcon(renderer, iconRect, percentage);
 }
 
 void BaseTheme::drawCoverPlaceholder(const GfxRenderer& renderer, Rect rect) {
@@ -108,16 +147,14 @@ void BaseTheme::drawCoverPlaceholder(const GfxRenderer& renderer, Rect rect) {
 bool BaseTheme::drawCoverThumbFill(const GfxRenderer& renderer, const Bitmap& bitmap, Rect slot, const int xOffset) {
   if (slot.width <= 0 || slot.height <= 0) return false;
   // xOffset nudges the centered art sideways; the clip stays on the slot.
-  const int bw = renderer.bitmapWidth(bitmap);
-  const int bh = renderer.bitmapHeight(bitmap);
-  const int x = slot.x + (slot.width - bw) / 2 + xOffset;
-  const int y = slot.y + (slot.height - bh) / 2;
+  const int x = slot.x + (slot.width - bitmap.getWidth()) / 2 + xOffset;
+  const int y = slot.y + (slot.height - bitmap.getHeight()) / 2;
   const auto clip = renderer.getClipRect();
   const int left = std::max(slot.x, clip[0]);
   const int top = std::max(slot.y, clip[1]);
   renderer.setClipRect(left, top, std::max(0, std::min(slot.x + slot.width, clip[0] + clip[2]) - left),
                        std::max(0, std::min(slot.y + slot.height, clip[1] + clip[3]) - top));
-  const bool drawn = renderer.drawBitmap(bitmap, x, y, bw, bh);
+  const bool drawn = renderer.drawBitmap(bitmap, x, y, bitmap.getWidth(), bitmap.getHeight());
   renderer.setClipRect(clip[0], clip[1], clip[2], clip[3]);
   return drawn;
 }
@@ -415,28 +452,10 @@ void BaseTheme::drawHeader(const GfxRenderer& renderer, Rect rect, const char* t
                                     fui::Rect{static_cast<int16_t>(rect.x), static_cast<int16_t>(rect.y),
                                               static_cast<int16_t>(rect.width), static_cast<int16_t>(rect.height)},
                                     props);
-  // Outlives the fui::header() call below that reads props.title.
-  std::string fittedTitle;
   if (rect.height < UITheme::getInstance().getMetrics().headerHeight) {
     // Short bands (home) are not split into strip + content row: the title
     // centers on the band, clear of the band's bottom edge.
     props.titleOffsetY = 0;
-    // fork-local seam: centred on the band, the title shares its row with the
-    // battery, and the header only reserved the battery's own width: RoundedRaff
-    // ran a book title to 9px of "100%". It stops a full side padding short.
-    if (title != nullptr) {
-      const auto& status = props.status;
-      int batteryWidth = status.battery.glyphWidth + status.edgeInset;
-      if (status.battery.label != nullptr) {
-        batteryWidth += renderer.getTextWidth(SMALL_FONT_ID, status.battery.label) + status.battery.gap;
-      }
-      const int headerPadding = UITheme::getInstance().getMetrics().headerSidePadding;
-      const int available = band.width - headerPadding - batteryWidth - headerPadding;
-      if (available > 0 && renderer.getTextWidth(spec.titleFontId, title, EpdFontFamily::BOLD) > available) {
-        fittedTitle = renderer.truncatedText(spec.titleFontId, title, available, EpdFontFamily::BOLD);
-        props.title = fittedTitle.c_str();
-      }
-    }
   }
   // Tappable back button leading the band on touch boards, so every pushed
   // screen offers a visible way out beside the edge-swipe gesture. This frame
@@ -455,17 +474,6 @@ void BaseTheme::drawHeader(const GfxRenderer& renderer, Rect rect, const char* t
   props.borderEdges = fui::EdgeBottom;
   props.titleText = tokens.titleText;
   props.titleText.align = tokens.headerTitleAlign;
-  // fork-local seam: a centred title shares its line with the right-hand label
-  // (Wi-Fi's "2 networks found"), and centred it is truncated to make room
-  // ("Wi-Fi Netw..."). When the two would meet, the title moves to the start
-  // of the band, where it fits; Lyra and RoundedRaff place it there anyway.
-  if (title != nullptr && subtitle != nullptr && props.titleText.align == fui::TextAlign::Center) {
-    const int titleWidth = renderer.getTextWidth(spec.titleFontId, title, EpdFontFamily::BOLD);
-    const int labelWidth = renderer.getTextWidth(SMALL_FONT_ID, subtitle);
-    const int centreRight = band.x + band.width / 2 + titleWidth / 2;
-    const int labelLeft = band.x + band.width - tokens.headerSidePadding - labelWidth;
-    if (centreRight + tokens.headerSidePadding > labelLeft) props.titleText.align = fui::TextAlign::Left;
-  }
   // Compact Home titles use a 12px visible gap below the clock. Centering
   // font line boxes in the short band does not achieve this because the clock
   // and title have different ink metrics, especially on inset panels.
@@ -497,9 +505,6 @@ void BaseTheme::drawHeader(const GfxRenderer& renderer, Rect rect, const char* t
     props.styles.normal.border = fui::Paint::solid(fui::Color::Black);
     props.styles.normal.borderWidth = tokens.headerUnderline;
   }
-  // fork-local seam: apps that draw their own words in this band read the row
-  // from here (HeaderLayoutRecord.h).
-  props.layoutOut = &HeaderLayoutRecord::last;
   fui::header(ui.frame, band, props);
 }
 
@@ -549,8 +554,8 @@ void BaseTheme::drawRecentBookCover(GfxRenderer& renderer, Rect rect, const std:
       Bitmap bitmap(file);
       if (bitmap.parseHeaders() == BmpReaderError::Ok) {
         hasCoverImage = true;
-        const int imgWidth = renderer.bitmapWidth(bitmap);
-        const int imgHeight = renderer.bitmapHeight(bitmap);
+        const int imgWidth = bitmap.getWidth();
+        const int imgHeight = bitmap.getHeight();
 
         // Calculate width based on aspect ratio, maintaining baseHeight
         if (imgWidth > 0 && imgHeight > 0) {
@@ -577,12 +582,6 @@ void BaseTheme::drawRecentBookCover(GfxRenderer& renderer, Rect rect, const std:
   bookX = rect.x + (rect.width - bookWidth) / 2;
   const int bookY = rect.y;
   const int bookHeight = baseHeight;
-  // fork-local seam: the cover art stops above the "Continue Reading" band
-  // instead of running under it. Laid over the art, the band cut through
-  // whatever the cover printed there (a Gutenberg caption's letter tops showed
-  // above it); the art is cropped 1:1 by that much at its foot instead.
-  constexpr int continuePadding = 6;
-  const int continueBandHeight = hasContinueReading ? renderer.getLineHeight(UI_10_FONT_ID) + continuePadding : 0;
 
   // Bookmark dimensions (used in multiple places)
   const int bookmarkWidth = bookWidth / 8;
@@ -608,7 +607,7 @@ void BaseTheme::drawRecentBookCover(GfxRenderer& renderer, Rect rect, const std:
 
           // The card matches the cover aspect except when width-capped; fill
           // the card 1:1 and crop the overflow rather than rescale the dither.
-          drawCoverThumbFill(renderer, bitmap, Rect{bookX, bookY, bookWidth, bookHeight - continueBandHeight});
+          drawCoverThumbFill(renderer, bitmap, Rect{bookX, bookY, bookWidth, bookHeight});
 
           // Draw border around the card
           renderer.drawRect(bookX, bookY, bookWidth, bookHeight);
@@ -737,18 +736,15 @@ void BaseTheme::drawRecentBookCover(GfxRenderer& renderer, Rect rect, const std:
     if (coverRendered) {
       // Draw box behind "Continue Reading" text (inverted when selected: black box instead of white)
       const char* continueText = tr(STR_CONTINUE_READING);
-      // fork-local seam: a band across the whole cover rather than a box the
-      // width of the words. Sized to the text, the cover's own printing showed
-      // either side of it (a Gutenberg imprint read as "...Reading iberg").
-      const int continueBoxWidth = bookWidth;
-      const int continueBoxHeight = continueBandHeight;
-      const int continueBoxX = bookX;
-      // On the cover's bottom edge: floated above it, a strip of art showed
-      // underneath and the band cut the cover's frame in two.
-      const int continueBoxY = bookY + bookHeight - continueBoxHeight;
+      const int continueTextWidth = renderer.getTextWidth(UI_10_FONT_ID, continueText);
+      constexpr int continuePadding = 6;
+      const int continueBoxWidth = continueTextWidth + continuePadding * 2;
+      const int continueBoxHeight = renderer.getLineHeight(UI_10_FONT_ID) + continuePadding;
+      const int continueBoxX = rect.x + (rect.width - continueBoxWidth) / 2;
+      const int continueBoxY = continueY - continuePadding / 2;
       renderer.fillRect(continueBoxX, continueBoxY, continueBoxWidth, continueBoxHeight, bookSelected);
       renderer.drawRect(continueBoxX, continueBoxY, continueBoxWidth, continueBoxHeight, !bookSelected);
-      renderer.drawCenteredText(UI_10_FONT_ID, continueBoxY + continuePadding / 2, continueText, !bookSelected);
+      renderer.drawCenteredText(UI_10_FONT_ID, continueY, continueText, !bookSelected);
     } else {
       renderer.drawCenteredText(UI_10_FONT_ID, continueY, tr(STR_CONTINUE_READING), !bookSelected);
     }
@@ -780,25 +776,37 @@ void BaseTheme::drawRecentBookCover(GfxRenderer& renderer, Rect rect, const std:
 
 int BaseTheme::getMenuRowHeight(const GfxRenderer&) const { return UITheme::getInstance().getMetrics().menuRowHeight; }
 
+BaseTheme::MenuLayout BaseTheme::menuLayout(const GfxRenderer& renderer, const int height, const int rowCount,
+                                            const int selectedIndex) const {
+  constexpr int MIN_ROW_STEP = 40;
+  const int spacing = UITheme::getInstance().getMetrics().menuSpacing;
+  MenuLayout layout{getMenuRowHeight(renderer), 0, 0, rowCount};
+  layout.rowStep = layout.rowHeight + spacing;
+  if (rowCount <= 0 || rowCount * layout.rowStep - spacing <= height) return layout;
+  constexpr int TIGHT_SPACING = 4;
+  layout.rowStep = std::min(layout.rowStep, std::max(MIN_ROW_STEP, (height + TIGHT_SPACING) / rowCount));
+  layout.rowHeight = layout.rowStep - TIGHT_SPACING;
+  const int perPage = std::max(1, (height + TIGHT_SPACING) / layout.rowStep);
+  layout.first = std::max(0, selectedIndex) / perPage * perPage;
+  layout.count = std::min(perPage, rowCount - layout.first);
+  return layout;
+}
+
 void BaseTheme::drawButtonMenu(GfxRenderer& renderer, Rect rect, int buttonCount, int selectedIndex,
                                const std::function<std::string(int index)>& buttonLabel,
-                               const std::function<UIIcon(int index)>& rowIcon, const int rowSpacing,
-                               const int rowHeight) const {
-  // -1 means "use this theme's own"; HomeActivity passes tighter values when
-  // its rows would otherwise run off the panel (fork-local seam).
-  const int spacing = rowSpacing >= 0 ? rowSpacing : BaseMetrics::values.menuSpacing;
-  const int height = rowHeight > 0 ? rowHeight : BaseMetrics::values.menuRowHeight;
-  for (int i = 0; i < buttonCount; ++i) {
-    const int tileY = BaseMetrics::values.verticalSpacing + rect.y + static_cast<int>(i) * (height + spacing);
+                               const std::function<UIIcon(int index)>& rowIcon) const {
+  const MenuLayout layout = menuLayout(renderer, rect.height, buttonCount, selectedIndex);
+  for (int i = layout.first; i < layout.first + layout.count; ++i) {
+    const int tileY = rect.y + (i - layout.first) * layout.rowStep;
 
     const bool selected = selectedIndex == i;
 
     if (selected) {
       renderer.fillRect(rect.x + BaseMetrics::values.contentSidePadding, tileY,
-                        rect.width - BaseMetrics::values.contentSidePadding * 2, height);
+                        rect.width - BaseMetrics::values.contentSidePadding * 2, layout.rowHeight);
     } else {
       renderer.drawRect(rect.x + BaseMetrics::values.contentSidePadding, tileY,
-                        rect.width - BaseMetrics::values.contentSidePadding * 2, height);
+                        rect.width - BaseMetrics::values.contentSidePadding * 2, layout.rowHeight);
     }
 
     std::string labelStr = buttonLabel(i);
@@ -806,7 +814,8 @@ void BaseTheme::drawButtonMenu(GfxRenderer& renderer, Rect rect, int buttonCount
     const int textWidth = renderer.getTextWidth(UI_10_FONT_ID, label);
     const int textX = rect.x + (rect.width - textWidth) / 2;
     const int lineHeight = renderer.getLineHeight(UI_10_FONT_ID);
-    const int textY = tileY + (height - lineHeight) / 2;  // vertically centered assuming y is top of text
+    const int textY =
+        tileY + (layout.rowHeight - lineHeight) / 2;  // vertically centered assuming y is top of text
     // Invert text when the tile is selected, to contrast with the filled background
     renderer.drawText(UI_10_FONT_ID, textX, textY, label, selectedIndex != i);
   }
@@ -870,7 +879,8 @@ void BaseTheme::fillPopupProgress(const GfxRenderer& renderer, const Rect& layou
 
 void BaseTheme::drawStatusBar(GfxRenderer& renderer, const float bookProgress, const int currentPage,
                               const int pageCount, std::string title, const int paddingBottom, const int textYOffset,
-                              const bool fillMargin, const bool isPageBookmarked, const bool pageCountEstimated) {
+                              const bool fillMargin, const bool isPageBookmarked, const bool pageCountEstimated,
+                              const std::string& timeLeft) {
   auto metrics = UITheme::getInstance().getMetrics();
   int orientedMarginTop, orientedMarginRight, orientedMarginBottom, orientedMarginLeft;
   renderer.getOrientedViewableTRBL(&orientedMarginTop, &orientedMarginRight, &orientedMarginBottom,
@@ -969,7 +979,7 @@ void BaseTheme::drawStatusBar(GfxRenderer& renderer, const float bookProgress, c
     GUI.drawBatteryLeft(renderer,
                         Rect{leftClusterX + leftClusterWidth, textY, metrics.batteryWidth, metrics.batteryHeight},
                         showBatteryPercentage);
-    int batteryWidth = metrics.batteryWidth + 2;
+    int batteryWidth = metrics.batteryWidth;
 
     if (showBatteryPercentage) {
       const uint16_t percentage = powerManager.getBatteryPercentage();
@@ -1011,7 +1021,7 @@ void BaseTheme::drawStatusBar(GfxRenderer& renderer, const float bookProgress, c
   }
 
   // Draw Title
-  if (!title.empty()) {
+  if (!title.empty() || (showStatusBarTextLane && !timeLeft.empty())) {
     textY -= textYOffset;
     // Use the cluster edges, not just viewable insets: rounded corners can move them inward.
     const int statusTextLeftX = metrics.statusBarHorizontalMargin + orientedMarginLeft;
@@ -1022,6 +1032,16 @@ void BaseTheme::drawStatusBar(GfxRenderer& renderer, const float bookProgress, c
     const int titleAvailableWidth = titleMaxX - titleMinX;
 
     if (titleAvailableWidth > 0) {
+      if (!timeLeft.empty()) {
+        // The time stays whole: a long title is cut to make room, or left out.
+        const std::string tail = " \xC2\xB7 " + timeLeft;
+        const int room = titleAvailableWidth - renderer.getTextWidth(SMALL_FONT_ID, tail.c_str());
+        if (title.empty() || room < 60) {
+          title = timeLeft;
+        } else {
+          title = renderer.truncatedText(SMALL_FONT_ID, title.c_str(), room) + tail;
+        }
+      }
       const int leftTitleMargin = titleMinX - statusTextLeftX;
       const int rightTitleMargin = statusTextRightX - titleMaxX;
       const int centeredTitleWidth =
@@ -1078,7 +1098,8 @@ void BaseTheme::drawSelectionHandle(const GfxRenderer& renderer, const Rect rect
 void BaseTheme::drawSelectionActions(const GfxRenderer& renderer, const Rect rect, const int count,
                                      const int firstAction) {
   const auto& metrics = UITheme::getInstance().getMetrics();
-  const char* labels[] = {tr(STR_LOOKUP), tr(STR_CLIP), tr(STR_BOOKMARK_OPTION)};
+  const char* labels[] = {tr(STR_LOOKUP), tr(STR_CLIP), tr(STR_NOTE), tr(STR_BOOK_SEARCH_WORD),
+                          tr(STR_BOOKMARK_OPTION)};
   for (int i = 0; i < count; ++i) {
     const Rect button = selectionGeometry::button(rect, i, metrics.menuSpacing, count);
     renderer.fillRoundedRect(button.x, button.y, button.width, button.height, metrics.controlRadius, Color::White);

@@ -4,10 +4,10 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "BleKeyBinding.h"
-// Freestanding (no NimBLE, no FreeRTOS): the gamepad state type the CROSSRETRO
-// section below forwards from the SDK's BleKeyboardHost.
+// CROSSRETRO: the gamepad state that the lease section below forwards.
 #include "HidGamepad.h"
+
+#include "BleKeyBinding.h"
 
 // Bluetooth page turner: a BLE remote turns the pages of the book in front.
 //
@@ -104,7 +104,13 @@ enum class Why : uint8_t {
   IdleNoLink,      // nothing connected for kIdleOffMs
   HeapLow,         // not enough heap for the stack
   HeapInPieces,    // enough in total, but no block the stack can take
+  WifiOn,          // outside a book: Wi-Fi is on, and the two do not share the internal RAM
 };
+
+// A press outside a book (servesScreens()): the buttons every screen and app knows.
+enum class ScreenButton : uint8_t { None, Up, Down, Left, Right, Confirm, Back };
+// A key typed into a text field. Character carries a printable ASCII character.
+enum class TextKey : uint8_t { None, Character, Backspace, Delete, Left, Right, Home, End, Enter };
 
 // Module -> host. Every pointer is required except heapMap.
 struct Host {
@@ -130,11 +136,17 @@ struct Host {
   void (*log)(bool error, const char* format, va_list args);
   // Probe builds: print the heap block by block under `tag`. May be null.
   void (*heapMap)(const char* tag);
+  // Outside a book: one button went down or came up. None (up): forget every held button, the
+  // remote is gone. A release may come for a button that never went down here. May be null.
+  void (*button)(ScreenButton button, bool down);
+  // A key typed into the text field in front (Scene::textField). May be null.
+  void (*text)(TextKey key, char character);
 };
 
 // Home is the first screen after boot with its first frame up; only a build with the S3 profile
-// (RadioPolicy.h) lets the radio start there.
-enum class Where : uint8_t { Elsewhere, Reader, PairingScreen, Home };
+// (RadioPolicy.h) lets the radio start there. Screen is any other screen or app that takes a remote's
+// buttons, with the same profile; without it, it counts as Elsewhere.
+enum class Where : uint8_t { Elsewhere, Reader, PairingScreen, Home, Screen };
 
 // Host -> module, once per main-loop pass.
 struct Scene {
@@ -147,9 +159,13 @@ struct Scene {
   bool wifiOn;
   bool sleeping;  // on the way to sleep
   bool localKey;  // a page key (or touch) of the device was released this pass
+  bool textField;     // Screen: a text field is in front, a keyboard types into it
+  bool wantsRemote;   // Screen, Home: a visit of it starts a radio again that stopped for idleness
 };
 
 void begin(const Host& host, Config& config);
+// This build has the memory to keep the radio up outside a book (the S3 profile, RadioPolicy.h).
+bool servesScreens();
 void requestConnect();
 // Returns true when a remote press acted this pass (the host counts it as user activity).
 bool tick(const Scene& scene);
@@ -157,7 +173,9 @@ bool tick(const Scene& scene);
 // changing screens. endTimeoutMs: how long the SDK may wait for the stack to stop this call.
 // nextIsReader: the screen about to come is a book. A radio that came up at Home (S3 profile) is kept for
 // it, so the book finds the stack already in and the heap Home had.
-bool beforeScreenChange(uint32_t endTimeoutMs = 0, bool nextIsReader = false);
+// nextIsScreen: it takes a remote's buttons (Where::Home, Where::Screen). The radio is kept for it too, and a
+// start in flight goes on.
+bool beforeScreenChange(uint32_t endTimeoutMs = 0, bool nextIsReader = false, bool nextIsScreen = false);
 // Stops the radio now, waiting up to timeoutMs: a start in flight is cancelled or let finish, then
 // the stack stops. False: it did not stop in time. Main loop. A host that covers the page with a
 // sheet calls it first, and reports the book as Elsewhere while the sheet is up.
@@ -176,7 +194,7 @@ BuildRelease beforeChapterBuild();
 // Call once, when the page of a build that got Released or StillUp is on screen: the radio
 // stopped for it may start again.
 void afterPaint();
-// The radio holds heap a chapter build needs, or is asking for it: the book defers its background work.
+// The radio holds the heap or is asking for it: the book defers its background work.
 bool holdsHeap();
 
 struct Status {
@@ -187,9 +205,8 @@ struct Status {
   bool scanning;
   bool connected;
   bool connecting;
-  bool idleStopped;      // stopped for idleness, until a key or the user starts it again
-  bool readerDeferred;   // the book's start was refused for memory
-  bool buildFitsBeside;  // running, and a chapter build fits next to it (RadioPolicy.h, S31 only)
+  bool idleStopped;     // stopped for idleness, until a key or the user starts it again
+  bool readerDeferred;  // the book's start was refused for memory
 };
 Status status();
 // Why the radio may not be on at the last tick (Ok: it may), from radioVerdict.
@@ -223,9 +240,6 @@ void scan(uint32_t durationMs);
 // Pairs (or connects) this remote. It becomes the chosen one only once it links (service()); a
 // pairing that fails leaves the choice as it was.
 bool pair(const char* addr, const char* name);
-// FORK CHANGE (CrossRetro): kept; upstream dropped it as unused (#4852). The
-// Game Boy drops its gamepad with it when Bluetooth is switched off.
-void disconnect();
 // Forgets the bond, its button table and, if it was the chosen remote, the choice.
 // True when the Config changed (the host saves it).
 bool forget(const char* addr);
@@ -235,6 +249,31 @@ uint8_t foundCount();
 Peer found(uint8_t index);
 Peer linked();
 bool takeConnectFailure(char* out, size_t outLen);
+
+// One raw edge of the linked remote. Key events are drained on the way: while the settings
+// screen is open the remote's input belongs to it.
+struct Event {
+  uint32_t code;  // BleKeyBinding.h button code
+  bool pressed;
+  uint32_t atMs;
+  bool wasRest;  // a release showing the press was the remote's rest frame
+};
+bool pollEvent(Event& event);
+
+// Measurement builds only. The host defines BLE_PAGE_TURNER_PROBE for the injection hook and the
+// radio's heap log lines, BLE_PAGE_TURNER_STACK_PROBE for the start task's stack figure.
+#ifdef BLE_PAGE_TURNER_PROBE
+// One HID frame through the real ingest path, as if the remote had sent it (len 0: none).
+// With nothing linked the next edges go through the built-in three-button table.
+void injectFrame(const uint8_t* frame, size_t len);
+unsigned rawOverflows();
+#endif
+#ifdef BLE_PAGE_TURNER_STACK_PROBE
+uint32_t startStackLeft();
+#endif
+
+// Ends the link; the radio stays as it is. The Game Boy drops its gamepad with it.
+void disconnect();
 
 // --- CROSSRETRO: gamepad mode ------------------------------------------------------
 //
@@ -297,27 +336,5 @@ struct GamepadShape {
   bool axes = false;
 };
 GamepadShape gamepadShape();
-
-// One raw edge of the linked remote. Key events are drained on the way: while the settings
-// screen is open the remote's input belongs to it.
-struct Event {
-  uint32_t code;  // BleKeyBinding.h button code
-  bool pressed;
-  uint32_t atMs;
-  bool wasRest;  // a release showing the press was the remote's rest frame
-};
-bool pollEvent(Event& event);
-
-// Measurement builds only. The host defines BLE_PAGE_TURNER_PROBE for the injection hook and the
-// radio's heap log lines, BLE_PAGE_TURNER_STACK_PROBE for the start task's stack figure.
-#ifdef BLE_PAGE_TURNER_PROBE
-// One HID frame through the real ingest path, as if the remote had sent it (len 0: none).
-// With nothing linked the next edges go through the built-in three-button table.
-void injectFrame(const uint8_t* frame, size_t len);
-unsigned rawOverflows();
-#endif
-#ifdef BLE_PAGE_TURNER_STACK_PROBE
-uint32_t startStackLeft();
-#endif
 
 }  // namespace bleturner

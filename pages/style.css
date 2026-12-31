@@ -1,24 +1,21 @@
-/* CrossRetro's pages: one small sheet, no web fonts, no trackers. */
-:root { color-scheme: light dark; --ink: #111110; --paper: #fbfaf7; --rule: #d8d5cc; --muted: #5d5a52; --accent: #1d4ed8; }
-@media (prefers-color-scheme: dark) { :root { --ink: #ecebe6; --paper: #151513; --rule: #34332f; --muted: #a6a398; --accent: #8ab4ff; } }
+:root { color-scheme: light dark; --ink: #1c1c1a; --paper: #f6f5f1; --soft: #6a6861; --line: #d9d6cd; --card: #fff; }
+@media (prefers-color-scheme: dark) { :root { --ink: #ecebe6; --paper: #1b1b1a; --soft: #a3a097; --line: #3a3936; --card: #262624; } }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.55 Georgia, "Times New Roman", serif; }
-main { max-width: 42rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
-header.top { border-bottom: 1px solid var(--rule); padding: .75rem 1.25rem; font: 600 15px/1 system-ui, sans-serif; }
-header.top a { color: var(--ink); text-decoration: none; }
-h1 { font-size: 2rem; line-height: 1.15; margin: .5rem 0 1rem; }
-h2 { font: 700 1.05rem/1.3 system-ui, sans-serif; margin: 2.25rem 0 .5rem; }
-p, li { margin: .5rem 0; }
-a { color: var(--accent); }
-code, pre { font: 14px/1.45 ui-monospace, Consolas, monospace; }
-pre { background: color-mix(in srgb, var(--ink) 6%, transparent); padding: .75rem 1rem; overflow-x: auto; border-radius: 6px; }
-.note { border-left: 3px solid var(--rule); padding-left: 1rem; color: var(--muted); }
-table { border-collapse: collapse; width: 100%; font-size: 15px; }
-td, th { border-bottom: 1px solid var(--rule); padding: .45rem .4rem; text-align: left; vertical-align: top; }
-button, input { font: inherit; }
-button { padding: .6rem 1.1rem; border: 2px solid var(--ink); background: var(--ink); color: var(--paper); border-radius: 6px; cursor: pointer; }
-button.secondary { background: transparent; color: var(--ink); }
-button:disabled { opacity: .45; cursor: default; }
-input[type=url], input[type=text] { width: 100%; padding: .6rem .7rem; border: 2px solid var(--rule); border-radius: 6px; background: transparent; color: var(--ink); }
-.status { font: 15px/1.4 system-ui, sans-serif; color: var(--muted); min-height: 1.4em; }
-footer { margin-top: 3rem; color: var(--muted); font-size: 14px; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.55 system-ui, "Segoe UI", sans-serif; }
+main { max-width: 880px; margin: 0 auto; padding: 40px 16px 60px; }
+h1 { font-size: 40px; line-height: 1.1; margin: 12px 0 6px; }
+h2 { font-size: 23px; margin: 44px 0 10px; }
+a { color: inherit; text-underline-offset: 3px; }
+.lead { font-size: 20px; margin: 0 0 22px; color: var(--soft); }
+.logo { width: 84px; height: 84px; background: #fff; border-radius: 14px; padding: 8px; }
+.go { display: flex; flex-wrap: wrap; gap: 10px; padding: 0; margin: 0; list-style: none; }
+.go a { display: block; padding: 10px 18px; border: 1px solid var(--ink); border-radius: 8px; text-decoration: none; }
+.go li:first-child a { background: var(--ink); color: var(--paper); }
+.shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; margin: 32px 0 0; padding: 0; }
+figure { margin: 0; }
+figure img { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; display: block; }
+figcaption { color: var(--soft); font-size: 15px; margin-top: 6px; text-align: center; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; background: var(--card); }
+th, td { text-align: left; padding: 9px 12px; border: 1px solid var(--line); vertical-align: top; }
+footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--soft); font-size: 15px; }

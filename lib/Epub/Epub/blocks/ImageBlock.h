@@ -45,7 +45,7 @@ class ImageBlock final : public Block {
 
  private:
   // Decodes to the renderer's current target and writes the pixel cache.
-  bool decode(GfxRenderer& renderer, int x, int y, int width, int height) const;
+  bool decode(GfxRenderer& renderer, int x, int y) const;
 
   std::string imagePath;
   std::string srcPath;  // book-internal source href; empty once known-extracted

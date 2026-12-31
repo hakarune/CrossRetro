@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
 #include <vector>
 
 class GfxRenderer;
@@ -56,6 +57,7 @@ enum class Event : uint8_t {
   ReaderSession,   // "reader.session"   vars: book, document, active-session summary
   BookDownloaded,  // "book.downloaded"  vars: path, title, plugin
   SleepEnter,      // "sleep.enter"      vars: book, percent, end_percent when sleeping from a reader, else none
+  ReaderEnd,       // "reader.end"       vars: book (a book reached its end)
   COUNT
 };
 
@@ -102,5 +104,21 @@ struct DrainLimits {
   uint32_t maxElapsedMs = 0;  // 0 disables the cooperative deadline
 };
 void drain(GfxRenderer* renderer, size_t maxEvents = 4, DrainLimits limits = {});
+
+#if defined(CROSSDECK_RUNTIME) && CROSSDECK_RUNTIME
+// Deck app hooks (spec.md 9.2). takePendingAppLaunch returns true once when a
+// "launch" hook asked for an app to open.
+bool takePendingAppLaunch(std::string& dir, std::string& title);
+// The apps that offer an end card: a reader.end hook with "replaces": "end of
+// book". One opens only when the reader chose it (CrossPointSettings::endCardApp).
+struct EndCardApp {
+  std::string name;  // its folder's
+  std::string dir;
+  uint32_t id;  // the name hashed, never 0
+};
+std::vector<EndCardApp> endCardApps();
+// What its manifest calls it, or the folder's name. Reads the card.
+std::string endCardTitle(const EndCardApp& app);
+#endif
 
 }  // namespace pluginevents

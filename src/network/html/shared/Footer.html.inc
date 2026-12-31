@@ -1,10 +1,10 @@
 <footer class="site-footer">
   <div class="footer-inner">
     <div class="footer-main">
-      <div class="footer-brand"><a class="brand-link" href="/"><img class="brand-logo" src="/assets/crosspoint-icon.svg" alt="" width="28" height="28" />CrossRetro</a><p>Game Boy, games and small apps for the Xteink X4 Pro, on CrossPlay and CrossPoint Reader.</p></div>
-      <nav class="footer-project"><span class="footer-label">Project</span><a href="https://hakarune.github.io/CrossRetro/" target="_blank" rel="noopener noreferrer">Website</a><a href="https://github.com/hakarune/CrossRetro" target="_blank" rel="noopener noreferrer">GitHub</a></nav>
+      <div class="footer-brand"><a class="brand-link" href="/"><img class="brand-logo" src="/assets/crosspoint-icon.svg" alt="" width="28" height="28" />CrossPoint <span class="brand-reader">Reader</span></a><p>E-reader software built in the open. Get it for Xteink X3 and X4, reTerminal Sticky, M5Paper, LilyGo T5, and more.</p></div>
+      <nav class="footer-project"><span class="footer-label">Project</span><a href="https://crosspointreader.com/" target="_blank" rel="noopener noreferrer">Website</a><a href="https://github.com/hakarune/CrossRetro" target="_blank" rel="noopener noreferrer">GitHub</a></nav>
     </div>
-    <div class="footer-bottom"><span>CrossRetro • a fork of CrossPlay and CrossPoint • Open Source</span></div>
+    <div class="footer-bottom"><span>CrossRetro is open source under the GPLv3 license.</span><span>Built by the community, for the community.</span></div>
   </div>
 </footer>
 <dialog id="webMessageDialog" class="web-dialog" aria-labelledby="webDialogTitle" aria-describedby="webDialogMessage">

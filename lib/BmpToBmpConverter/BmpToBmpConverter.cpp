@@ -21,14 +21,8 @@ int upscaleSource(const int i, const int dst, const int src) {
 
 }  // namespace
 
-bool BmpToBmpConverter::bmpFileToBmpStreamInternal(HalFile& bmpFile, Print& bmpOut, const bool crop,
-                                                   const bool originalThresholds, const bool gray8Requested) {
-#if CROSSPOINT_GRAY_UI
-  const bool gray8 = gray8Requested;
-#else
-  (void)gray8Requested;
-  constexpr bool gray8 = false;
-#endif
+bool BmpToBmpConverter::bmpFileToBmpStream(HalFile& bmpFile, Print& bmpOut, const bool crop,
+                                           const bool originalThresholds) {
   Bitmap src(bmpFile);
   const BmpReaderError err = src.parseHeaders();
   if (err != BmpReaderError::Ok) {
@@ -48,10 +42,9 @@ bool BmpToBmpConverter::bmpFileToBmpStreamInternal(HalFile& bmpFile, Print& bmpO
   const int dstW = layout.width;
   const int dstH = layout.height;
   const bool upscale = dstW > srcW;
-  const bool oneBit = !gray8 && src.is1Bit();
-  // gray8 output is written undithered, like a native image.
-  const bool directNative = gray8 || (src.hasNativePalette() && srcW == dstW && srcH == dstH);
-  const int bits = gray8 ? 8 : oneBit ? 1 : 2;
+  const bool oneBit = src.is1Bit();
+  const bool directNative = src.hasNativePalette() && srcW == dstW && srcH == dstH;
+  const int bits = oneBit ? 1 : 2;
   const uint32_t outRowBytes = (static_cast<uint32_t>(dstW) * bits + 31) / 32 * 4;
 
   const size_t rawBytes = static_cast<size_t>(src.getRowBytes());
@@ -141,9 +134,7 @@ bool BmpToBmpConverter::bmpFileToBmpStreamInternal(HalFile& bmpFile, Print& bmpO
 
     memset(outRow.get(), 0, outRowBytes);
     for (int x = 0; x < dstW; ++x) {
-      if (gray8) {
-        outRow[x] = adjustPixel(accum[x]);
-      } else if (oneBit) {
+      if (oneBit) {
         const uint8_t level =
             directNative ? (adjustPixel(accum[x]) >= 128 ? 1 : 0) : dither1->processPixel(accum[x], x);
         outRow[x / 8] |= level << (7 - x % 8);
@@ -167,13 +158,4 @@ bool BmpToBmpConverter::bmpFileToBmpStreamInternal(HalFile& bmpFile, Print& bmpO
     if ((i & 63) == 63) vTaskDelay(1);
   }
   return true;
-}
-
-bool BmpToBmpConverter::bmpFileToBmpStream(HalFile& bmpFile, Print& bmpOut, const bool crop,
-                                           const bool originalThresholds) {
-  return bmpFileToBmpStreamInternal(bmpFile, bmpOut, crop, originalThresholds, false);
-}
-
-bool BmpToBmpConverter::bmpFileToGray8BmpStream(HalFile& bmpFile, Print& bmpOut, const bool crop) {
-  return bmpFileToBmpStreamInternal(bmpFile, bmpOut, crop, false, true);
 }

@@ -2,6 +2,12 @@
 
 This guide explains how to use CrossPoint Reader's built-in web server for file
 transfer, device settings, Wi-Fi/OPDS management, and SD-card font management.
+CrossRetro keeps CrossPoint's names for the network: the hotspot is
+`CrossPoint-Reader` and the address `crosspoint.local`.
+
+Two other ways to send books do not use the web server: the
+[LocalSend app](crossdeck/localsend.md) and
+[Bluetooth](crossdeck/bluetooth-transfer.md).
 
 ## Overview
 
@@ -20,7 +26,7 @@ networks or in hotspot mode when you control who is connected.
 
 ## Starting File Transfer
 
-1. From the Home screen, select **File Transfer**.
+1. From the Home screen, open **Tools** and select **File Transfer**.
 2. Choose one of the available modes:
 
 | Mode | Use when |
@@ -37,10 +43,7 @@ networks or in hotspot mode when you control who is connected.
    order. Press **Back** to cancel or **Confirm** to stop auto-connect and show
    the network list.
 3. If the network list is shown, pick a 2.4 GHz Wi-Fi network from the scan
-   results. When auto-connect gave up rather than being cancelled, the line
-   above the list says why the remembered network failed (not found, timed
-   out) instead of showing the MAC address, which moves to the right of the
-   same line.
+   results.
 4. Enter the password if prompted.
 5. Save credentials if you want the reader to reconnect automatically next time.
 
@@ -49,7 +52,7 @@ After connection, the reader shows:
 - The connected SSID
 - A QR code for the web URL
 - The direct IP URL, for example `http://192.168.1.102/`
-- The mDNS fallback URL, normally `http://crossplay-<6 hex>.local/` (the device shows the exact name)
+- The mDNS fallback URL, usually `http://crosspoint.local/`
 
 Use either URL from a phone, tablet, or computer on the same network.
 
@@ -59,11 +62,11 @@ Use either URL from a phone, tablet, or computer on the same network.
 2. Connect your phone or computer to the open Wi-Fi network:
 
 ```text
-CrossPlay
+CrossPoint-Reader
 ```
 
-3. Open the URL shown on the reader. The `crossplay-<6 hex>.local` name is
-   preferred when supported; the fallback IP is typically `http://192.168.4.1/`. Some
+3. Open the URL shown on the reader. `http://crosspoint.local/` is preferred
+   when supported; the fallback IP is typically `http://192.168.4.1/`. Some
    phones and computers open the reader's home page automatically after
    joining.
 
@@ -82,7 +85,7 @@ OPDS server.
 
 ## Web Interface
 
-The browser UI has five primary pages.
+The browser UI has these pages.
 
 ### Home
 
@@ -133,7 +136,7 @@ font magic bytes before accepting the upload.
 Installed fonts appear in **Settings > Reader > Font Family** after the font
 registry refreshes.
 
-On devices with external RAM enabled in CrossPoint, you can use TTF/OTF/TTC
+On devices with external RAM enabled, you can use TTF/OTF/TTC
 fonts directly.
 Copy them into `/fonts/` or `/.fonts/` on the SD card. The Fonts page and
 `/api/fonts/upload` accept `.ttf` and `.otf` files but not `.ttc`. See the
@@ -146,6 +149,12 @@ can delete a family stored in a subfolder.
 The Plugins page shows the web settings cards of installed SD-card plugins.
 Its navigation link appears only while **Settings > Connectivity > Plugins** is
 enabled on the device. See [SD-card plugins](./sd-plugins.md).
+
+### Store
+
+The Store page adds and removes catalog links, lists the installed apps, removes an
+app, and installs an app package (a `.zip`) from your computer without a catalog. See
+[the app store](crossdeck/app-store.md#from-the-computer).
 
 ## Command Line Use
 
@@ -166,7 +175,7 @@ Endpoint details are documented in [webserver-endpoints.md](./webserver-endpoint
 ## Tips
 
 1. Use **Create Hotspot** when no trusted network is available.
-2. Prefer the shown `crossplay-<6 hex>.local` name when available, but keep the displayed IP address as a fallback.
+2. Prefer `crosspoint.local` when available, but keep the displayed IP address as a fallback.
 3. Move closer to the router if upload progress stalls in Join Network mode.
 4. Upload custom fonts through the Fonts page or copy them to `/.fonts/` or `/fonts/` on the SD card.
 5. Exit File Transfer mode when finished to conserve battery.

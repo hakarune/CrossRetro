@@ -55,6 +55,7 @@ TEST(LibraryBookFileTest, AcceptsBookFilesTheWalkLists) {
   EXPECT_TRUE(isLibraryBookFile("/a/b/c/readme.md"));
   EXPECT_TRUE(isLibraryBookFile("/Comics/issue.xtc"));
   EXPECT_TRUE(isLibraryBookFile("/Comics/issue.xtch"));
+  EXPECT_TRUE(isLibraryBookFile("/Books/kindle.azw3"));
   EXPECT_TRUE(isLibraryBookFile("/Books/./book.epub"));
 }
 
@@ -726,4 +727,60 @@ TEST_F(LibraryBuilderTest, SortAllocationFailureProducesValidDegradedIndex) {
   LibraryIndexFile index;
   ASSERT_TRUE(index.open(INDEX));
   EXPECT_EQ(index.bookCount(), 513);
+}
+
+namespace {
+std::vector<std::string> allPaths() {
+  LibraryIndexFile index;
+  std::vector<std::string> paths;
+  if (!index.open(INDEX)) return paths;
+  for (uint16_t row = 0; row < index.bookCount(); row++) paths.push_back(pathAt(index, SortOrder::TitleAsc, row));
+  std::sort(paths.begin(), paths.end());
+  return paths;
+}
+}  // namespace
+
+TEST_F(LibraryBuilderTest, BookFoldersOnlyLeavesOtherFoldersAlone) {
+  fake::add("/Books/c.epub");
+  fake::add("/Books/Series/d.epub");
+  fake::add("/read/e.epub");
+  fake::add("/notes/f.txt");
+  fake::add("/flashcards/read/g.txt");
+  fake::add("/OPDS/new/h.epub");
+
+  ASSERT_TRUE(buildLibraryIndex("/", stats, true, true, "/opds/new"));
+  const std::vector<std::string> expected = {"/Books/Series/d.epub", "/Books/c.epub", "/OPDS/new/h.epub",
+                                             "/a.epub",              "/b.epub",       "/read/e.epub"};
+  EXPECT_EQ(allPaths(), expected);
+
+  ASSERT_TRUE(buildLibraryIndex("/", stats, true, false));
+  EXPECT_EQ(allPaths().size(), 8u);
+}
+
+TEST_F(LibraryBuilderTest, BookFoldersOnlyWalksACardWithoutABooksFolder) {
+  fake::add("/Fiction/c.epub");
+  fake::add("/read/d.epub");
+
+  ASSERT_TRUE(buildLibraryIndex("/", stats, true, true));
+  EXPECT_EQ(allPaths().size(), 4u);
+}
+
+TEST_F(LibraryBuilderTest, IndexRemembersTheFolderChoiceEvenWithTheSameBooks) {
+  fake::add("/Books/c.epub");
+  ASSERT_TRUE(buildLibraryIndex("/", stats, true, false));
+  ASSERT_TRUE(buildLibraryIndex("/", stats, true, true));
+  LibraryIndexFile index;
+  ASSERT_TRUE(index.open(INDEX));
+  EXPECT_TRUE(index.bookFoldersOnly());
+  index.close();
+  ASSERT_TRUE(buildLibraryIndex("/", stats, true, true));
+  EXPECT_FALSE(stats.indexReplaced);
+}
+
+TEST_F(LibraryBuilderTest, ChangedBookFilesMakeTheIndexStale) {
+  ASSERT_TRUE(buildLibraryIndex("/", stats, true));
+  libraryFileChanged("/pictures/a.bmp");
+  EXPECT_FALSE(isLibraryIndexDirty());
+  libraryFileChanged("/read/a.epub");
+  EXPECT_TRUE(isLibraryIndexDirty());
 }

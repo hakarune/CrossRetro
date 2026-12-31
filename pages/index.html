@@ -3,25 +3,46 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CrossRetro</title>
+<title>CrossRetro: retro games on an e-reader</title>
+<meta name="description" content="Free firmware for e-readers such as the Xteink X4 Pro: a full book reader with Game Boy, Apple II and text adventure emulators built in.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="top"><a href="./">CrossRetro</a></header>
 <main>
+<img class="logo" src="favicon.svg" alt="">
 <h1>CrossRetro</h1>
-<p>Firmware for the Xteink X4 Pro e-reader: books first, then games and small apps. Local and private first:
-nothing on the reader talks to a CrossRetro server, because there is none. These pages are plain files that run in
-your browser.</p>
-<h2>Helpers</h2>
-<ul>
-<li><a href="link/">Send a link</a>: hand a web address to the reader over Bluetooth, to read later.</li>
-<li><a href="wikipedia/">Wikipedia on the card</a>: pick a Kiwix ZIM, convert it, copy it over.</li>
-<li><a href="study/">Study: Anki decks</a>: convert an Anki deck in this tab and write it to the card.</li>
+<p class="lead">Retro games and old computers, on an e-reader.</p>
+<ul class="go">
+<li><a href="https://github.com/hakarune/CrossRetro/releases/latest">Download</a></li>
+<li><a href="https://github.com/hakarune/CrossRetro/blob/crossretro/main/USER_GUIDE.md">User guide</a></li>
+<li><a href="https://github.com/hakarune/CrossRetro">Source</a></li>
 </ul>
-<h2>Source</h2>
-<p><a href="https://github.com/hakarune/CrossRetro">github.com/hakarune/CrossRetro</a></p>
+<div class="shots">
+<figure><img src="shots/home-games.png" width="480" height="800" alt="The home screen for games"><figcaption>A home for games</figcaption></figure>
+<figure><img src="shots/gb-playing.png" width="480" height="800" alt="A game in the GB Emulator"><figcaption>GB Emulator</figcaption></figure>
+<figure><img src="shots/a2-playing.png" width="480" height="800" alt="A program in the A2 Emulator"><figcaption>A2 Emulator</figcaption></figure>
+<figure><img src="shots/story-playing.png" width="480" height="800" alt="A story in Text Adventure"><figcaption>Text Adventure</figcaption></figure>
+</div>
+<h2>What it is</h2>
+<p>Free firmware for e-readers. It is <a href="https://github.com/hakarune/CrossDeck">CrossDeck</a>, a full book reader
+with a bookshelf, reading stats, widgets and a store of apps and games, with three emulators built in and a home screen
+for games. You bring your own games; none are included. What you read and play is kept on the reader and sent nowhere.</p>
+<h2>Which readers</h2>
+<div class="scroll"><table>
+<tr><th>Reader</th><th>File in the release</th><th>Emulators</th></tr>
+<tr><td>Xteink X4 Pro</td><td>ends in <code>x4pro.bin</code></td><td>all three</td></tr>
+<tr><td>Xteink X4 and X3</td><td>ends in <code>x3-x4.bin</code></td><td>Text Adventure</td></tr>
+<tr><td>Metalio E-Ink 4</td><td>ends in <code>metalio_eink4.bin</code></td><td>all three; not yet tried on a real one</td></tr>
+</table></div>
+<h2>Still on CrossRetro 1?</h2>
+<p>Your reader offers version 2 under Settings, Check for Updates.
+<a href="https://github.com/hakarune/CrossRetro/blob/crossretro/main/USER_GUIDE.md#313-coming-from-crossretro-1">What changes</a>
+is in the guide. These helpers are for version 1 only:
+<a href="link/">Send a link</a>, <a href="wikipedia/">Wikipedia on the card</a> and <a href="study/">Study: Anki decks</a>.
+In version 2 those apps come from the store and have
+<a href="https://hakarune.github.io/CrossDeck-apps/">pages of their own</a>.</p>
+<footer>GPL-3.0-or-later. No cookies, no trackers. Not connected with the makers of the machines it emulates.</footer>
 </main>
 </body>
 </html>

@@ -6,14 +6,14 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-activity = (ROOT / "src/activities/settings/TextSettingsActivity.cpp").read_text(encoding="utf-8")
-preview = (ROOT / "src/activities/settings/TextSettingsPreview.cpp").read_text(encoding="utf-8")
-english = (ROOT / "lib/I18n/translations/english.yaml").read_text(encoding="utf-8")
-tabs = (ROOT / "src/activities/UiTabListActivity.cpp").read_text(encoding="utf-8")
-lists = (ROOT / "src/activities/UiListActivity.cpp").read_text(encoding="utf-8")
-renderer = (ROOT / "lib/GfxRenderer/GfxRenderer.cpp").read_text(encoding="utf-8")
-theme = (ROOT / "src/components/UITheme.cpp").read_text(encoding="utf-8")
-tokens = (ROOT / "src/components/UIThemeTokens.h").read_text(encoding="utf-8")
+activity = (ROOT / "src/activities/settings/TextSettingsActivity.cpp").read_text()
+preview = (ROOT / "src/activities/settings/TextSettingsPreview.cpp").read_text()
+english = (ROOT / "lib/I18n/translations/english.yaml").read_text()
+tabs = (ROOT / "src/activities/UiTabListActivity.cpp").read_text()
+lists = (ROOT / "src/activities/UiListActivity.cpp").read_text()
+renderer = (ROOT / "lib/GfxRenderer/GfxRenderer.cpp").read_text()
+theme = (ROOT / "src/components/UITheme.cpp").read_text()
+tokens = (ROOT / "src/components/UIThemeTokens.h").read_text()
 
 
 def method(source, signature):
@@ -51,7 +51,7 @@ preview_caption = preview_caption.replace(
     "  assert((renderer.clip == std::array<int, 4>{bounds.x, bounds.y, bounds.width, bounds.height}));\n",
     1,
 )
-orientation = (ROOT / "lib/GfxRenderer/GfxRenderer.h").read_text(encoding="utf-8")
+orientation = (ROOT / "lib/GfxRenderer/GfxRenderer.h").read_text()
 orientation = "enum Orientation {" + orientation.split("enum Orientation {", 1)[1].split("\n  };", 1)[0] + "\n  };"
 
 harness = r"""
@@ -74,10 +74,6 @@ struct GfxRenderer {
 """ + orientation + r"""
   Orientation orientation = Portrait;
   int panelWidth = 800, panelHeight = 480;
-  // UI scale stays off here; the copied renderer methods only need the names.
-  mutable bool uiScaleActive_ = false;
-  int lp(int v) const { return v; }
-  struct PhysicalScope { explicit PhysicalScope(const GfxRenderer&) {} };
   Rect header{};
   mutable Rect preview{}, caption{};
   mutable std::string captionText;
@@ -119,6 +115,8 @@ namespace textsettings {
 struct UiTabListActivity {
   struct { bool touch = false; bool hasTouch() const { return touch; } } mappedInput;
   int tabPillMaxPad = 0, selected = 0;
+  int16_t tabBarReserve = 0;
+  void drawTabBarEnd(UiScreen&, fui::Rect) {}
   int tabCount() const { return 4; }
   const char* tabLabel(int index) const {
     static const char* labels[] = {"Font", "Size", "Layout", "Style"};
@@ -295,7 +293,7 @@ void checkLayout(const BoardConfig::BoardProfile& profile, GfxRenderer::Orientat
     }
     assert(std::any_of(target.fills.begin(), target.fills.end(), [safe, content, theme](fui::Rect rect) {
       return rect.width == theme.listScrollWidth && rect.x >= safe.x && rect.right() <= safe.x + safe.width &&
-             rect.y == content.y && rect.bottom() == content.bottom();
+             rect.y == content.y && rect.bottom() <= content.bottom();
     }));
   }
 }
@@ -421,7 +419,7 @@ int main() {
 with tempfile.TemporaryDirectory() as directory:
     cpp = Path(directory) / "layout.cpp"
     executable = Path(directory) / "layout"
-    cpp.write_text(harness, encoding="utf-8")
+    cpp.write_text(harness)
     subprocess.run([
         "c++", "-std=c++17", "-DFREEINK_DEVICE_X3=1", "-DFREEINK_DEVICE_X4=1",
         "-DFREEINK_CAP_TOUCH=1", "-I", str(ROOT / "src"),

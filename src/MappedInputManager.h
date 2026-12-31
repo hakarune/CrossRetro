@@ -2,13 +2,14 @@
 
 #include <HalGPIO.h>
 
-#include "util/ButtonReleaseGate.h"
 #include <array>
 
 #include "util/HomeButtonInput.h"
 #include "util/PowerButtonClickInput.h"
 #include "util/PowerButtonInput.h"
 #include "util/RemoteButtonInput.h"
+#include "util/RemotePadInput.h"
+#include "util/TypingTouch.h"
 
 class GfxRenderer;
 namespace freeink {
@@ -19,12 +20,6 @@ enum class ScreenEdge : uint8_t;
 
 class MappedInputManager {
  public:
-  // A touch is reported as pressed (and its row or key highlighted) once held
-  // this long. A gray UI frame takes about 0.4 s and a highlight drawn first
-  // delays what the tap opens or types, so there a quick tap is not reported
-  // as pressed at all and draws only its result.
-  static const unsigned long TOUCH_DOWN_SELECT_DELAY_MS;
-
   enum class Button {
     Back,
     Confirm,
@@ -53,38 +48,10 @@ class MappedInputManager {
 
   MappedInputManager(HalGPIO& gpio, const GfxRenderer& renderer) : gpio(gpio), renderer(renderer) {}
 
-  // The pump an activity calls only when it BLOCKED the loop (see the download
-  // and sync flows). The gate settles here as well as in
-  // ActivityManager::loop() because those flows are the second path to a
-  // release read: they advance the latch themselves, so a gate settled only by
-  // the activity stack would keep an arm standing for the whole of a blocking
-  // download and swallow the Back that cancels it. settle() is idempotent for
-  // a given frame's edges, so the two paths cannot disagree.
-  //
-  // deferHomeButtonAction is upstream's: a blocking transfer loop keeps the
-  // first configured Home action for the next main-loop pass, while Home stays
-  // visible now so the transfer can still cancel.
+  // Blocking transfer loops pump physical input themselves. Defer configured
+  // Home-key actions so the next main-loop pass can dispatch them, while the
+  // current action remains available for immediate Home cancellation.
   void update(bool deferHomeButtonAction = false) const;
-
-  // ---- The press/release seam. See util/ButtonReleaseGate.h for the bug.
-  //
-  // An activity that finishes on a PRESS hands the matching RELEASE to
-  // whatever is underneath, which never saw the press. ActivityManager owns
-  // both calls: settleReleaseGate() once per frame before any activity reads
-  // input, and swallowNextReleaseOfHeldButtons() at the moment the activity on
-  // top changes. Apps need neither and must not call them -- an app that
-  // guards its own release with a "did I see the press" flag is solving this
-  // one caller at a time, which is what fifty-five files would otherwise have
-  // to do.
-  //
-  // Power is deliberately NOT covered. Its release is consumed outside the
-  // activity stack (sleep in main.cpp, the frontlight double-click window), so
-  // an arm on it could swallow a sleep, and nothing in src/ finishes an
-  // activity on a Power press.
-  void settleReleaseGate() const;
-  void swallowNextReleaseOfHeldButtons() const;
-  // For logging and tests only.
-  uint8_t heldReleaseGateMask() const { return releaseGate.armedMask(); }
   bool powerSleepClick() const { return powerSleepFrame; }
   bool wasPowerSingleClick() const {
     return powerSingleClickFrame || (wasReleased(Button::Power) && wasShortPowerReleased());
@@ -117,6 +84,14 @@ class MappedInputManager {
   }
   bool suppressPowerAfterRestart() const { return isPowerHeld() && powerButtonInput.suppressesHold(); }
   bool injectRemoteClick(RemoteButton button);
+  // Buttons of a Bluetooth remote outside a book, seen by wasPressed(), isPressed() and the others as
+  // the device's own from the next update() on.
+  void remotePadButton(PadButton button, bool down) const { padInput.push(button, down); }
+  // Another screen, or the remote is gone: what it holds no longer counts, and its release is not shown.
+  void cancelRemotePad() const;
+  bool remotePadUsed() const { return padInput.everUsed(); }
+  // The press or release of this frame came from it.
+  bool isRemotePadFrame() const { return padInput.active(); }
   bool hasRemoteClick() const { return remoteInput.button != RemoteButton::None; }
   bool wasPressed(Button button) const;
   bool wasReleased(Button button) const;
@@ -125,8 +100,6 @@ class MappedInputManager {
   bool consumeSuppressedRelease() const;
   bool isPressed(Button button) const;
   bool hasTouch() const { return gpio.hasTouch(); }
-  // Ownership changed: queued touches must not activate the incoming screen.
-  void discardBufferedTouch() const;
   bool wasScreenTapped(int& x, int& y) const;
   // Immediate press edge for drag handles, without the row-selection dwell.
   bool wasScreenTouchPressed(int& x, int& y) const;
@@ -138,45 +111,11 @@ class MappedInputManager {
   // the long-press opened. The SDK owns that latch and self-clears it once the
   // contact ends.
   bool wasScreenLongPress(int& x, int& y) const;
-  // A hold the SDK's classifier missed, delivered as an ordinary tap.
-  //
-  // InputManager::wasTouchTap has NO duration gate (InputManager.cpp:643): it
-  // asks for a release edge, an unsuppressed single contact and no motion past
-  // the release slop, and a stationary finger held for five seconds satisfies
-  // all four. The long press is the WEAKER signal -- touchLongPressEvent is set
-  // only when an update() happens to run while the finger is still down and
-  // past TOUCH_LONG_PRESS_MS (:1220), and it is cleared at the top of every
-  // update() (:507). An app that blocks its own loop -- an e-ink repaint, or a
-  // page of BMP thumbnails decoded off the card -- can miss that window
-  // outright, and then the lift arrives as a plain tap.
-  //
-  // Harmless while tap and hold mean the same thing. Not harmless on a grid
-  // where a tap acts and a hold offers to delete: there the missed hold does
-  // the one thing the user was reaching past, with no confirmation.
-  //
-  // Ask this AFTER wasScreenTapped() has reported a tap -- that call is what
-  // latches the duration, through rememberTouchHeldTime(). True means route it
-  // as a hold.
-  bool tapWasHeldLong() const;
-  // The fork's screen-hold threshold. Deliberately the same 500ms the SDK's
-  // classifier uses for touchLongPressEvent, so the two agree about what a hold
-  // is -- but held HERE because the SDK's own TOUCH_LONG_PRESS_MS is private
-  // and this fork does not patch the submodule to read it.
-  //
-  // If the SDK ever retunes its value, this must move with it. The two drifting
-  // apart is not a crash: it is holds classifying one way in the SDK and the
-  // other way here, on exactly the screens where tap and hold do different
-  // things. A gap, named so the next person sees it.
-  static constexpr unsigned long SCREEN_HOLD_MS = 500;
-  // fork-local: ignore the remainder of the in-progress contact -- its hold
-  // and its release edge -- via the SDK's suppression latch. For apps that do
-  // their own hold timing against geometry outside the interaction buffer
-  // (Minesweeper's flag hold): after the hold fires, the finger lift must not
-  // also arrive as a tap. The SDK self-clears once the contact ends.
-  void swallowCurrentTouch() const;
-  // Two-finger pinch on release (multi-touch boards): scale < 1 in, > 1 out.
-  bool wasPinch(float& scale) const { return gpio.wasPinch(scale); }
   bool isScreenTouchHeld(int& x, int& y) const;
+  // Every finger on the screen, where the panel tells them apart (X4 Pro).
+  // Returns -1 while a global gesture owns the touch.
+  bool tracksFingers() const;
+  int screenFingers(TypingTouch::Finger (&fingers)[TypingTouch::MAX_FINGERS]) const;
   // Raw release edge, also true when the contact ended in a swipe or drag-off
   // (which wasScreenTapped never reports). InputSnapshot builders forward it
   // off-target so FreeInkUI routing clears its pressed-element state.
@@ -214,9 +153,6 @@ class MappedInputManager {
   HomeButtonAction homeButtonAction() const { return homeAction; }
   void resetHomeButtonInput() const {
     homeButtonInput.reset();
-#if FREEINK_DEVICE_METALIO_EINK4_PLUS
-    shortcutButtonInput.reset();
-#endif
     deferredHomeAction = HomeButtonAction::Ignore;
   }
   bool wasMenuGesture() const;
@@ -256,15 +192,6 @@ class MappedInputManager {
   bool areSidePageButtonsSwapped() const;
   Labels mapFrontLabels(const char* back, const char* confirm, const char* left, const char* right) const;
   bool mapButton(Button button, bool (HalGPIO::*fn)(uint8_t) const) const;
-  // The ONE place a physical button index is read. Every logical button in
-  // mapButton() -- including the recursive Nav*/Screen* forms and the
-  // settings-driven front-button remap -- bottoms out here, so the release
-  // gate covers all of them by construction rather than by a list that has to
-  // be kept in step.
-  bool readButton(uint8_t buttonIndex, bool (HalGPIO::*fn)(uint8_t) const) const;
-  // The buttons the gate may arm: the six the activity stack navigates with.
-  static constexpr uint8_t GATED_BUTTONS[] = {HalGPIO::BTN_BACK,  HalGPIO::BTN_CONFIRM, HalGPIO::BTN_LEFT,
-                                              HalGPIO::BTN_RIGHT, HalGPIO::BTN_UP,      HalGPIO::BTN_DOWN};
   // SDK edge classification (fui::edgeSwipe) + the shared decode/held-time
   // bookkeeping; the wrappers below give each edge its board meaning.
   bool wasEdgeSwipe(freeink::ui::ScreenEdge edge) const;
@@ -277,22 +204,15 @@ class MappedInputManager {
 #endif
   void rememberTouchHeldTime() const;
   void suppressNextRelease(Button button) const;
-
-  // Mutable for the same reason touchHeldOverride* below are: every read
-  // accessor on this class is const and the bookkeeping rides along with them.
-  mutable ButtonReleaseGate releaseGate;
+  // The remote buttons that mean `button`. Its directions are the user's, whatever way the screen is turned.
+  static uint8_t padBits(Button button);
 
   mutable RemoteButtonInput remoteInput;
+  mutable RemotePadInput padInput;
 #if FREEINK_CAP_TOUCH && FREEINK_CAP_FRONTLIGHT
   mutable TouchView touchView = TouchView::Live;
 #endif
   mutable HomeButtonInput homeButtonInput;
-#if FREEINK_DEVICE_METALIO_EINK4_PLUS
-  // Metalio E-Ink4-Plus side shortcut key (BOOT, read as BTN_CONFIRM).
-  mutable HomeButtonInput shortcutButtonInput;
-  mutable bool shortcutLongFired = false;
-  mutable unsigned long shortcutPressedAt = 0;
-#endif
   mutable PowerButtonInput powerButtonInput;
   mutable PowerButtonClickInput powerButtonClickInput;
   mutable bool powerSingleClickFrame = false;

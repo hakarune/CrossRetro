@@ -10,29 +10,22 @@
 
 #include <cstddef>
 
-#include "DevMode.h"
 #include "MappedInputManager.h"
 #include "NetworkModeSelectionActivity.h"
 #include "SilentRestart.h"
 #include "WifiSelectionActivity.h"
 #include "activities/network/CalibreConnectActivity.h"
-#include "apps_local/localsend/LocalSendScreen.h"  // FORK CHANGE (CrossRetro)
 #include "components/UITheme.h"
 #include "fontIds.h"
-#include "util/DeviceHostname.h"
 #include "util/PluginEvents.h"
 #include "util/QrUtils.h"
 #include "util/TaskWatchdog.h"
 
 namespace {
 // AP Mode configuration
-constexpr const char* AP_SSID = "CrossRetro";  // FORK CHANGE (CrossRetro rename)
-constexpr const char* AP_PASSWORD = nullptr;   // Open network for ease of use
-// The mDNS name is per-device now (see util/DeviceHostname.h): two X4 Pros
-// on one network both answered for "crossplay", and a QR pointing at the
-// name would open whichever replied first. The AP SSID below is UNCHANGED --
-// it is branding, it is what people look for in a WiFi list, and it is not
-// what resolves anything.
+constexpr const char* AP_SSID = "CrossPoint-Reader";
+constexpr const char* AP_PASSWORD = nullptr;  // Open network for ease of use
+constexpr const char* AP_HOSTNAME = "crosspoint";
 constexpr uint8_t AP_CHANNEL = 1;
 constexpr uint8_t AP_MAX_CONNECTIONS = 4;
 constexpr int QR_CODE_WIDTH = 198;
@@ -72,10 +65,6 @@ int barsForRssi(int rssi, int currentBars) {
 
 void CrossPointWebServerActivity::onEnter() {
   Activity::onEnter();
-  // This activity binds 80/81/8134 itself, and the dev-mode server may already
-  // hold them. Two binds on one port fails in a way that reads as "the web
-  // screen is broken", so dev mode yields for as long as the screen is up.
-  devmode::pause();
 
   LOG_DBG("WEBACT", "Free heap at onEnter: %d bytes", ESP.getFreeHeap());
 
@@ -125,9 +114,6 @@ void CrossPointWebServerActivity::onExit() {
   LOG_DBG("WEBACT", "Free heap at onExit start: %d bytes", ESP.getFreeHeap());
 
   state = WebServerActivityState::SHUTTING_DOWN;
-  localSend.reset();  // FORK CHANGE (CrossRetro): drops a partial file, closes its sockets
-  // Closes the listening socket and any queued client connections; they must go
-  // before the radio teardown below frees the netif they hang off.
   webServer.reset();
   stopDnsServer();
   MDNS.end();
@@ -138,31 +124,15 @@ void CrossPointWebServerActivity::onExit() {
   pluginevents::refreshSubscriptions();
 
   // Skip reboot if WiFi was never activated (e.g. user backed out of mode selection).
-  //
-  // Also skip it when Developer Mode holds the radio. The reboot exists to
-  // return the radio to a clean state, and dev mode is going to re-establish
-  // STA the moment resume() above lets it -- so restarting would cost the user
-  // their place for nothing, every single time they close this screen. An AP
-  // still gets torn down, because that one really was ours.
   if (WiFi.getMode() != WIFI_MODE_NULL) {
     if (isApMode) {
       WiFi.softAPdisconnect(true);
-    } else if (!devmode::holdsRadio()) {
+    } else {
       WiFi.disconnect(false);
     }
-    if (!devmode::holdsRadio()) {
-      delay(30);
-      silentRestart();
-    }
+    delay(30);
+    silentRestart();
   }
-
-  // LAST, after this screen has finished putting its own radio down. When
-  // resume() still joined synchronously, calling it first meant dev mode took
-  // the radio at the top of this function and the softAP teardown below tore it
-  // out again. The join is deferred to update() now, but the ordering is still
-  // right on its own terms: the radio is handed back when this screen is done
-  // with it, and holdsRadio() above is read while the yield is still held.
-  devmode::resume();
 
   LOG_DBG("WEBACT", "Free heap at onExit end: %d bytes", ESP.getFreeHeap());
 }
@@ -190,6 +160,17 @@ void CrossPointWebServerActivity::onNetworkModeSelected(const NetworkMode mode) 
 #endif
   }
   LOG_DBG("WEBACT", "Network mode selected: %s", modeName);
+
+  // Like the OPDS browser below, with Wi-Fi off: the radio has one owner.
+  if (mode == NetworkMode::BLUETOOTH) {
+    if (WiFi.getMode() != WIFI_MODE_NULL) {
+      WiFi.disconnect(false);
+      WiFi.mode(WIFI_OFF);
+    }
+    silentRestartToBluetooth();  // does not return on non-touch boards
+    activityManager.goToBluetoothReceive();
+    return;
+  }
 
   // The OPDS browser joins Wi-Fi itself. Wi-Fi is still on if the user backed
   // out of Join Network; turn it off so onExit does not restart to Home.
@@ -261,7 +242,7 @@ void CrossPointWebServerActivity::onWifiSelectionComplete(const bool connected) 
     isApMode = false;
 
     // Start mDNS for hostname resolution
-    restartMdns(devicehost::mdnsName(), "WEBACT");
+    restartMdns(AP_HOSTNAME, "WEBACT");
 
     // Start the web server
     startWebServer();
@@ -317,7 +298,7 @@ void CrossPointWebServerActivity::startAccessPoint() {
   LOG_DBG("WEBACT", "IP: %s", connectedIP.c_str());
 
   // Start mDNS for hostname resolution
-  restartMdns(devicehost::mdnsName(), "WEBACT");
+  restartMdns(AP_HOSTNAME, "WEBACT");
 
   // Start DNS server for captive portal behavior
   // This redirects all DNS queries to our IP, making any domain typed resolve to us
@@ -337,7 +318,7 @@ void CrossPointWebServerActivity::startWebServer() {
   LOG_DBG("WEBACT", "Starting web server...");
 
   // Create the web server instance
-  webServer.reset(new CrossPointWebServer(CrossPointWebServer::Surface::Full));
+  webServer.reset(new CrossPointWebServer());
   // An upload holds loop() inside handleClient(), so input is sampled on each received chunk instead. On a slow
   // link chunks come ~0.5 s apart, so a button found down gets a second sample past the SDK's 5 ms debounce.
   webServer->setUploadCancelCheck([this] {
@@ -355,9 +336,6 @@ void CrossPointWebServerActivity::startWebServer() {
   if (webServer->isRunning()) {
     state = WebServerActivityState::SERVER_RUNNING;
     LOG_DBG("WEBACT", "Web server started successfully");
-    // FORK CHANGE (CrossRetro): LocalSend on 53317 for as long as the portal is up.
-    localSend.reset(new localsend::Receiver());
-    if (!localSend->begin()) localSend.reset();
     lastWifiBars = isApMode ? 0 : barsForRssi(WiFi.RSSI(), 0);
 
     // The device is online: deliver queued plugin events through their
@@ -381,8 +359,6 @@ void CrossPointWebServerActivity::startWebServer() {
 void CrossPointWebServerActivity::loop() {
   // Handle different states
   if (state == WebServerActivityState::SERVER_RUNNING) {
-    if (pumpLocalSend()) return;  // FORK CHANGE (CrossRetro)
-
     // Handle DNS requests for captive portal (AP mode only)
     if (isApMode && dnsServer) {
       dnsServer->processNextRequest();
@@ -463,7 +439,6 @@ void CrossPointWebServerActivity::loop() {
           yield();
           // Pump input inside this blocking loop so exit events remain responsive.
           mappedInput.update(true);
-          if (pumpLocalSend()) return;  // FORK CHANGE (CrossRetro)
           // Home remains available now; other configured actions are deferred
           // to the next main-loop pass.
           if (mappedInput.wasReleased(MappedInputManager::Button::Back) || mappedInput.wasHomeGesture()) {
@@ -498,14 +473,7 @@ void CrossPointWebServerActivity::render(RenderLock&&) {
     if (state == WebServerActivityState::SERVER_RUNNING) {
       GUI.drawSubHeader(renderer, Rect{0, metrics.topPadding + metrics.headerHeight, pageWidth, metrics.tabBarHeight},
                         connectedSSID.c_str());
-      // FORK CHANGE (CrossRetro): an incoming LocalSend offer takes the body.
-      if (localSend && localsend::wantsScreen(*localSend)) {
-        localsend::drawScreen(renderer, mappedInput, *localSend,
-                              metrics.topPadding + metrics.headerHeight + metrics.tabBarHeight);
-      } else {
-        renderServerRunning();
-        if (localSend) localsend::drawIdleLine(renderer, *localSend);
-      }
+      renderServerRunning();
     } else {
       const auto height = renderer.getLineHeight(UI_10_FONT_ID);
       const auto top = (pageHeight - height) / 2;
@@ -548,7 +516,7 @@ void CrossPointWebServerActivity::renderServerRunning() const {
                       EpdFontFamily::BOLD);
     startY += height10 + metrics.verticalSpacing * 2;
 
-    std::string hostnameUrl = std::string("http://") + devicehost::mdnsName() + ".local/";
+    std::string hostnameUrl = std::string("http://") + AP_HOSTNAME + ".local/";
     std::string ipUrl = tr(STR_OR_HTTP_PREFIX) + connectedIP + "/";
 
     // Show QR code for URL
@@ -581,7 +549,7 @@ void CrossPointWebServerActivity::renderServerRunning() const {
     startY += height10 + 5;
 
     // Also show hostname URL
-    std::string hostnameUrl = std::string(tr(STR_OR_HTTP_PREFIX)) + devicehost::mdnsName() + ".local/";
+    std::string hostnameUrl = std::string(tr(STR_OR_HTTP_PREFIX)) + AP_HOSTNAME + ".local/";
     renderer.drawCenteredText(SMALL_FONT_ID, startY, hostnameUrl.c_str(), true);
   }
 
@@ -619,15 +587,4 @@ void CrossPointWebServerActivity::renderWifiIndicator(int subHeaderTop) const {
     renderer.drawLine(x0, y0, x0 + xSize, y0 + xSize, 2, true);
     renderer.drawLine(x0, y0 + xSize, x0 + xSize, y0, 2, true);
   }
-}
-
-// FORK CHANGE (CrossRetro): serves LocalSend and routes the buttons its prompt
-// needs. True when it consumed this pass's input, so Back on the prompt
-// declines rather than leaving File Transfer.
-bool CrossPointWebServerActivity::pumpLocalSend() {
-  if (!localSend) return false;
-  localSend->poll();
-  const bool took = localsend::handleInput(mappedInput, *localSend);
-  if (localSend->takeRepaint() || took) requestUpdate();
-  return took;
 }

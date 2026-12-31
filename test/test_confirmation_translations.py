@@ -45,7 +45,7 @@ class ConfirmationTranslationsTest(unittest.TestCase):
             ("src/activities/util/BmpViewerActivity.cpp", "STR_SET_SLEEP_COVER_CONFIRM"),
         ):
             with self.subTest(filename=filename):
-                text = (ROOT / filename).read_text(encoding="utf-8")
+                text = (ROOT / filename).read_text()
                 normalized = " ".join(text.split())
                 self.assertIn(
                     f"makeUniqueNoThrow<ConfirmationActivity>(renderer, mappedInput, tr({key}),",

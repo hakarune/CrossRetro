@@ -5,18 +5,15 @@
 #include <I18n.h>
 #include <WiFi.h>
 
-#include "DevMode.h"
 #include "MappedInputManager.h"
 #include "SilentRestart.h"
 #include "WifiSelectionActivity.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
-#include "util/DeviceHostname.h"
 #include "util/TaskWatchdog.h"
 
 namespace {
-// Per-device, see util/DeviceHostname.h. This advertises THIS reader; the
-// Calibre server it goes looking for is a different name entirely.
+constexpr const char* HOSTNAME = "crosspoint";
 }  // namespace
 
 void CalibreConnectActivity::onEnter() {
@@ -55,15 +52,10 @@ void CalibreConnectActivity::onEnter() {
 void CalibreConnectActivity::onExit() {
   Activity::onExit();
 
-  // Closes the listening socket and any queued client connections; they must go
-  // before the radio teardown below frees the netif they hang off.
   webServer.reset();
   MDNS.end();
 
-  // Not ours to drop if Developer Mode raised it. Every other wifi user here
-  // either tracks its own ownership flag or asks this; a bare getMode() check
-  // means "somebody has the radio", not "I do".
-  if (WiFi.getMode() != WIFI_MODE_NULL && !devmode::holdsRadio()) {
+  if (WiFi.getMode() != WIFI_MODE_NULL) {
     WiFi.disconnect(false);
     delay(30);
     silentRestart();
@@ -84,12 +76,12 @@ void CalibreConnectActivity::startWebServer() {
   requestUpdate();
 
   MDNS.end();
-  if (MDNS.begin(devicehost::mdnsName())) {
+  if (MDNS.begin(HOSTNAME)) {
     // mDNS is optional for the Calibre plugin but still helpful for users.
-    LOG_DBG("CAL", "mDNS started: http://%s.local/", devicehost::mdnsName());
+    LOG_DBG("CAL", "mDNS started: http://%s.local/", HOSTNAME);
   }
 
-  webServer.reset(new CrossPointWebServer(CrossPointWebServer::Surface::Full));
+  webServer.reset(new CrossPointWebServer());
   webServer->begin(renderer);
 
   if (webServer->isRunning()) {

@@ -43,20 +43,6 @@ target_compile_options(crosspoint_test_common INTERFACE
 enable_testing()
 include(GoogleTest)
 
-
-# The vendored expat, in the configuration the firmware builds it (XML_GE=0,
-# XML_CONTEXT_BYTES=1024). Its own target, not sources in the suites: the expat
-# translation units must not see the test targets' include directories, or
-# winconfig.h's <memory.h> resolves, on a case-insensitive filesystem, to the
-# repo's C++ lib/Memory/Memory.h and the C compile dies.
-add_library(expat_vendored STATIC
-  ${REPO_ROOT}/lib/expat/xmlparse.c
-  ${REPO_ROOT}/lib/expat/xmlrole.c
-  ${REPO_ROOT}/lib/expat/xmltok.c
-)
-target_include_directories(expat_vendored PUBLIC ${REPO_ROOT}/lib/expat)
-target_compile_definitions(expat_vendored PRIVATE XML_GE=0 XML_CONTEXT_BYTES=1024)
-
 add_subdirectory(streaming_json_parser)
 add_subdirectory(release_json_parser)
 add_subdirectory(differential_rounding)
@@ -97,11 +83,19 @@ add_subdirectory(content_opf_parser)
 add_subdirectory(chapter_position)
 add_subdirectory(book_metadata_cache)
 add_subdirectory(home_button)
+add_subdirectory(games)
+add_subdirectory(reading_stats)
+add_subdirectory(reading_views)
+add_subdirectory(text_matcher)
+add_subdirectory(bookshelf)
+add_subdirectory(book_receiver)
+add_subdirectory(localsend)
 add_subdirectory(button_press_navigation)
 
 add_subdirectory(inflate_stream)
 add_subdirectory(inflate_reader)
 add_subdirectory(zip_file)
+add_subdirectory(mobi)
 add_subdirectory(xtc_parser)
 add_subdirectory(fs_helpers)
 add_subdirectory(http_header)
@@ -114,6 +108,7 @@ add_subdirectory(image_cache_replay)
 
 add_subdirectory(bmp_to_bmp)
 add_subdirectory(png_to_bmp)
+add_subdirectory(jpeg_to_bmp)
 add_subdirectory(cover_image)
 
 add_subdirectory(sd_card_font)
@@ -126,6 +121,8 @@ add_subdirectory(clipping_store)
 add_subdirectory(reader_session)
 add_subdirectory(plugin_catalog_paging)
 add_subdirectory(plugin_event_budget)
+add_subdirectory(plugin_app_hooks)
+add_subdirectory(app_store)
 add_subdirectory(chunked_reply)
 add_subdirectory(font_manifest_reader)
 add_subdirectory(plugin_manifest_classification)
@@ -148,19 +145,22 @@ add_test(NAME BleLearning COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_D
 add_subdirectory(ble_link_note_title)
 add_subdirectory(ble_chapter_build_gate)
 add_subdirectory(ble_remote_turn_gate)
+add_subdirectory(remote_pad)
 add_subdirectory(queued_turns)
+add_subdirectory(typing_touch)
 
 add_subdirectory(${REPO_ROOT}/lib/BlePageTurner/test BlePageTurnerTests)
 
 add_test(NAME selection_buttons COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test_selection_buttons.py)
 add_test(NAME button_remap_release COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test_button_remap_release.py)
-add_test(NAME xtc_saved_page COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test_xtc_saved_page.py)
-add_test(NAME epub_saved_page COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test_epub_saved_page.py)
 add_test(NAME list_viewport COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test_list_viewport.py)
 add_test(NAME wifi_scan_retry COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test_wifi_scan_retry.py)
 add_test(NAME clipping_highlight_planes COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test_clipping_highlight_planes.py)
 add_test(NAME page_prerender_invalidation COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test_page_prerender_invalidation.py)
 add_test(NAME clipping_selection_text COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test_clipping_selection_text.py)
+add_test(NAME find_anchor_during_build COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test_find_anchor_during_build.py)
 
 add_test(NAME recursive_dictionary COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test_recursive_dictionary.py)
-add_test(NAME find_anchor_during_build COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test_find_anchor_during_build.py)
+
+# CrossDeck runtime: VM, binding and sample app tests (host only).
+add_subdirectory(${REPO_ROOT}/runtime/tests runtime_tests)

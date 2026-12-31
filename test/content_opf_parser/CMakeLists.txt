@@ -1,3 +1,5 @@
+find_package(EXPAT REQUIRED)
+
 add_executable(ContentOpfParserTest
   ContentOpfParserTest.cpp
   EncryptionManifestProbeTest.cpp
@@ -12,7 +14,7 @@ target_include_directories(ContentOpfParserTest PRIVATE
 
 target_link_libraries(ContentOpfParserTest PRIVATE
   crosspoint_test_common
-  expat_vendored
+  EXPAT::EXPAT
   GTest::gtest_main
 )
 

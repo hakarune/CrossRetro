@@ -1,25 +1,5 @@
 name: Compile Release Candidate
 
-# FORK CHANGE: this workflow does nothing useful here, and reads as though it
-# does.
-#
-# It is dispatch-only, so nothing starts it by itself, and its one job is gated
-# on a ref name beginning with `release/`. The fork's work happens on `app/*`
-# and lands on `xteink`, so dispatching it from any branch anyone actually uses
-# produces a GREEN RUN WITH ZERO JOBS -- indistinguishable, on the Actions
-# page, from a release candidate that built.
-#
-# It is not unreachable, though: `release/1.5.0` still exists on this remote,
-# inherited from upstream, and a dispatch against that ref really would run the
-# job. What it would build is the point below.
-#
-# It also builds four upstream boards (gh_release_rc, sticky, x4pro,
-# papermono) with the RC envs, none of which is what this fork ships:
-# crossplay-release.yml owns v* tags and builds gh_release_x4pro and
-# gh_release_sticky.
-#
-# Kept rather than deleted because deleting it conflicts on every sync from
-# upstream, and left exactly as upstream wrote it for the same reason.
 on:
   workflow_dispatch:
     inputs:
@@ -47,8 +27,6 @@ jobs:
             device: papermono
           - pio_env: metalio_eink4-gh_release_rc
             device: metalio_eink4
-          - pio_env: metalio_eink4_plus-gh_release_rc
-            device: metalio_eink4_plus
           - pio_env: eego_a4-gh_release_rc
             device: eego_a4
           - pio_env: picco-gh_release_rc
@@ -57,15 +35,6 @@ jobs:
             device: onepage
           - pio_env: ws397-gh_release_rc
             device: ws397
-          - pio_env: m5paper_v11-gh_release_rc
-            device: m5paper
-          - pio_env: lilygo_t5s3-gh_release_rc
-            device: lilygo
-          - pio_env: papers3-gh_release_rc
-            device: papers3
-    env:
-      # The ESP32-S31 platform needs PlatformIO Core 6.2.
-      PIO_CORE_VERSION: ${{ matrix.device == 'metalio_eink4_plus' && '6.2.0' || '6.1.19' }}
     steps:
       - name: Set artifact name
         id: artifact
@@ -76,7 +45,7 @@ jobs:
             echo "::error::Enter a release name of 1–200 characters using letters, digits, dots, underscores, or hyphens."
             exit 1
           fi
-          echo "name=crosspoint-${RELEASE_NAME}-${{ matrix.device }}" >> "$GITHUB_OUTPUT"
+          echo "name=crossretro-${RELEASE_NAME}-${{ matrix.device }}" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@v6
         with:
@@ -94,7 +63,7 @@ jobs:
 
       - name: Install PlatformIO Core
         run: |
-          uv pip install --system -U https://github.com/pioarduino/platformio-core/archive/refs/tags/v${PIO_CORE_VERSION}.zip
+          uv pip install --system -U https://github.com/pioarduino/platformio-core/archive/refs/tags/v6.1.19.zip
           # platform-espressif32's builder/main.py imports these unconditionally; its own
           # penv bootstrap (builder/penv_setup.py) is supposed to install them automatically
           # but isn't picking them up reliably in this runner image, so pin them explicitly.
@@ -107,8 +76,8 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.platformio
-          key: pio-v3-${{ runner.os }}-${{ matrix.pio_env }}-${{ hashFiles('platformio.ini', 'scripts/patch_pioarduino_cache.py') }}
-          restore-keys: pio-v3-${{ runner.os }}-${{ matrix.pio_env }}-
+          key: pio-v2-${{ runner.os }}-${{ hashFiles('platformio.ini', 'scripts/patch_pioarduino_cache.py') }}
+          restore-keys: pio-v2-${{ runner.os }}-
 
       - name: Pin pioarduino core inside the platform penv
         run: |
@@ -117,7 +86,7 @@ jobs:
           # ~/.platformio/penv. Keep that core on the same version as the outer core.
           # See https://github.com/pioarduino/platform-espressif32/issues/529
           pio pkg install -e ${{ matrix.pio_env }}
-          uv pip install --python ~/.platformio/penv/bin/python "pioarduino==${PIO_CORE_VERSION}"
+          uv pip install --python ~/.platformio/penv/bin/python "pioarduino==6.1.19"
           ~/.platformio/penv/bin/pio --version
 
       - name: Build CrossPoint Release Candidate

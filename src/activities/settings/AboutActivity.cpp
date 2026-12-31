@@ -103,8 +103,6 @@ const char* displayControllerName(const BoardConfig::DisplayController c) {
       return "UC8179";
     case BoardConfig::DisplayController::UC8279C:
       return "UC8279C";
-    case BoardConfig::DisplayController::Epdiy:
-      return "EPDiy";
   }
   return "?";
 }
@@ -159,7 +157,7 @@ void AboutActivity::onEnter() {
     rowValues_[ITEM_UID] = "Error.";
   }
 #endif
-  rowValues_[ITEM_FIRMWARE] = CROSSPOINT_VERSION;
+  rowValues_[ITEM_FIRMWARE] = "CrossRetro " CROSSRETRO_VERSION;
   snprintf(buf, sizeof(buf), "%s rev %u", ESP.getChipModel(), static_cast<unsigned>(ESP.getChipRevision()));
   rowValues_[ITEM_CHIP] = buf;
   snprintf(buf, sizeof(buf), "%u MB", static_cast<unsigned>(ESP.getFlashChipSize() / (1024u * 1024u)));

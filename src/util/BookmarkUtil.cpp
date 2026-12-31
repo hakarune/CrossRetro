@@ -1,13 +1,7 @@
 #include "BookmarkUtil.h"
 
 #include <Utf8.h>
-#if __has_include(<mbedtls/sha256.h>)
 #include <mbedtls/sha256.h>
-#else
-// mbedTLS 4 (ESP-IDF 6) moved the one-shot SHA-256 API behind this opt-in.
-#define MBEDTLS_DECLARE_PRIVATE_IDENTIFIERS
-#include <mbedtls/private/sha256.h>
-#endif
 
 #include <algorithm>
 #include <cstdio>
@@ -31,11 +25,15 @@ std::string BookmarkUtil::getBookmarkPath(const std::string& bookPath) {
 }
 
 std::string BookmarkUtil::sanitizeBookmarkSummary(std::string summary) {
-  // This used to collapse runs of whitespace and then DELETE the newlines that
-  // survived, which joined the words either side of every line break: a summary
-  // reading "call me\nIshmael" was stored as "call meIshmael". EPUB body text
-  // is wrapped, so that fired on most bookmarks rather than on a rare one.
-  summary = utf8CollapseWhitespace(summary);
+  summary.erase(
+      std::unique(summary.begin(), summary.end(), [](char a, char b) { return std::isspace(a) && std::isspace(b); }),
+      summary.end());
+  summary.erase(std::remove(summary.begin(), summary.end(), '\n'), summary.end());
+  summary.erase(summary.begin(),
+                std::find_if(summary.begin(), summary.end(), [](unsigned char ch) { return !std::isspace(ch); }));
+  summary.erase(
+      std::find_if(summary.rbegin(), summary.rend(), [](unsigned char ch) { return !std::isspace(ch); }).base(),
+      summary.end());
   // Cut on a character boundary; this also drops a split character left by older firmware.
   summary.resize(utf8SafeTruncateBuffer(summary.data(), std::min<int>(summary.size(), 72)));
   return summary;

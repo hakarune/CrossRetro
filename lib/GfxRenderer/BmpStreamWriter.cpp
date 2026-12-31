@@ -33,16 +33,14 @@ BmpStreamWriter::BmpStreamWriter() = default;
 BmpStreamWriter::~BmpStreamWriter() = default;
 
 bool BmpStreamWriter::begin(Print& output, const int width, const int height, const bool oneBit,
-                            const bool originalThresholds, const bool gray8) {
+                            const bool originalThresholds) {
   if (width <= 0 || height <= 0) return false;
 
   this->output = &output;
   this->width = width;
   this->height = height;
-  this->oneBit = oneBit && !gray8;
-  this->gray8 = gray8;
-  const int bitsPerPixel = gray8 ? 8 : (this->oneBit ? 1 : 2);
-  bytesPerRow = (width * bitsPerPixel + 31) / 32 * 4;
+  this->oneBit = oneBit;
+  bytesPerRow = (width * (oneBit ? 1 : 2) + 31) / 32 * 4;
 
   packedRow = makeUniqueNoThrow<uint8_t[]>(bytesPerRow);
   if (!packedRow) {
@@ -50,13 +48,13 @@ bool BmpStreamWriter::begin(Print& output, const int width, const int height, co
     return false;
   }
 
-  if (this->oneBit) {
+  if (oneBit) {
     atkinson1BitDitherer = makeUniqueNoThrow<Atkinson1BitDitherer>(width);
     if (!atkinson1BitDitherer || !atkinson1BitDitherer->isValid()) {
       LOG_ERR("BMP", "OOM: 1-bit ditherer");
       return false;
     }
-  } else if (!gray8) {
+  } else {
     atkinsonDitherer = makeUniqueNoThrow<AtkinsonDitherer>(width, originalThresholds);
     if (!atkinsonDitherer || !atkinsonDitherer->isValid()) {
       LOG_ERR("BMP", "OOM: 2-bit ditherer");
@@ -64,7 +62,7 @@ bool BmpStreamWriter::begin(Print& output, const int width, const int height, co
     }
   }
 
-  if (!writeBmpHeader(output, width, height, bitsPerPixel, BmpRowOrder::TopDown)) {
+  if (!writeBmpHeader(output, width, height, oneBit ? 1 : 2, BmpRowOrder::TopDown)) {
     LOG_ERR("BMP", "Failed to write BMP header");
     return false;
   }
@@ -75,9 +73,7 @@ bool BmpStreamWriter::writeRow(const uint8_t* grayRow, const int y) {
   if (!output || !grayRow || y < 0 || y >= height) return false;
   memset(packedRow.get(), 0, bytesPerRow);
 
-  if (gray8) {
-    for (int x = 0; x < width; x++) packedRow[x] = adjustPixel(grayRow[x]);
-  } else if (oneBit) {
+  if (oneBit) {
     for (int x = 0; x < width; x++) {
       packedRow[x / 8] |= atkinson1BitDitherer->processPixel(grayRow[x], x) << (7 - x % 8);
     }

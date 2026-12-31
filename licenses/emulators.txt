@@ -1,0 +1,38 @@
+The emulators built into CrossRetro (src/apps_local/) use code under the MIT license from:
+
+Peanut-GB, https://github.com/deltabeard/Peanut-GB
+Copyright (c) 2018-2023 Mahyar Koshkouei
+  the Game Boy core, lib/PeanutGB
+
+Walnut-CGB, https://github.com/Mr-PauI
+Copyright (c) 2025-2026 Mr. Paul
+  the Game Boy Color core, lib/WalnutCGB, derived from Peanut-GB
+
+SameBoy, https://github.com/LIJI32/SameBoy
+Copyright (c) 2015-2019 Lior Halphon
+  parts of both cores, marked there
+
+Ink-boy, https://github.com/hellominecraft913-dev/Ink-boy
+by thebitsworld
+  the Game Boy app that ours is a port of
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to
+deal in the Software without restriction, including without limitation the
+rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
+sell copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+IN THE SOFTWARE.
+
+Their screens use the fonts Jersey 25 and Instrument Serif, under the SIL Open Font License 1.1:
+OFL-Jersey25.txt and OFL-InstrumentSerif.txt.

@@ -12,6 +12,7 @@
 #include "ProgressFile.h"
 #include "ReaderActivity.h"
 #include "ReaderUtils.h"
+#include "util/RefreshModePolicy.h"
 #include "XtcReaderChapterSelectionActivity.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
@@ -179,8 +180,6 @@ void XtcReaderActivity::renderPage() {
   const uint16_t maxSrcY = pageHeight;
 
   if (bitDepth == 2) {
-    // XTC pages are rendered for the panel: draw them in physical pixels.
-    const GfxRenderer::PhysicalScope physical(renderer);
     const size_t planeSize = static_cast<size_t>(pageWidth) * ((static_cast<size_t>(pageHeight) + 7) / 8);
     const uint8_t* plane1 = pageBuffer;
     const uint8_t* plane2 = pageBuffer + planeSize;
@@ -211,14 +210,14 @@ void XtcReaderActivity::renderPage() {
       // Combined-base panels (Paper Mono) instead defer the base so the gray
       // planes below join it in one waveform.
       if (renderer.grayscaleCapabilities().base == HalDisplay::GrayscaleBase::Combined) {
-        renderer.displayGrayscaleBase(HalDisplay::HALF_REFRESH);
+        renderer.displayGrayscaleBase(refreshmode::pageRefreshMode(pagesUntilFullRefresh));
       } else {
-        renderer.displayBuffer(HalDisplay::HALF_REFRESH);
+        renderer.displayBuffer(refreshmode::pageRefreshMode(pagesUntilFullRefresh));
         renderer.preconditionGrayscale();
       }
-      pagesUntilFullRefresh = SETTINGS.getRefreshFrequency();
+      pagesUntilFullRefresh = refreshmode::pageFullRefreshInterval();
     } else {
-      renderer.displayGrayscaleBase(HalDisplay::FAST_REFRESH);
+      renderer.displayGrayscaleBase(refreshmode::pageRefreshMode(pagesUntilFullRefresh));
       pagesUntilFullRefresh--;
     }
 
@@ -262,7 +261,6 @@ void XtcReaderActivity::renderPage() {
     markPageRendered();
     return;
   } else {
-    const GfxRenderer::PhysicalScope physical(renderer);
     const size_t srcRowBytes = (pageWidth + 7) / 8;
 
     for (uint16_t srcY = 0; srcY < maxSrcY; srcY++) {
@@ -332,13 +330,8 @@ void XtcReaderActivity::onReturnFromEndOfBook() {
   }
 }
 
-void XtcReaderActivity::saveProgress() {
+void XtcReaderActivity::saveProgress() const {
   if (!xtc) return;
-  // Page 0 may only mean that the saved page could not be read. Keep that file until a page is turned.
-  if (!progressKnown && currentPage == 0 && Storage.exists((xtc->getCachePath() + "/progress.bin").c_str())) {
-    LOG_ERR("XTC", "Saved page could not be read; keeping it");
-    return;
-  }
   uint8_t data[4];
   data[0] = currentPage & 0xFF;
   data[1] = (currentPage >> 8) & 0xFF;
@@ -346,9 +339,7 @@ void XtcReaderActivity::saveProgress() {
   data[3] = (currentPage >> 24) & 0xFF;
   if (!ProgressFile::writeAtomic(xtc->getCachePath(), data, sizeof(data))) {
     LOG_ERR("XTC", "Failed to save progress: page %lu", currentPage);
-    return;
   }
-  progressKnown = true;
 }
 
 void XtcReaderActivity::loadProgress() {
@@ -357,7 +348,6 @@ void XtcReaderActivity::loadProgress() {
   if (Storage.openFileForRead("XTC", xtc->getCachePath() + "/progress.bin", f)) {
     uint8_t data[4];
     if (f.read(data, 4) == 4) {
-      progressKnown = true;
       currentPage = data[0] | (data[1] << 8) | (data[2] << 16) | (data[3] << 24);
       if (currentPage >= xtc->getPageCount() && xtc->getPageCount() > 0) {
         currentPage = xtc->getPageCount() - 1;

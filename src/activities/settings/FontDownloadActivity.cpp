@@ -16,7 +16,6 @@
 #include <cstdint>
 #include <cstring>
 
-#include "DevMode.h"
 #include "CrossPointSettings.h"
 #include "FontManifestReader.h"
 #include "MappedInputManager.h"
@@ -85,10 +84,7 @@ void FontDownloadActivity::onEnter() {
 void FontDownloadActivity::onExit() {
   Activity::onExit();
 
-  // Not ours to put down if Developer Mode brought it up: this branch reboots
-  // the device, and doing that every time the font downloader exits while dev mode
-  // is on is indistinguishable from a crash.
-  if (WiFi.getMode() != WIFI_MODE_NULL && !devmode::holdsRadio()) {
+  if (WiFi.getMode() != WIFI_MODE_NULL) {
     WiFi.disconnect(false);
     delay(30);
     silentRestart();
@@ -182,8 +178,7 @@ bool FontDownloadActivity::fetchAndParseManifest() {
   // TLS buffers and the full JSON string in RAM simultaneously.
   static constexpr const char* MANIFEST_TMP = "/fonts_manifest.tmp";
 
-  if (ESP.getFreeHeap() < HttpDownloader::MIN_TLS_FREE_HEAP ||
-      ESP.getMaxAllocHeap() < HttpDownloader::MIN_TLS_MAX_ALLOC) {
+  if (!HttpDownloader::hasMemoryForTls()) {
     LOG_ERR("FONT", "Low heap for manifest (%u free, %u max block)", ESP.getFreeHeap(), ESP.getMaxAllocHeap());
     errorMessage_ = tr(STR_MEMORY_ERROR);
     return false;
@@ -636,8 +631,7 @@ void FontDownloadActivity::downloadFamily(ManifestFamily& family) {
 
   // Check before touching the family directory so a failed update leaves the
   // installed family unchanged.
-  if (ESP.getFreeHeap() < HttpDownloader::MIN_TLS_FREE_HEAP ||
-      ESP.getMaxAllocHeap() < HttpDownloader::MIN_TLS_MAX_ALLOC) {
+  if (!HttpDownloader::hasMemoryForTls()) {
     LOG_ERR("FONT", "Low heap for download (%u free, %u max block)", ESP.getFreeHeap(), ESP.getMaxAllocHeap());
     RenderLock lock(*this);
     state_ = ERROR;

@@ -21,7 +21,7 @@
 #include "clippings/SelectionGeometry.h"
 #include "components/UIScale.h"
 #include "components/UITheme.h"
-#include "util/DictionaryRegistry.h"
+#include "util/QuickRefresh.h"
 #include "util/WordSelectionInput.h"
 
 using Input = WordSelectionInput;
@@ -32,6 +32,7 @@ constexpr int TOUCH_DRAG_MOVEMENT_PX = 4;
 constexpr unsigned long TOUCH_PAGE_ADVANCE_HOLD_MS = 1000;
 constexpr int TOUCH_PAGE_END_DWELL_SLOP_PX = 8;
 constexpr ClippingResult::Action SELECTION_ACTIONS[] = {ClippingResult::Action::Lookup, ClippingResult::Action::Clip,
+                                                        ClippingResult::Action::Note, ClippingResult::Action::Find,
                                                         ClippingResult::Action::Bookmark};
 
 const char* cleanWordStart(const char* text) {
@@ -73,9 +74,7 @@ ClipSelectionActivity::ClipSelectionActivity(GfxRenderer& renderer, MappedInputM
 
 void ClipSelectionActivity::onEnter() {
   Activity::onEnter();
-  std::string dictionaryPath;
-  lookupAvailable =
-      mode == Mode::DefinitionLookup || DictionaryRegistry::resolveBasePath(SETTINGS.dictionaryName, dictionaryPath);
+  lookupAvailable = true;  // with no dictionary on the card, the reader offers to download one
   fontId = SETTINGS.getReaderFontId();
   lineHeight = renderer.getLineHeight(fontId);
   const bool extracted = extractWords();
@@ -698,6 +697,7 @@ Rect ClipSelectionActivity::actionRect() const {
   const int font = uiScaleSpec().smallFontId;
   const int labelWidth =
       std::max({renderer.getTextWidth(font, tr(STR_LOOKUP)), renderer.getTextWidth(font, tr(STR_CLIP)),
+                renderer.getTextWidth(font, tr(STR_NOTE)), renderer.getTextWidth(font, tr(STR_BOOK_SEARCH_WORD)),
                 renderer.getTextWidth(font, tr(STR_BOOKMARK_OPTION))});
   const int padding = metrics.menuSpacing;
   const int count = actionCount();
@@ -805,6 +805,7 @@ bool ClipSelectionActivity::renderIncremental() {
       tr(STR_BACK), rangeStart < 0 ? tr(STR_SELECT) : (isLookup() ? tr(STR_LOOKUP) : tr(STR_DONE)), tr(STR_DIR_LEFT),
       tr(STR_DIR_RIGHT));
   GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
+  const QuickRefreshScope quick;
   renderer.displayBuffer(HalDisplay::FAST_REFRESH);
   lastRenderedSelected = selected;
   lastRenderedRangeStart = rangeStart;
@@ -865,6 +866,7 @@ void ClipSelectionActivity::render(RenderLock&&) {
       tr(STR_BACK), rangeStart < 0 ? tr(STR_SELECT) : (isLookup() ? tr(STR_LOOKUP) : tr(STR_DONE)), tr(STR_DIR_LEFT),
       tr(STR_DIR_RIGHT));
   GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
+  const QuickRefreshScope quick;
   renderer.displayBuffer();
 
   lastRenderedPageOffset = currentPageOffset;

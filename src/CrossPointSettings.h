@@ -10,7 +10,6 @@
 
 #include <cstdint>
 
-#include "BoardFontSizes.h"
 #include "util/HomeButtonInput.h"
 #include "util/PowerButtonInput.h"
 #include "util/TapZones.h"
@@ -32,11 +31,8 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
     BLANK = 5,
     QUICK_RESUME = 6,
     TRANSPARENT_CUSTOM = 7,
-    // CrossPlay: the note chosen in Notes, drawn live (apps_local/notes/NotesSleep.h).
-    // 8 is what devices already have saved, so it keeps 8; upstream's
-    // COVER_TRANSPARENT (8 in CrossPoint) takes the next value here.
-    NOTE = 8,
-    COVER_TRANSPARENT = 9,
+    COVER_TRANSPARENT = 8,
+    WIDGETS = 9,
     SLEEP_SCREEN_MODE_COUNT
   };
   enum SLEEP_SCREEN_COVER_MODE { FIT = 0, CROP = 1, SLEEP_SCREEN_COVER_MODE_COUNT };
@@ -117,7 +113,7 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   // Legacy 1.4-and-earlier files stored a 0..3 SMALL/MEDIUM/LARGE/EXTRA_LARGE
   // slot; fromJson() folds that range up (see LEGACY_FONT_SIZE_MAX).
   static constexpr uint8_t LEGACY_FONT_SIZE_MAX = 3;
-  static constexpr uint8_t DEFAULT_FONT_POINT_SIZE = scaledFontPointSize(14);
+  static constexpr uint8_t DEFAULT_FONT_POINT_SIZE = 14;
   // Line height as a percent of font size.
   enum LINE_COMPRESSION {
     LINE_SPACING_100 = 0,
@@ -146,6 +142,16 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
     SLEEP_15_MIN = 3,
     SLEEP_30_MIN = 4,
     SLEEP_TIMEOUT_COUNT
+  };
+
+  // Overall screen refresh mode (roadmap phase 1): how menus and pages
+  // choose waveforms, anti-aliasing and full refreshes.
+  enum REFRESH_MODE {
+    REFRESH_MODE_SUPER = 0,
+    REFRESH_MODE_FAST = 1,
+    REFRESH_MODE_NORMAL = 2,
+    REFRESH_MODE_PRISTINE = 3,
+    REFRESH_MODE_COUNT
   };
 
   // E-ink refresh frequency (pages between full refreshes).
@@ -177,6 +183,9 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
     SHORT_PWRBTN_COUNT
   };
 
+  enum APP_VIEW { APP_VIEW_ICONS = 0, APP_VIEW_LIST = 1 };
+  enum LIBRARY_VIEW { LIBRARY_VIEW_LIST = 0, LIBRARY_VIEW_COVERS = 1 };
+
   // Long-press Confirm action while reading an EPUB. Persisted values are stable;
   // SettingsList maps them to the device-specific option list shown to the user.
   enum LONG_PRESS_MENU_FUNCTION {
@@ -202,18 +211,13 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   };
 
   // UI Theme
-  enum UI_THEME {
-    CLASSIC = 0,
-    LYRA = 1,
-    LYRA_3_COVERS = 2,
-    ROUNDEDRAFF = 3,
-    COVER_GRID = 4,
-    // fork-local: CrossNext appearances, in homestyles::Style order.
-    CAROUSEL = 5,
-    FRAMED = 6,
-    CAROUSEL2 = 7,
-    BOOKSHELF = 8
-  };
+  // Which screen Home is: the theme's own, the current book with reading stats, or the library on shelves.
+  enum HOME_SCREEN { HOME_SIMPLE = 0, HOME_READING = 1, HOME_BOOKSHELF = 2, HOME_WIDGETS = 3, HOME_GAMES = 4, HOME_SCREEN_COUNT };
+  // What a shelf of the Bookshelf holds; the same values as shelf::GroupBy.
+  enum SHELF_ORDER { SHELF_BY_AUTHOR = 0, SHELF_BY_SERIES = 1, SHELF_BY_FOLDER = 2, SHELF_ORDER_COUNT };
+  // What the Bookshelf's books stand on; the same values as shelfviews::Look.
+  enum SHELF_LOOK { SHELF_SIMPLE = 0, SHELF_DARK_WOOD = 1, SHELF_LIGHT_WOOD = 2, SHELF_LOOK_COUNT };
+  enum UI_THEME { CLASSIC = 0, LYRA = 1, LYRA_3_COVERS = 2, ROUNDEDRAFF = 3, COVER_GRID = 4 };
 
   // Image rendering in EPUB reader. IMAGES_DISPLAY_BW lays images out like
   // IMAGES_DISPLAY but draws them as a B/W dither, so image pages skip the
@@ -258,12 +262,32 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint8_t sleepScreenCoverMode = FIT;
   // Sleep screen cover filter
   uint8_t sleepScreenCoverFilter = NO_FILTER;
+  // The widgets sleep screen (sleepwidgets::Layout and ::Widget), what it took
+  // the place of, and its picture; an empty path shuffles.
+  uint8_t sleepScreenBeforeWidgets = DARK;
+  uint8_t widgetLayout = 0;
+  uint8_t widgetSlots[3] = {1, 2, 3};
+  char widgetPicture[280] = "";  // the folder and the longest name a card allows
+  // The same for the Home screen of widgets, and the collection its shelf (or
+  // the sleep screen's) shows; empty for the favorites.
+  uint8_t homeBeforeWidgets = 0;
+  uint8_t homeWidgetLayout = 0;
+  uint8_t homeWidgetSlots[3] = {3, 8, 2};
+  char widgetShelf[41] = "";
+  // The end of a book: CrossDeck's own card (endcards::Style and ::Part), the app that takes its
+  // place ("" for none), and the apps the reader was asked about (pluginevents::EndCardApp::id).
+  uint8_t endCard = 0;
+  uint8_t endCardParts = 31;
+  uint8_t endCardSave = 0;  // as a picture in /End Cards
+  char endCardApp[24] = "";
+  uint32_t endCardsAsked[8] = {};
   // Status bar settings
   uint8_t statusBarChapterPageCount = 1;
   uint8_t statusBarBookProgressPercentage = 1;
   uint8_t statusBarProgressBar = HIDE_PROGRESS;
   uint8_t statusBarProgressBarThickness = PROGRESS_BAR_NORMAL;
   uint8_t statusBarTitle = CHAPTER_TITLE;
+  uint8_t statusBarTimeLeft = 1;  // CrossDeck: reading time left in the chapter, after the title
   uint8_t statusBarBattery = 1;
   uint8_t xtcStatusBarMode = XTC_STATUS_BAR_HIDE;
   // Clock display in status bar (any board whose RTC probe succeeds)
@@ -303,10 +327,6 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint8_t homeButtonTapAction = static_cast<uint8_t>(HomeButtonAction::Home);
   uint8_t homeButtonDoubleTapAction = static_cast<uint8_t>(HomeButtonAction::ToggleFrontlight);
   uint8_t homeButtonLongPressAction = static_cast<uint8_t>(HomeButtonAction::ReaderMenu);
-  // Metalio E-Ink4-Plus side shortcut key (BOOT). Tap stays Confirm, as before it was configurable.
-  uint8_t shortcutButtonTapAction = static_cast<uint8_t>(HomeButtonAction::Confirm);
-  uint8_t shortcutButtonDoubleTapAction = static_cast<uint8_t>(HomeButtonAction::Ignore);
-  uint8_t shortcutButtonLongPressAction = static_cast<uint8_t>(HomeButtonAction::Ignore);
   // EPUB reading orientation settings
   // 0 = portrait (default), 1 = landscape clockwise, 2 = inverted, 3 = landscape counter-clockwise
   uint8_t orientation = PORTRAIT;
@@ -329,7 +349,11 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint8_t paragraphAlignment = JUSTIFIED;
   // Auto-sleep timeout setting (default 10 minutes). Legacy sleepTimeout enum values are migration-only.
   uint8_t sleepTimeoutMinutes = 10;
-  // E-ink refresh frequency (default 15 pages)
+  // How the screen refreshes (REFRESH_MODE)
+  uint8_t refreshMode = REFRESH_MODE_NORMAL;
+#if defined(CROSSDECK_TURBO) && CROSSDECK_TURBO
+  uint8_t turbo = 0;  // RAM-only in practice: reset to 0 at every boot
+#endif
   uint8_t refreshFrequency = REFRESH_15;
   uint8_t hyphenationEnabled = 0;
 
@@ -338,7 +362,8 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   static constexpr uint8_t SCREEN_MARGIN_MAX = 40;
   static constexpr uint8_t SCREEN_MARGIN_STEP = 5;
   uint8_t screenMargin = SCREEN_MARGIN_MIN;
-  // OPDS download destination folder ("" = SD root). Global; edited from the
+  // OPDS download destination folder ("" = Books/opds, or the SD root without a
+  // Books folder; "/" = SD root; see util/BookFolders.h). Global; edited from the
   // OPDS server list. Persisted via a category-less row in
   // SettingsList.cpp, so it stays out of the on-device Settings screen.
   char opdsDownloadFolder[64] = "";
@@ -355,6 +380,16 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint8_t longPressMenuFunction = LP_MENU_DISABLED;
   // UI Theme
   uint8_t uiTheme = LYRA;
+  // Home screen (HOME_SCREEN)
+  uint8_t homeScreen = HOME_SIMPLE;
+  // Bookshelf shelves (SHELF_ORDER)
+  uint8_t shelfOrder = SHELF_BY_AUTHOR;
+  // Bookshelf theme (SHELF_LOOK)
+  uint8_t shelfLook = SHELF_SIMPLE;
+  // Games, Apps, Kids and the store as pictures or rows (APP_VIEW)
+  uint8_t appView = APP_VIEW_ICONS;
+  // Library as rows or book covers (LIBRARY_VIEW)
+  uint8_t libraryView = LIBRARY_VIEW_LIST;
   // Sunlight fading compensation
   uint8_t fadingFix = 0;
   // The fading fix compensates the X4/X3 grayscale waveforms; other boards never get it.
@@ -384,6 +419,7 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   char dictionaryName[128] = "";
   // Save successful dictionary lookups to vocabulary history (default off).
   uint8_t vocabularyHistoryEnabled = 0;
+  uint8_t recapEnabled = 1;  // CrossDeck: "Last time you were here" after a few days away
   // Master switch for all SD-card plugin discovery/execution. New installs keep
   // this disabled; settings migration enables it when pre-existing plugin files
   // are found so a firmware update never silently disables an existing setup.
@@ -401,20 +437,14 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   uint8_t libraryRecentOpenedOnly = 0;
   // Remove a book from the Recent Books list when its End-of-Book screen is reached (0 = off, 1 = on)
   uint8_t removeReadBooksFromRecents = 0;
+  // Make the Kids shelf the whole Home screen (0 = off, 1 = on)
+  uint8_t kidsHome = 0;
+  // Library: 0 = the Books and Read folders, 1 = every folder on the card
+  uint8_t libraryAllFolders = 0;
   // Move epub to /Read/ folder on SD card when finished (0 = disabled, 1 = enabled)
   uint8_t moveFinishedToReadFolder = 0;
   // Short press Back goes to file browser instead of home (0 = disabled, 1 = enabled)
   uint8_t backShortToFileBrowser = 0;
-  // Developer Mode (0 = off, 1 = on). While on, the device joins its last Wi-Fi
-  // network at boot and keeps a paired-only control server up, so it can be
-  // reflashed and driven without a cable. Off is the shipped default and turns
-  // all of it off again; see src/DevMode.h.
-  uint8_t devMode = 0;
-  // Show US-centric questions in Trivia (0 = hidden, 1 = shown). The pack ships
-  // international by default -- the levels are calibrated for an international
-  // table -- and this opts a US player back into the US-centric questions,
-  // which Trivia's chooser reads through Chooser::next(allowUsCentric).
-  uint8_t triviaShowUsCentric = 0;
   // Image rendering mode in EPUB reader
   uint8_t imageRendering = IMAGES_DISPLAY;
   // Tilt-based page turning (X3 only — requires QMI8658 IMU)
@@ -435,11 +465,7 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   // Frontlight quick-panel state. Category-less SettingsList entries persist
   // these without adding them to the regular Settings screen.
   uint8_t frontlightBrightness = 60;
-#if FREEINK_DEVICE_METALIO_EINK4_PLUS
-  uint8_t frontlightWarmth = 75;  // 0 = cool .. 100 = warm; users found 50 too cool on the Plus
-#else
   uint8_t frontlightWarmth = 50;  // 0 = cool .. 100 = warm
-#endif
   uint8_t frontlightOn = 0;
   // Restore the saved on/off state after a normal boot or wake. Brightness and
   // warmth are always remembered even when this is disabled.
@@ -515,6 +541,7 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
     bool showChapterPageCount = false;
     bool showBookProgressPercent = false;
     uint8_t titleMode = HIDE_TITLE;  // STATUS_BAR_TITLE
+    bool showTimeLeft = false;       // alone it does not bring up the text lane
     bool showBattery = false;
     bool showBatteryPercent = false;
     uint8_t clockMode = STATUS_BAR_CLOCK_HIDE;  // STATUS_BAR_CLOCK_MODE

@@ -11,6 +11,7 @@
 #include "HapticFeedback.h"
 #include "MappedInputManager.h"
 #include "components/UITheme.h"
+#include "util/QuickRefresh.h"
 
 namespace {
 constexpr unsigned long WORD_REPEAT_START_MS = 500;
@@ -163,12 +164,12 @@ bool EpubReaderFootnoteSelectActivity::drawHighlightWithSnapshot() {
 
 void EpubReaderFootnoteSelectActivity::render(RenderLock&&) {
   // Differential fast path: only the highlight moved and the framebuffer still
-  // holds a clean page. Not in a gray frame: the snapshot has no gray levels.
-  if (cursorActive && !renderer.grayFrameActive() && snapshotIdx >= 0 && !footnoteLinks.empty() &&
-      selected != snapshotIdx) {
+  // holds a clean page.
+  if (cursorActive && snapshotIdx >= 0 && !footnoteLinks.empty() && selected != snapshotIdx) {
     renderer.writeFramebufferRegion(snapshotX, snapshotY, snapshotW, snapshotH, snapshot.get());
     if (drawHighlightWithSnapshot()) {
       drawHints();
+      const QuickRefreshScope quick;
       renderer.displayBuffer(HalDisplay::FAST_REFRESH);
       return;
     }
@@ -194,5 +195,6 @@ void EpubReaderFootnoteSelectActivity::render(RenderLock&&) {
 
   drawHints();
 
+  const QuickRefreshScope quick;
   renderer.displayBuffer(HalDisplay::FAST_REFRESH);
 }

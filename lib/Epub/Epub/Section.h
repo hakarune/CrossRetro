@@ -22,9 +22,6 @@ class Section {
   HalFile file;
 
   void writeSectionFileHeader(const ReaderRenderSpec& spec);
-  // The spec a build and its cache really use: a standalone document forces
-  // images off.
-  ReaderRenderSpec effectiveSpec(const ReaderRenderSpec& requested) const;
   uint32_t onPageComplete(std::unique_ptr<Page> page);
 
   // Page-offset table entry, kept in RAM while an incremental build is running so
@@ -60,14 +57,6 @@ class Section {
     uint32_t smoothedAtConsumed = 0;
   };
   std::unique_ptr<BuildContext> build_;
-  // Set by the standalone constructor: a document that is already an HTML file
-  // on the card, with no Epub behind it. Empty when built from an Epub.
-  std::string standaloneHtmlPath_;
-  std::string standaloneCacheDir_;
-  std::vector<std::string> standaloneAnchors_;
-  // The language a standalone document is hyphenated in (an Epub says its own).
-  std::string standaloneLanguage_ = "en";
-  bool captureFootnotes_ = true;
   // The next spine item, laid out while this one is read (stepAhead). Owned here so that every
   // path that lets go of this section also saves what the next one has so far.
   std::unique_ptr<Section> next_;
@@ -108,17 +97,7 @@ class Section {
   // Constructor and destructor are out-of-line: BuildContext holds a unique_ptr to the
   // forward-declared ChapterHtmlSlimParser, whose full definition is only visible in the .cpp.
   explicit Section(const std::shared_ptr<Epub>& epub, int spineIndex, GfxRenderer& renderer);
-  // A standalone document: htmlPath is an existing XHTML file, cacheDir receives
-  // sections/<index>.bin, and every id in sectionAnchors starts a fresh page.
-  // No zip, no CSS, no images (the section forces that in the spec it uses),
-  // and no footnote entries unless captureFootnotes. The Wikipedia app lays out an
-  // article this way; nothing else about the section changes.
-  Section(std::string htmlPath, std::string cacheDir, int index, GfxRenderer& renderer,
-          std::vector<std::string> sectionAnchors, bool captureFootnotes);
   ~Section();
-  // A standalone document's language, for hyphenation ("de" breaks
-  // "Bundespräsidenten" as Bun-des-prä-si-den-ten, not as English would).
-  void setStandaloneLanguage(std::string lang) { standaloneLanguage_ = std::move(lang); }
   bool loadSectionFile(const ReaderRenderSpec& spec);
   bool clearCache() const;
   bool createSectionFile(const ReaderRenderSpec& spec, const std::function<void()>& popupFn = nullptr);

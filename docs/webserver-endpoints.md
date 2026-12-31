@@ -8,10 +8,8 @@ available while CrossPoint Reader is in File Transfer or Calibre Wireless mode.
 - UDP discovery listener: port 8134
 - WebDAV: port 80, handled by the same HTTP server
 
-Examples use `crosspoint.local`. **On CrossPlay the device answers to
-`crossplay.local` instead** -- this page is upstream's and is kept unedited so
-merges stay cheap, so substitute the host in every example below. If mDNS does
-not resolve on your network, use the IP address shown on the device screen.
+Examples use `crosspoint.local`. If mDNS does not resolve on your network, use
+the IP address shown on the device screen.
 
 ## HTTP Pages
 
@@ -52,9 +50,7 @@ Response:
   "freeHeap": 123456,
   "uptime": 3600,
   "embeddedFonts": false,
-  "device": "X4",
-  "screenWidth": 480,
-  "screenHeight": 800
+  "device": "X4"
 }
 ```
 
@@ -71,9 +67,7 @@ Response:
 | `uptime` | number | Seconds since boot |
 | `embeddedFonts` | boolean | `true` when the firmware can render TrueType/OpenType fonts embedded in EPUBs (PSRAM boards); the EPUB optimizer then keeps the embedded fonts the device can load |
 | `deviceId` | string | With `?plugin=<name>`: 64 hex chars, stable per device and plugin (SHA-256 of an on-device NVS secret and the name); omitted if NVS is unavailable |
-| `device` | string | The board name: `"X3"`/`"X4"` on the C3 builds, otherwise the `BoardConfig` name such as `"xteink_x4_pro"` |
-| `screenWidth` | number | Panel's short edge in pixels (portrait width); the Files page sizes optimized EPUB images to it on boards it has no built-in profile for |
-| `screenHeight` | number | Panel's long edge in pixels (portrait height) |
+| `device` | string | `"X3"` or `"X4"` hardware detection |
 
 ## File Management
 
@@ -310,9 +304,8 @@ Applied 2 setting(s)
 ### `GET /api/fonts`
 
 Lists installed SD-card font families. On devices that load TTF/OTF/TTC files,
-these families appear with `sizes: [0]`. The `0` means the font supports every whole
-point size in the reader’s selectable range, from 8 pt up to a device-dependent
-maximum.
+these families appear with `sizes: [0]`. The `0` means that the font file has
+no fixed point size; the reader offers 12, 14, 16, and 18 pt.
 
 ```bash
 curl http://crosspoint.local/api/fonts

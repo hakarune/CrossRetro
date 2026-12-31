@@ -11,7 +11,6 @@
 #include <algorithm>
 #include <cassert>
 
-#include "DevMode.h"
 #include "Epub/Section.h"
 #include "EpubReaderUtils.h"
 #include "KOReaderCredentialStore.h"
@@ -315,9 +314,7 @@ void KOReaderSyncActivity::performUpload() {
   }
 
   // Drop the radio while user reads the result; full teardown happens at silent reboot.
-  // Not if Developer Mode raised it: esp_wifi_stop() is unambiguous -- the radio
-  // is off for everyone, including a connection this screen did not make.
-  if (!devmode::holdsRadio()) esp_wifi_stop();
+  esp_wifi_stop();
 
   if (result != KOReaderSyncClient::OK) {
     {
@@ -371,7 +368,7 @@ void KOReaderSyncActivity::onEnter() {
 void KOReaderSyncActivity::onExit() {
   Activity::onExit();
 
-  if (wifiActivated && !devmode::holdsRadio()) {
+  if (wifiActivated) {
     WiFi.disconnect(false);
     delay(30);
     silentRestartToReader();

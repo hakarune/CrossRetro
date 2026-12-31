@@ -1,49 +1,69 @@
-# CrossRetro
+# How CrossRetro differs from CrossDeck
 
-Game Boy and Apple II emulators, a Z-machine, a SWORD Bible reader, more
-games, BLE gamepad support and a Turbo refresh mode for the Xteink X4 Pro, and
-an edition for the original X4, on top of CrossPlay, on top of CrossPoint
-Reader.
+[Back to the documents](../README.md)
 
-These files are CrossRetro's own documentation. Everything else in `docs/`
-is inherited and describes the reader.
+CrossRetro is [CrossDeck](https://github.com/hakarune/CrossDeck) with emulators built in, for
+readers with a touchscreen or Bluetooth. Everything not named here is CrossDeck's, and its
+documentation applies. The version of CrossDeck this is built on is `[crossdeck] version` in
+`platformio.ini`; CrossRetro's own is `[crossretro] version`.
 
-| File | Read it when |
-| --- | --- |
-| [building.md](building.md) | setting up a machine, running the gate, flashing |
-| [releasing.md](releasing.md) | the eight images (four per device), versions, what GitHub builds, publishing a release or the art |
-| [x4-plan.md](x4-plan.md) | the X4 edition: what it leaves out and its memory budget |
-| [../../UPDATING.md](../../UPDATING.md) | **before any upstream merge**: what was removed, changed and kept |
-| [upstreams.md](upstreams.md) | the merge mechanics, or asking who wrote something |
-| [changes.md](changes.md) | finding out what this fork did and did not do |
-| [agents.md](agents.md) | before letting an AI assistant edit this tree |
+## What it adds
 
-And at the tree root:
+| | Needs | Folder on the card |
+| --- | --- | --- |
+| Text Adventure (Z-machine) | any reader | `/Games/ZMachine` |
+| GB Emulator (Game Boy, Game Boy Color) | touch and PSRAM: the X4 Pro and its like | `/Games/GB` |
+| A2 Emulator (Apple II) | touch and PSRAM | `/Games/Apple2` |
+
+They come first on the Games shelf. The X4 and X3 have too little memory for the Game Boy and the
+Apple II. No games come with the firmware.
+
+**Turbo** is offered at the first Game Boy game, with a warning, and from then on goes on and off
+with the game. The Turbo setting of CrossDeck, for the whole reader, is left as it was. It works on
+one of the X4 Pro's panels, the UC8279 of variant 68.
+
+How to use them is in the [user guide](../../USER_GUIDE.md#311-the-emulators).
+
+## Play history, the gaming home and medals
+
+`src/games/PlayHistory.*` keeps `/.crosspoint/play_history.bin`: the games played (the last 60),
+for how long, and the medals. It is written when a game starts, so that Resume works after a crash
+too, and when it ends. Nothing of it leaves the reader. Deleting the file starts afresh.
+
+- An emulator records each game, disk or story. Apps with the `game` tag are recorded by the
+  screen that opens them; the runtime (`src/activities/deck/`) knows nothing of it.
+- `ActivityManager` ends the game at Home and sleep. `playhistory::end()` does nothing when no
+  game is on, so whoever may end one can call it.
+- `src/games/PlayStats.*` holds the rules, without card or clock. A game counts as played after a
+  minute, a day too. New medals go at the end of `MEDALS`: they are saved by position.
+- `src/games/GameLauncher.*` opens a game again: the emulators ask it on their way in.
+- `src/components/GameViews.*` draws the home (`GameHomeActivity`), the pages
+  (`GameStatsActivity`) and the insides of the three widgets.
+
+**Numbers that can clash with a later CrossDeck:** `HOME_GAMES` in `CrossPointSettings.h` and
+`ResumeGame`, `TopGames` and `GameMedals` in `SleepWidgets.h` are saved as numbers in the settings.
+[Updating](updating.md) says what to do when CrossDeck adds a home or a widget.
+
+Tests: `test/games/` and `test/reading_views/GameViewsTest.cpp`.
+
+## Where it differs from CrossDeck
 
 | File | What |
 | --- | --- |
-| [PLAN.md](../../PLAN.md) | the original brief, kept as written |
-| [CHECKPOINTS.md](../../CHECKPOINTS.md) | the hardware checklist, in flashing order |
-| [THIRD-PARTY-NOTICES.md](../../THIRD-PARTY-NOTICES.md) | licences and attribution |
-| [LOCAL_SCOPE.md](../../LOCAL_SCOPE.md) | what this fork owns, overriding `SCOPE.md` |
+| `src/apps_local/`, `lib/PeanutGB/`, `lib/WalnutCGB/`, `lib/GfxRenderer/RevealedInteractions.h`, `lib/GfxRenderer/PaintClock.h` | the emulators and their screens, from CrossRetro 1 |
+| `src/activities/store/StoreActivities.*`, `src/activities/home/HomeMenu.cpp` | the built-in games on the Games shelf |
+| `lib/BlePageTurner/` | the Game Boy borrows the radio for a gamepad (`takeRadioForGamepad`) |
+| `lib/GfxRenderer/GfxRenderer.*` | counts the screens that reached the panel, so that a tap meant for the screen before is not taken |
+| `lib/hal/HalStorage.*` | `openFileForUpdate` and `readFileToBuffer` |
+| `src/activities/Activity.h`, `src/activities/ActivityManager.*`, `src/main.cpp` | `showsMotion`: a running game refreshes fast whatever the Refresh setting says |
+| `src/activities/home/Widget*`, `src/components/SleepWidgets.*`, `src/activities/settings/WidgetSettingsActivity.cpp`, `src/CrossPointSettings.*`, `src/SettingsList.cpp`, `src/activities/ActivityManager.cpp` | the game widgets and the gaming home |
+| `src/components/MedalArt.*` | the shapes of the medals can be drawn with another face |
+| `partitions.csv` | CrossRetro's layout: two places of 7.94 MB for the firmware, no spiffs |
+| `src/network/OtaUpdater.cpp`, `.github/workflows/release.yml` | updates come from CrossRetro's releases, also for readers with 1.x |
+| boot and sleep screen, About, names on the network, `platformio.ini` | CrossRetro's name, logo and version |
+| `licenses/` | the emulators' notices |
 
-## Four things worth knowing immediately
+## More
 
-1. **Both images are nearly full** (94% and 95% of flash), so a new app has
-   to make room for itself. The X4
-   Pro images run on the author's device; the X4 edition has never run on
-   hardware. It builds on Windows (see building.md). Everything freestanding
-   is host-tested, and every screen is drawn and measured by `host-tests/ui`
-   on every push; CHECKPOINTS.md lists the hardware checks still to do.
-2. **Turbo drives the panel outside its rated limits** and may shorten the
-   screen's life. It is off by default, resets to off at every boot, arms only
-   on the emulator screen, and refuses any panel but the one it was validated
-   against.
-3. **Ink-boy did not write the emulation.** Peanut-GB (Mahyar Koshkouei) is the
-   origin, with Walnut-CGB (Mr. Paul) adding colour and parts from SameBoy
-   (Lior Halphon). Ink-boy is where they reached this tree from.
-   See [upstreams.md](upstreams.md).
-4. **CrossRetro is local and private first.** It removed CrossPlay's apps and
-   hooks that talked to its author's servers and every default server address.
-   [UPDATING.md](../../UPDATING.md) lists them; `host-tests/forkguard` keeps
-   them out.
+[Building, testing and releasing](building.md) · [Taking updates from CrossDeck](updating.md) ·
+[Every file that differs](files.md) · [What has been tried](status.md)

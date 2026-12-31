@@ -7,7 +7,6 @@
 #include <Memory.h>
 #include <WiFi.h>
 
-#include "DevMode.h"
 #include "MappedInputManager.h"
 #include "SilentRestart.h"
 #include "activities/network/WifiSelectionActivity.h"
@@ -23,9 +22,7 @@ void CatalogActivity::onEnter() {
 
 void CatalogActivity::onExit() {
   Activity::onExit();
-  // fork-local seam: not ours to put down if Developer Mode brought it up.
-  // This branch reboots the device, which with dev mode on reads as a crash.
-  if (WiFi.getMode() != WIFI_MODE_NULL && !devmode::holdsRadio()) {
+  if (WiFi.getMode() != WIFI_MODE_NULL) {
     WiFi.disconnect(false);
     delay(30);
     silentRestart();
@@ -190,8 +187,7 @@ HttpDownloader::DownloadError CatalogActivity::downloadFile(const std::string& u
     RenderLock lock;  // the last progress repaint may still be drawing with these caches
     fcm->releaseSdFontCaches();
   }
-  if (ESP.getFreeHeap() < HttpDownloader::MIN_TLS_FREE_HEAP ||
-      ESP.getMaxAllocHeap() < HttpDownloader::MIN_TLS_MAX_ALLOC) {
+  if (!HttpDownloader::hasMemoryForTls()) {
     LOG_ERR("CAT", "Low heap for download (%u free, %u max block)", ESP.getFreeHeap(), ESP.getMaxAllocHeap());
     return HttpDownloader::HTTP_ERROR;
   }

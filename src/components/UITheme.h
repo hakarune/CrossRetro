@@ -8,7 +8,7 @@
 #include "CrossPointSettings.h"
 #include "components/themes/BaseTheme.h"
 
-class UiAppHost;
+class CoverGridHomeUi;
 
 class UITheme {
   // Static instance
@@ -43,14 +43,9 @@ class UITheme {
                                       TextVerticalAlignment verticalAlignment = TextVerticalAlignment::CENTER);
   static bool supportsCoverGrid();
   static bool hasCoverGridHome();
-  static void drawCoverGridHome(UiAppHost& home);
-  // fork-local: the CrossNext appearance in force (homestyles::Style), or -1.
-  static int crossNextHomeStyle();
+  static void drawCoverGridHome(CoverGridHomeUi& home);
   void reload();
   void setTheme(CrossPointSettings::UI_THEME type);
-  // Thumbs are generated at physical pixels: a logical cover height times the
-  // board's UI scale. getCoverThumbPath() names the file by that size too.
-  static int coverThumbPixels(int coverHeight);
   static std::string getCoverThumbPath(std::string coverBmpPath, int coverHeight);
   static UIIcon getFileIcon(const std::string& filename);
   static int getStatusBarHeight();

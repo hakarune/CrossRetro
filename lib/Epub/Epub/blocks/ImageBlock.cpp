@@ -379,14 +379,7 @@ bool ImageBlock::hasValidCache() const {
   }
 
   uint16_t cachedWidth, cachedHeight;
-#if CROSSPOINT_UI_SCALE
-  // The cache holds panel pixels (see render()), the box is in logical units.
-  const float scale = GfxRenderer::uiScale();
-  return readValidCacheHeader(cacheFile, static_cast<int>(lroundf(width * scale)),
-                              static_cast<int>(lroundf(height * scale)), cachedWidth, cachedHeight);
-#else
   return readValidCacheHeader(cacheFile, width, height, cachedWidth, cachedHeight);
-#endif
 }
 
 bool ImageBlock::needsDecode() const { return !imageFailedThisRender(imagePath) && !hasValidCache(); }
@@ -402,7 +395,7 @@ void ImageBlock::renderPlaceholder(GfxRenderer& renderer, const int x, const int
   }
 }
 
-void ImageBlock::render(GfxRenderer& renderer, const int logicalX, const int logicalY) {
+void ImageBlock::render(GfxRenderer& renderer, const int x, const int y) {
   // The font-prewarm scan pass only accumulates glyphs; an image contributes
   // none, and its DirectPixelWriter output bypasses the renderer's scan-mode
   // suppression, so it would otherwise do a full (discarded) cache render every
@@ -410,16 +403,6 @@ void ImageBlock::render(GfxRenderer& renderer, const int logicalX, const int log
   // passes; on first view this just moves the one-time decode to the BW pass.
   FontCacheManager* fcm = renderer.getFontCacheManager();
   if (fcm && fcm->isScanning()) return;
-
-  // The decoders write panel pixels straight into the framebuffer, so decode at
-  // the physical size of the laid-out box and draw it in physical coordinates.
-  int x = logicalX, y = logicalY, width = this->width, height = this->height;
-  renderer.physicalRect(x, y, width, height);
-  const GfxRenderer::PhysicalScope physical(renderer);
-  const auto placeholder = [&]() {
-    renderer.fillRect(x, y, width, height, true);
-    if (width > 2 && height > 2) renderer.fillRect(x + 1, y + 1, width - 2, height - 2, false);
-  };
 
   LOG_DBG("IMG", "Rendering image at %d,%d: %s (%dx%d)", x, y, imagePath.c_str(), width, height);
 
@@ -444,7 +427,7 @@ void ImageBlock::render(GfxRenderer& renderer, const int logicalX, const int log
   }
 
   if (imageFailedThisRender(imagePath)) {
-    placeholder();
+    renderPlaceholder(renderer, x, y);
     return;
   }
 
@@ -455,15 +438,15 @@ void ImageBlock::render(GfxRenderer& renderer, const int logicalX, const int log
     return;  // Successfully rendered from cache
   }
 
-  if (decode(renderer, x, y, width, height)) {
+  if (decode(renderer, x, y)) {
     renderer.preserveImagePolarity(x, y, width, height);
   } else {
     rememberImageFailure(imagePath);
-    placeholder();
+    renderPlaceholder(renderer, x, y);
   }
 }
 
-bool ImageBlock::decode(GfxRenderer& renderer, const int x, const int y, const int width, const int height) const {
+bool ImageBlock::decode(GfxRenderer& renderer, const int x, const int y) const {
   // The build only header-probed the image for dimensions; pull the actual
   // file out of the book now, on first visit to the page.
   if (!srcPath.empty() && extractFn && !Storage.exists(imagePath.c_str())) {
@@ -519,17 +502,13 @@ bool ImageBlock::decode(GfxRenderer& renderer, const int x, const int y, const i
   return true;
 }
 
-void ImageBlock::prepare(GfxRenderer& renderer, const int logicalX, const int logicalY) const {
-  // The same physical box as render(), whose cache this fills.
-  int x = logicalX, y = logicalY, width = this->width, height = this->height;
-  renderer.physicalRect(x, y, width, height);
-  const GfxRenderer::PhysicalScope physical(renderer);
+void ImageBlock::prepare(GfxRenderer& renderer, const int x, const int y) const {
   if (x < 0 || y < 0 || x + width > renderer.getScreenWidth() || y + height > renderer.getScreenHeight()) return;
   // One row to draw into, so that the page on screen stays in the framebuffer.
   auto row = makeUniqueNoThrow<uint8_t[]>(renderer.getDisplayWidthBytes());
   if (!row) return;
   renderer.beginStripTarget(row.get(), 0, 1);
-  decode(renderer, x, y, width, height);
+  decode(renderer, x, y);
   renderer.endStripTarget();
 }
 

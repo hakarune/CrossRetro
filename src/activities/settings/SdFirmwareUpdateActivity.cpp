@@ -14,9 +14,6 @@
 #include "components/UITheme.h"
 #include "fontIds.h"
 #include "network/FirmwareFlasher.h"
-#include "network/UpdateSlot.h"
-
-namespace {}  // namespace
 
 void SdFirmwareUpdateActivity::onEnter() {
   Activity::onEnter();
@@ -82,7 +79,7 @@ bool SdFirmwareUpdateActivity::validateFirmware() {
   // probed via Update.begin(firmwareSize)/Update.abort() to learn the partition
   // size, which had the side effect of erasing partition state and was wasted
   // work since we only need the size bound for validation here.
-  const esp_partition_t* dest = updateSlot();
+  const esp_partition_t* dest = esp_ota_get_next_update_partition(nullptr);
   if (!dest) {
     LOG_ERR("FW", "no next-update partition available");
     errorMessage = tr(STR_INVALID_FIRMWARE);
@@ -93,8 +90,6 @@ bool SdFirmwareUpdateActivity::validateFirmware() {
     LOG_ERR("FW", "firmware (%u bytes) exceeds partition (%u bytes)", static_cast<unsigned>(firmwareSize),
             static_cast<unsigned>(partitionLimit));
     errorMessage = tr(STR_FIRMWARE_TOO_LARGE);
-    // The 6.25MB slots of a device flashed before v1.5.3 land here, the
-    // same way they land in OtaUpdater's TOO_LARGE_ERROR.
     return false;
   }
 
@@ -172,8 +167,6 @@ void SdFirmwareUpdateActivity::performUpdate() {
   // pre-confirmation pass. The alreadyValidated parameter on the API stays
   // for callers (e.g. an OTA staging path) where the same byte stream was
   // just hashed and there's no removable-media gap.
-  // Recorded before the flash: success reboots the device, so the next
-  // device report infers it from the version that comes up.
   const auto result = firmware_flash::flashFromSdPath(firmwarePath.c_str(), progressCb, this);
   if (result != firmware_flash::Result::OK) {
     LOG_ERR("FW", "flash failed: %s", firmware_flash::resultName(result));

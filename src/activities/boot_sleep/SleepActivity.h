@@ -8,22 +8,16 @@ class HalFile;
 
 class SleepActivity final : public Activity {
  public:
-  // Runs its own grayscale passes over a full-screen image.
-  bool wantsGrayFrame() const override { return false; }
   explicit SleepActivity(GfxRenderer& renderer, MappedInputManager& mappedInput, bool fromTimeout = false)
       : Activity("Sleep", renderer, mappedInput), fromTimeout(fromTimeout) {}
   void onEnter() override;
-  mutable bool drewGray16Image = false;
+  RemoteUse remoteUse() const override { return RemoteUse::None; }
 
  private:
-  // De-ghost the panel before painting a sleep image: HALF/FULL are both
-  // single-shot absolute paints with no flush, so a mostly-black inverted sleep
-  // image ghosts the prior high-contrast screen (a reader page) through. One
-  // paint to white resets the baseline so the image paint lands clean (#2588).
-  void flushPanelWhite() const;
   void renderDefaultSleepScreen() const;
   void renderCustomSleepScreen() const;
-  bool renderCustomSleepBmp(const std::string& path) const;
+  bool renderCustomSleepPicture(const std::string& path) const;
+  bool renderConvertedSleepPicture(const std::string& path) const;
   void renderCoverSleepScreen() const;
   void renderBitmapSleepScreen(const Bitmap& bitmap, bool preserveBackground = false) const;
   bool renderSleepOverlayFile(HalFile& file, const char* pathForLog) const;

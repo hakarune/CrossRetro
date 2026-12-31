@@ -9,7 +9,6 @@
 #include <Memory.h>
 
 #include <algorithm>
-#include <cmath>
 #include <memory>
 
 #include "MappedInputManager.h"
@@ -36,15 +35,10 @@ bool UITheme::supportsCoverGrid() { return HalMemory::getPsramHeap().totalBytes 
 
 bool UITheme::hasCoverGridHome() { return SETTINGS.uiTheme == CrossPointSettings::COVER_GRID && supportsCoverGrid(); }
 
-void UITheme::drawCoverGridHome(UiAppHost& home) { home.renderUi(); }
-
-int UITheme::crossNextHomeStyle() {
-  if (SETTINGS.uiTheme < CrossPointSettings::CAROUSEL || SETTINGS.uiTheme > CrossPointSettings::BOOKSHELF) return -1;
-  return supportsCoverGrid() ? SETTINGS.uiTheme - CrossPointSettings::CAROUSEL : -1;
-}
+void UITheme::drawCoverGridHome(CoverGridHomeUi& home) { home.renderUi(); }
 
 void UITheme::setTheme(CrossPointSettings::UI_THEME type) {
-  if (type >= CrossPointSettings::COVER_GRID && !supportsCoverGrid()) type = CrossPointSettings::LYRA;
+  if (type == CrossPointSettings::COVER_GRID && !supportsCoverGrid()) type = CrossPointSettings::LYRA;
 
   switch (type) {
     case CrossPointSettings::UI_THEME::CLASSIC:
@@ -53,11 +47,6 @@ void UITheme::setTheme(CrossPointSettings::UI_THEME type) {
       currentMetrics = &BaseMetrics::values;
       break;
     case CrossPointSettings::UI_THEME::COVER_GRID:
-    // fork-local: the CrossNext homes own their screen; other screens stay Lyra.
-    case CrossPointSettings::UI_THEME::CAROUSEL:
-    case CrossPointSettings::UI_THEME::FRAMED:
-    case CrossPointSettings::UI_THEME::CAROUSEL2:
-    case CrossPointSettings::UI_THEME::BOOKSHELF:
     case CrossPointSettings::UI_THEME::LYRA: {
       // The cover home owns its screen-lifetime UI state; other screens retain Lyra styling.
       auto theme = makeUniqueNoThrow<LyraTheme>();
@@ -151,14 +140,10 @@ Rect UITheme::getHeaderRect(const GfxRenderer& renderer, bool hasFrontButtonHint
               safe.width + renderer.getScreenWidth() - content.width, metrics.headerHeight};
 }
 
-int UITheme::coverThumbPixels(const int coverHeight) {
-  return static_cast<int>(lroundf(static_cast<float>(coverHeight) * HalDisplay::UI_SCALE));
-}
-
 std::string UITheme::getCoverThumbPath(std::string coverBmpPath, int coverHeight) {
   size_t pos = coverBmpPath.find("[HEIGHT]", 0);
   if (pos != std::string::npos) {
-    coverBmpPath.replace(pos, 8, std::to_string(coverThumbPixels(coverHeight)));
+    coverBmpPath.replace(pos, 8, std::to_string(coverHeight));
   }
   return coverBmpPath;
 }
@@ -167,7 +152,8 @@ UIIcon UITheme::getFileIcon(const std::string& filename) {
   if (filename.back() == '/') {
     return Folder;
   }
-  if (FsHelpers::hasEpubExtension(filename) || FsHelpers::hasXtcExtension(filename)) {
+  if (FsHelpers::hasEpubExtension(filename) || FsHelpers::hasMobiExtension(filename) ||
+      FsHelpers::hasXtcExtension(filename)) {
     return Book;
   }
   if (FsHelpers::hasTxtExtension(filename) || FsHelpers::hasMarkdownExtension(filename)) {

@@ -56,6 +56,7 @@ class Apple2Activity final : public Activity {
   // The machine paces itself on its own task; the main loop's delay would only
   // add input latency while playing.
   bool skipLoopDelay() override { return screen == Screen::Playing; }
+  bool showsMotion() const override { return screen == Screen::Playing; }
 
  private:
   enum class Screen : uint8_t { Library, Playing, Menu, Swap };

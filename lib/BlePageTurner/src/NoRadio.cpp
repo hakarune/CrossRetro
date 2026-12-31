@@ -20,6 +20,10 @@ bool scanning() { return false; }
 void poll() {}
 bool popRaw(RawEdge&) { return false; }
 bool popKey(KeyPress&) { return false; }
+bool gamepad(PadState&) { return false; }
+bool hasGamepad() { return false; }
+bool popGamepad(freeink::GamepadState&) { return false; }
+GamepadShape gamepadShape() { return {}; }
 bool armBondedReconnect(uint8_t, const char*) { return false; }
 Peer linked() { return {"", ""}; }
 void scan(uint32_t) {}
@@ -31,9 +35,6 @@ uint8_t bondCount() { return 0; }
 Peer bond(uint8_t) { return {"", ""}; }
 uint8_t foundCount() { return 0; }
 Peer found(uint8_t) { return {"", ""}; }
-bool hasGamepad() { return false; }
-bool popGamepad(freeink::GamepadState&) { return false; }
-GamepadShape gamepadShape() { return {}; }
 bool spawnStart() { return false; }
 uint32_t nowMs() { return 0; }
 void sleepMs(uint32_t) {}

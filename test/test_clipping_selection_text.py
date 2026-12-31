@@ -5,9 +5,9 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-source = (ROOT / "src/activities/reader/ClipSelectionActivity.cpp").read_text(encoding="utf-8")
-reader_source = (ROOT / "src/activities/reader/EpubReaderActivity.cpp").read_text(encoding="utf-8")
-header = (ROOT / "src/activities/reader/ClipSelectionActivity.h").read_text(encoding="utf-8")
+source = (ROOT / "src/activities/reader/ClipSelectionActivity.cpp").read_text()
+reader_source = (ROOT / "src/activities/reader/EpubReaderActivity.cpp").read_text()
+header = (ROOT / "src/activities/reader/ClipSelectionActivity.h").read_text()
 word_box = "struct WordBox {" + header.split("struct WordBox {", 1)[1].split("  };", 1)[0] + "};"
 action_helpers = "\n".join(line for line in header.splitlines()
                            if "int firstAction() const" in line or "int actionCount() const" in line)
@@ -248,6 +248,7 @@ namespace EpubReaderUtils {
 void renderPage(Renderer& renderer, const Page& page, int font, int x, int y) { page.render(renderer, font, x, y); }
 }
 struct HalDisplay { static constexpr int FAST_REFRESH = 0; };
+struct QuickRefreshScope { QuickRefreshScope() {} };
 enum { STR_BACK, STR_SELECT, STR_LOOKUP, STR_DONE, STR_DIR_LEFT, STR_DIR_RIGHT };
 #define tr(x) x
 struct Theme {
@@ -337,6 +338,7 @@ struct EpubReaderActivity {
   struct Section { int currentPage = 0, pageCount = 1; } sectionData;
   Section* section = &sectionData;
   int currentSpineIndex = 0, buildViewportWidth = 480, buildViewportHeight = 800;
+  struct FoundWords { int spine = -1; uint32_t start = 0, end = 0; } foundWords;
   int clippingAtPoint(const Page&, int, int) const;
   bool drawClippingHighlights(const Page&, int, int, int, int = -1) const;
 };
@@ -604,6 +606,14 @@ int main() {
     activity.renderer.fills.clear();
     assert(!reader.drawClippingHighlights(*activity.pages[0], 0, 0, 0));
     assert(activity.renderer.fills.empty());
+    // Words a search found are marked in their own chapter only.
+    reader.foundWords = {0, 1, 2};
+    assert(reader.drawClippingHighlights(*activity.pages[0], 0, 0, 0));
+    assert(activity.renderer.fills.size() == 1);
+    reader.foundWords.spine = 1;
+    activity.renderer.fills.clear();
+    assert(!reader.drawClippingHighlights(*activity.pages[0], 0, 0, 0));
+    assert(activity.renderer.fills.empty());
   }
   for (const auto& logical : {std::vector<std::string>{"אחד", "alpha", "beta", "שני"},
                               std::vector<std::string>{"واحد", "alpha", "beta", "اثنان"}}) {
@@ -673,7 +683,7 @@ with tempfile.TemporaryDirectory() as directory:
     cpp = Path(directory) / "selection.cpp"
     executable = Path(directory) / "selection"
     bidi_object = Path(directory) / "minibidi.o"
-    cpp.write_text(harness, encoding="utf-8")
+    cpp.write_text(harness)
     subprocess.run(["cc", "-c", str(ROOT / "lib/MiniBidi/minibidi.c"), "-o", str(bidi_object)], check=True)
     subprocess.run([
         "c++", "-std=c++20", "-Wall", "-Wextra", "-Werror",

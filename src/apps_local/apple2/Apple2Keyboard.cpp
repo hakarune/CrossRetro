@@ -123,7 +123,7 @@ constexpr int kBottomKeys = 8;
 // ESC CTRL SYM SPACE DEL <- -> RETURN, in pixels; they sum to the panel width.
 // DEL sends what <- sends: the Apple II+ has no backspace key, its left arrow
 // is the one, but nobody looks for it there, so it gets a key of its own.
-constexpr int16_t kBottomWidths[kBottomKeys] = {54, 54, 54, 96, 60, 44, 44, 74};
+constexpr int16_t kBottomWidths[kBottomKeys] = {50, 64, 54, 78, 48, 46, 46, 94};
 
 }  // namespace
 

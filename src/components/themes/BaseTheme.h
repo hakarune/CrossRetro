@@ -123,9 +123,6 @@ struct ThemeMetrics {
   int capsuleRadius;
 };
 
-// fork-local seam: Games and Apps are appended last, so every value above keeps
-// its number and this merges as an addition rather than a renumbering. Their
-// bitmaps are in src/apps_local/ui/ToyboxIcons.h; see LOCAL_SCOPE.md.
 enum UIIcon {
   None = 0,
   Folder,
@@ -142,11 +139,7 @@ enum UIIcon {
   Hotspot,
   Bookmark,
   Usb,
-  Blocks,
-  // FORK: appended after every upstream value, so adding one upstream never
-  // renumbers theirs. See LOCAL_SCOPE.md.
-  Games,
-  Apps
+  Blocks
 };
 
 // Default theme implementation (Classic Theme)
@@ -165,9 +158,7 @@ constexpr ThemeMetrics values = {.batteryWidth = 15,
                                  .listRowHeight = 30,
                                  .listRowGap = 0,
                                  .listRowRadius = 0,
-                                 // fork-local: 12, not 0. Full-bleed, the inverted bar ran to
-                                 // 3px of the left edge and 9px of the right (the scroll track).
-                                 .listInset = 12,
+                                 .listInset = 0,
                                  .listSidePadding = 20,
                                  .listSelectionStyle = 0,  // invert fill
                                  .listScrollWidth = 4,
@@ -239,6 +230,7 @@ class BaseTheme {
   static void drawProgressBar(const GfxRenderer& renderer, Rect rect, size_t current, size_t total);
   void drawBatteryLeft(const GfxRenderer& renderer, Rect rect,
                        bool showPercentage = true) const;  // Left aligned (reader mode)
+  virtual void fillBatteryIcon(const GfxRenderer& renderer, Rect rect, uint16_t percentage) const;
   virtual void drawButtonHints(GfxRenderer& renderer, const char* btn1, const char* btn2, const char* btn3,
                                const char* btn4) const;
   // The hint row is a picture of four front buttons under the screen. Touch
@@ -256,6 +248,16 @@ class BaseTheme {
   // grid from this, so hit bands always match the visuals (RoundedRaff derives
   // its row height from the font, not the metrics table).
   virtual int getMenuRowHeight(const GfxRenderer& renderer) const;
+  // How drawButtonMenu lays its rows out in a given height: closer together
+  // when there are many, and in pages when even that is not enough. Touch
+  // handling uses the same numbers.
+  struct MenuLayout {
+    int rowHeight;
+    int rowStep;
+    int first;  // first row on the page
+    int count;  // rows on the page
+  };
+  virtual MenuLayout menuLayout(const GfxRenderer& renderer, int height, int rowCount, int selectedIndex) const;
   // Also draws the wall clock opposite the battery when the user enabled
   // SETTINGS.clockShowInHeader and an RTC is present. On touch boards a
   // tappable back button leads the band (see HeaderBackTapTarget); root
@@ -290,8 +292,7 @@ class BaseTheme {
                                    bool& bufferRestored, std::function<bool()> storeCoverBuffer, int progress) const;
   virtual void drawButtonMenu(GfxRenderer& renderer, Rect rect, int buttonCount, int selectedIndex,
                               const std::function<std::string(int index)>& buttonLabel,
-                              const std::function<UIIcon(int index)>& rowIcon, int rowSpacing = -1,
-                              int rowHeight = -1) const;
+                              const std::function<UIIcon(int index)>& rowIcon) const;
   static void drawSelectionHandle(const GfxRenderer& renderer, Rect rect, bool left);
   static void drawSelectionActions(const GfxRenderer& renderer, Rect rect, int count = 3, int firstAction = 0);
   virtual Rect drawPopup(const GfxRenderer& renderer, const char* message) const;
@@ -299,7 +300,7 @@ class BaseTheme {
   static void drawStatusBar(GfxRenderer& renderer, const float bookProgress, const int currentPage, const int pageCount,
                             std::string title, const int paddingBottom = 0, const int textYOffset = 0,
                             const bool fillMargin = true, const bool isPageBookmarked = false,
-                            const bool pageCountEstimated = false);
+                            const bool pageCountEstimated = false, const std::string& timeLeft = "");
   static void drawHelpText(const GfxRenderer& renderer, Rect rect, const char* label);
   virtual void drawTextField(const GfxRenderer& renderer, Rect rect, const int textWidth, bool cursorMode = false,
                              int contentStartX = 0, int contentWidth = 0) const;
@@ -308,5 +309,8 @@ class BaseTheme {
   // Themes with slots wider than 0.6 aspect override this so covers still fill.
   virtual int homeCoverThumbHeight(const GfxRenderer&) const { return 0; }
 
+  // Shared constants and helpers for battery drawing (used by all themes)
   static constexpr int batteryPercentSpacing = 4;
+  static void drawBatteryOutline(const GfxRenderer& renderer, int x, int y, int battWidth, int rectHeight);
+  static void drawBatteryLightningBolt(const GfxRenderer& renderer, int boltX, int boltY);
 };

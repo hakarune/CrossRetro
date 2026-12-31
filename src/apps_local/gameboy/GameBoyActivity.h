@@ -90,6 +90,9 @@ class GameBoyActivity final : public Activity {
 
   // The emulator paces itself; the main loop's own delay would add to that.
   bool skipLoopDelay() override { return true; }
+  // It takes the radio itself, for a gamepad.
+  RemoteUse remoteUse() const override { return RemoteUse::None; }
+  bool showsMotion() const override { return screen == Screen::Playing; }
   // A game being played is not an idle device. Only while actually playing: on
   // the library and the menu the reader should sleep as usual.
   bool preventAutoSleep() override { return screen == Screen::Playing; }
@@ -157,6 +160,7 @@ class GameBoyActivity final : public Activity {
   // --- the library ---------------------------------------------------------
   void scanLibrary();
   void openRow(int row);
+  void openRom(int rom);
   bool rememberLastPlayed();
   bool loadLastPlayed(char* out, size_t outSize);
 
@@ -265,14 +269,14 @@ class GameBoyActivity final : public Activity {
   // place they go and today it only logs -- which keeps the state machine, the
   // dialog and the gate all testable and real before the driver lands.
   gameboy::Turbo turbo;
+  bool turboAskedForGame = false;  // the warning came before a game, not from the settings
+  void enterGame();
+  void leaveTurboConfirm();
   // Ink-boy's measured preset for the validated panel: the stock X3 UC8279 DU
   // bank at 40% of its frame counts, the PLL at 0x0F, and the display SPI at
   // the controller's 20MHz rating rather than the driver's 10MHz. Named here
   // rather than spelled at the call site because they are the numbers
   // CHECKPOINT 4 is measuring.
-  static constexpr uint8_t kTurboPll = 0x0F;
-  static constexpr uint8_t kTurboDuPercent = 40;
-  static constexpr uint32_t kTurboSpiHz = 20000000;
   void readPanelForTurbo();
   // `lockHeld` says the caller already owns the RenderLock.
   //

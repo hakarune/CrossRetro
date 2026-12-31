@@ -29,14 +29,9 @@ constexpr int CENTER = CELL_COUNT / 2;
 
 using Grid = std::array<uint8_t, CELL_COUNT>;
 
-// CrossRetro: taps turn pages out of the box, as they did before the grid. The
-// left column goes back, the center opens the menu, everything else goes on.
-// CrossPoint's default leaves every cell but the center empty.
+// Only the center cell does anything: it opens the menu. Pages turn by swipe.
 inline constexpr Grid DEFAULTS = [] {
   Grid cells{};
-  for (int i = 0; i < CELL_COUNT; i++) {
-    cells[i] = static_cast<uint8_t>(i % COLUMNS == 0 ? Action::Prev : Action::Next);
-  }
   cells[CENTER] = static_cast<uint8_t>(Action::Menu);
   return cells;
 }();
@@ -74,8 +69,7 @@ inline bool set(uint8_t* cells, const int index, const Action action) {
 // that direction the whole page. Inverted Tap swapped the two sides. The
 // center cell stays the menu.
 inline void fromLegacyTaps(uint8_t* cells, const bool nextTaps, const bool prevTaps, const bool inverted) {
-  std::fill(cells, cells + CELL_COUNT, static_cast<uint8_t>(Action::None));
-  cells[CENTER] = static_cast<uint8_t>(Action::Menu);
+  reset(cells);
   if (!nextTaps && !prevTaps) return;
   for (int i = 0; i < CELL_COUNT; i++) {
     if (i == CENTER) continue;

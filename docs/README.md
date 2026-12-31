@@ -1,177 +1,90 @@
-# What is in docs/
+# Documents
 
-Two owners share this directory, and the split is deliberate.
+[Back to CrossRetro](../README.md)
 
-**Upstream's reference docs keep upstream's filenames**, so merges from
-CrossPoint stay cheap: `activity-manager.md`, `comparison.md`, `controls.md`, `dictionary.md`,
-`file-formats.md`, `fix-bricked-xteink.md`, `focus-reading.md`, `gray16-tuning.md`,
-`hyphenation-trie-format.md`, `i18n.md`, `plugin-events.md`, `sd-card-fonts.md`,
-`sd-plugins.md`, `translators.md`, `troubleshooting.md`, `webserver*.md`,
-`contributing/` and `images/`. The two plugin docs arrived with upstream's SD
-plugin system in the 2026-09-30 sync.
+CrossRetro is [CrossDeck](https://github.com/hakarune/CrossDeck) with emulators built in.
+Pages in `crossdeck/` and `runtime/` are CrossDeck's: they say CrossDeck and are true here
+too, unless a page in `crossretro/` says otherwise.
 
-`crosspoint-readme.md` is the exception to the naming rule: it is upstream's
-README, moved here when the fork took the `README.md` filename, and its
-internal links were re-based when it moved.
+## Using it
 
-`comparison.md` is upstream's too, and it is a snapshot rather than a current
-statement: it compares a named CrossPoint version against the stock XTOS
-firmware, says nothing about this fork, and nothing updates it. Read it as
-history.
+| Page | What |
+| --- | --- |
+| [User guide](../USER_GUIDE.md) | everything on the reader: controls, screens, settings, reading, emulators |
+| [Every screen, in pictures](screenshots/README.md) | the emulators, the gaming home and everything else |
+| [Emulators, gamepads and Turbo](../USER_GUIDE.md#311-the-emulators) | which files they play, and where to put them |
+| [Play stats and medals](../USER_GUIDE.md#312-play-stats-and-medals) | what counts, and where it is kept |
+| [Coming from CrossRetro 1](../USER_GUIDE.md#313-coming-from-crossretro-1) | what stays and what moved |
+| [Home screens, stats and medals](crossdeck/home-screens.md) | Simple, Reading and Bookshelf |
+| [Guide to the apps](https://hakarune.github.io/CrossDeck-apps/guide.html) | how each app and game works |
+| [Wallpapers](crossdeck/wallpapers.md) | which picture the sleep screen shows |
+| [Widgets](crossdeck/widgets.md) | the sleep screen of reading numbers, a clock or a note |
+| [Refresh modes](crossdeck/refresh-modes.md) | Super, Fast, Normal, Pristine, and Turbo |
+| [Controls](controls.md) | buttons, taps and gestures |
+| [Fonts](sd-card-fonts.md), [dictionaries](dictionary.md), [focus reading](focus-reading.md) | reading extras |
 
-**A shared filename is not a byline, and this paragraph used to claim it was.**
-It said those files were "untouched", and several are not. The fork has edited
-`activity-manager.md`, `i18n.md`, `translators.md`, `troubleshooting.md`,
-`webserver.md` and `webserver-endpoints.md` at the root, plus most of
-`contributing/`. Keeping upstream's name is a merge decision, not an authorship
-claim. Ask git rather than reading a list that goes stale:
+## Getting books onto the reader
 
-```bash
-# verbatim upstream, upstream's file with fork edits, or ours alone?
-f=docs/i18n.md
-git cat-file -e crosspoint/develop:"$f" 2>/dev/null \
-  && { [ "$(git rev-parse crosspoint/develop:"$f")" = "$(git rev-parse HEAD:"$f")" ] \
-       && echo "upstream, verbatim" || echo "upstream's file, edited here"; } \
-  || echo "this fork's"
-```
+| Page | What |
+| --- | --- |
+| [In a browser, over Wi-Fi](webserver.md) | the reader's own web page, WebDAV, and Calibre |
+| [LocalSend](crossdeck/localsend.md) | from the LocalSend app on a phone or computer |
+| [Bluetooth](crossdeck/bluetooth-transfer.md) | without Wi-Fi |
+| [Where books go](../USER_GUIDE.md#354-where-books-go) | which folder each way uses |
 
-`contributing/` is worth naming file by file, because it is the directory a
-newcomer opens on instinct and it is no longer upstream's alone:
+## When something is wrong
 
-| File                         | Who wrote it                                                                                         |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `getting-started.md`         | **rewritten for this fork.** Upstream's version cloned the wrong repository and built the wrong chip |
-| `landing-and-integration.md` | **this fork's.** No upstream counterpart                                                             |
-| `development-workflow.md`    | upstream's, with fork edits (branch, checks, where a PR goes)                                        |
-| `testing-debugging.md`       | upstream's filename, almost entirely fork content now                                                |
-| `README.md`                  | upstream's, index extended                                                                           |
-| `architecture.md`            | upstream's, one link re-pointed                                                                      |
-| `touch-and-ui.md`            | upstream's, verbatim                                                                                 |
+| Page | What |
+| --- | --- |
+| [Troubleshooting](../USER_GUIDE.md#7-troubleshooting-issues--escaping-bootloop) | crashes, and a reader that keeps restarting |
+| [Wi-Fi troubleshooting](troubleshooting.md) | the web page does not open, uploads fail |
+| [Known limits](crossretro/status.md#known-limits) | of the emulators |
+| [Known issues](crossdeck/status.md#known-issues) | of the rest |
+| [Reviving a bricked reader](fix-bricked-xteink.md) | the last resort, with a flash programmer |
 
-`host-tests/docsclaims/` holds that table to the repository: every row is
-checked against `crosspoint/develop`, so a row that stops being true is a test
-failure rather than something the next reader has to notice.
+## Making apps and plugins
 
-**The fork's cross-cutting docs also live at the root**: how to build an app
-(`building-apps.md`), how it should look (`design-language.md`), what the
-project is (`identity.md`), the shelf contract (`shelf.md`), the two real
-buttons (`buttons.md`), what scale does to games (`games-at-scale.md`), how to
-reflash and inspect a device over Wi-Fi with no cable
-(`developer-mode.md`), how the two open bridges are attacked and defended
-(`bridge-security.md`), and what is knowingly unfinished (`open-items.md`).
+| Page | What |
+| --- | --- |
+| [Writing apps](runtime/writing-apps.md) | start here |
+| [The app runtime](runtime/spec.md) | the contract between an app and the reader |
+| [The store](crossdeck/app-store.md) | catalogs, packages and icons; host your own |
+| [SD card plugins](sd-plugins.md), [plugin events](plugin-events.md) | CrossPoint's plugins |
 
-Four more are narrower but no less load-bearing, and this paragraph did not
-name any of them until the suite started asking: what the glass hides
-(`bezel-insets.md`), the unbounded build cache that fails builds by filling
-the disk (`build-cache.md`), the pixel budget an unwrapped string has in 32
-languages (`i18n-overflow.md`), and where Trivia's questions come from
-(`trivia-curation.md`).
+## Working on CrossRetro
 
-**Two files, and only one of them is published.** `release-body.md` is what a
-tag publishes, and it is deliberately tiny: one line of links, then this
-release's `### What is new in <version>` block. Nothing else. It describes
-neither the project nor how to install it, because `README.md`, `install.md`
-and the site all already do and a release page that repeats them is a release
-page nobody finishes. `release-notes.md` is the history, newest first, and
-nothing publishes it. They were one file until 2026-09-04, which is why
-v1.12.21's release page ran to 20,402 characters and carried six earlier
-releases under "What WAS new in ...".
+| Page | What |
+| --- | --- |
+| [Contributing](../CONTRIBUTING.md) | where to begin |
+| [Building](crossretro/building.md) | building, testing, and making a release |
+| [Taking updates](crossretro/updating.md) | a new CrossDeck, SDK or emulator core |
+| [How it differs from CrossDeck](crossretro/README.md) | the emulators, the play history, the changes |
+| [Every file that differs](crossretro/files.md) | the list `scripts/check_upstream.py` checks |
+| [What has been tried](crossretro/status.md) | and what nobody has tried on a real reader |
+| [Changelog](../CHANGELOG.md) | what changed in each version |
 
-**Both files are CrossPlay's, not CrossRetro's.** `release-body.md` is gated
-by `host-tests/release` against `[crossplay] version`, and `release_notes.py`
-and `ship.sh` both write it. CrossRetro publishes from a different repository
-under a different version (`[crossretro] version`); its release notes are made
-by its build workflow from the commits since the last tag, and
-[crossretro/changes.md](crossretro/changes.md) is its record.
+## CrossDeck's pages for developers
 
-Neither is written by hand. `scripts_local/release_notes.py` rewrites the block
-in the body and prepends the same block to the history; `scripts_local/ship.sh`
-commits both, on Mario's Mac, before the build that ships (the version is
-compiled into the firmware, so the order is load-bearing). Edit the tooling, not the files -- except the body's
-one standing line of links, which is prose and is left alone by the generator.
-`host-tests/release` holds the body to a size ceiling and refuses install steps
-on it; growing it back is a test failure, not a judgement call.
+| Page | What |
+| --- | --- |
+| [The clean-room rule](crossdeck/clean-room.md) | **before you work on the app runtime** |
+| [Building CrossDeck](crossdeck/building.md) | its flags, folders and runtime tests |
+| [What it changes in CrossPoint](crossdeck/upstream.md) | every file that differs |
+| [Status](crossdeck/status.md), [roadmap](crossdeck/roadmap.md) | where CrossDeck stands, and what may come |
+| [Tests on a reader](crossdeck/device-tests.md) | what nobody has tried on a real one |
+| [Speed](crossdeck/speed.md) | how it is measured |
+| [Runtime build log](runtime/build-log.md) | the record behind the clean-room rule |
 
-Only landings a person could receive something different from become notes, and
-the question is put to `scripts_local/device-build-needed.sh --ships` -- the
-same column of the same table `release-needed.sh` uses to decide whether to
-release at all, asked rather than copied. That table carries two independent
-attributes per path prefix, `builds` and `ships`, because the two questions have
-opposite risk profiles: a wrong "build" costs runner minutes, a wrong "release"
-puts an update prompt on every device in the field. While one predicate answered
-both, `.gitignore` cut v1.12.21 (live for a build, invisible to a release) and a
-fix to `crossplay-release.yml` was invisible to both (card #190). A path in no
-row of the table is not guessed at: the build runs and says so, and the release
-question REFUSES, naming the path.
+## CrossPoint's own pages
 
-`ships` has three values, not two, because "cut a release" and "put a line on
-the page" are two more questions that were sharing one answer. `yes` is a change
-in the thing a person uses. `quiet` is a change only in how the release was
-packaged -- `scripts_local/ship.sh`, the one thing that uploads what anybody
-downloads, and `.github/workflows/crossplay-release.yml` before it was deleted
-on 2026-09-21. A `quiet` landing cuts a release exactly like a `yes` one, and
-it earns a bullet only if its pull request wrote a `What is new:` line, because
-packaging prose is written for developers and the page is read by players. CI
-used to ask for that line at pull-request time; with no pull-request run left
-to ask, the person who knows what changed writes it in the description and
-`release_notes.py` reads it there.
+These come from CrossPoint and are still true here. Where one says CrossPoint, read
+CrossRetro, except for its website, its services and its rules.
 
-The excluded landings are named in ship.sh's output and nowhere else.
-They used to be a trailing bullet -- "Plus 4 changes nothing on the device can
-see." -- which is itself a line a player cannot act on, on a page written for
-players. A sync's notes come from its body, which lists the upstream commit
-subjects, rather than from a title that only counts them.
-
-This text is read on the GitHub release page. The device never shows it: it
-parses `tag_name` and the asset's name, url and size, and the update screen
-draws two version numbers. What a device raises is "there is a release".
-
-`install.md` is the reader-facing one: everything about getting the firmware
-onto a device except the one-click browser install, which stays on the front
-page because it is what almost everybody wants. It exists so the README does
-not have to carry esptool invocations, the update-an-existing-install rules and
-Developer Mode's pairing flow above the fold.
-
-`developer-mode.md` covers a runtime setting and the routes it exposes. It is a
-fork doc rather than a section in upstream's `webserver-*.md` because those stay
-untouched so merges from CrossPoint stay cheap.
-
-**Everything about one app lives in [apps/](apps/)**, named after its
-directory in `src/apps_local/` (`dungeon.md` for the app the shelf calls
-D&Diagrams, `connectfour.md`, `chess.md`). Auxiliary records keep a
-qualifying suffix (`study-deck-format.md`, `trivia-pack-format.md`). Not every
-app has a doc; one earns a doc when something about it would be rediscovered
-the hard way otherwise.
-
-**CrossRetro's own documentation lives in [crossretro/](crossretro/README.md)**: the
-build requirements, the upstream chain and how to merge from it, the complete
-record of what this fork changed, and the rules for AI assistants. A directory
-rather than four root files because CrossRetro is a fork of a fork of a fork and
-"which upstream owns this" is the question that keeps coming up; keeping its
-answers together is what makes them findable. Before any upstream merge, the
-root [UPDATING.md](../UPDATING.md) says what CrossRetro removed and changed and
-must not lose.
-
-**How the work itself is run lives in [workflow/](workflow/)**: CrossPlay's
-process, inherited and not used by CrossRetro -- the board and its cards, the
-orchestrator's runbook, the contract every worker session holds to, and the
-record of what Mario himself reported as against what our own side found. It is the directory that answers "who found this", which the rest of
-these docs assume rather than state.
-
-**Who found what, everywhere in `docs/`.** A **critic**, a **critic agent** or a
-**cold agent** is an LLM session with no builder context, not a person.
-`games-at-scale.md` defines that loop. Where a person found something the docs
-say a person, and `open-items.md` is the record of what people found. These
-files are also written _to_ Mario rather than _by_ him, which is why they say
-"Mario's rule" and not "my rule": a decision credited to him is one he made.
-
-[PaperMono support](papermono.md) documents the PaperMono / Lite hardware,
-build environments, installation assets and device verification steps.
-
-[BOOX Picco support](picco.md) documents the experimental Picco: why it gets
-only its app slot, what each install and update path does with it, what its
-apps see, and everything that still needs a Picco in hand.
-
-[EEGO Reader A4 support](eego.md) documents the experimental EEGO A4 and A4
-Lite: the 552x768 panel the games lay out on, the release assets, the stock
-firmware backup, and what a first owner should check.
+| Page | What |
+| --- | --- |
+| [Architecture and code](contributing/README.md) | how the code is laid out, touch screens, debugging |
+| [Activities](activity-manager.md) | how screens open, close and return results |
+| [Web endpoints](webserver-endpoints.md) | the web server's addresses, for scripts |
+| [File formats](file-formats.md) | what is in `.crosspoint` on the card |
+| [Languages](i18n.md), [translators](translators.md), [hyphenation](hyphenation-trie-format.md) | texts |
+| [CrossPoint's README, scope, roadmap and governance](crosspoint/README.md) | about CrossPoint, not CrossRetro: [scope](crosspoint/SCOPE.md), [roadmap](crosspoint/ROADMAP.md), [governance](crosspoint/GOVERNANCE.md), [comparison with the stock firmware](crosspoint/comparison.md) |

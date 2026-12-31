@@ -1,7 +1,10 @@
 #pragma once
 #include <cstdint>
+#include <functional>
 #include <string>
 #include <vector>
+
+class HalFile;
 
 // Plugin folders may live under any of these SD roots; earlier roots win on
 // name collisions. /.crosspoint/plugins is the historical home; /plugins and
@@ -26,8 +29,14 @@ inline bool shouldReuseInstalledBundleDir(const std::string& destDir, const std:
   return !subdir.empty() && subdir.find('/') == std::string::npos && isPluginRoot(destDir);
 }
 
+// A folder with only an app is no plugin: it belongs to the store and to the
+// Games, Apps and Kids shelves. One that also brings a plugin's own files is both.
+constexpr bool isAppOnly(const bool hasApp, const bool hasPluginJs, const bool hasDevice) {
+  return hasApp && !hasPluginJs && !hasDevice;
+}
+
 enum class DeviceKind { None, Catalog, Background };
-enum class PickerAction { None, Catalog, Readme };
+enum class PickerAction { None, Catalog, Readme, App };
 
 constexpr bool isDiscoverableEntry(const bool quarantined, const bool hasPluginJs, const bool hasDevice,
                                    const bool hasManifest) {
@@ -84,9 +93,14 @@ struct Entry {
   bool hasPluginJs = false;  // browser-side plugin (plugin.js)
   bool hasDevice = false;    // on-device catalog manifest (device.json)
   bool hasManifest = false;  // web UI card metadata (manifest.json)
+#if defined(CROSSDECK_RUNTIME) && CROSSDECK_RUNTIME
+  bool hasApp = false;       // Deck runtime app (app.bin)
+#endif
+  bool installing = false;  // quarantined: its installation did not finish
 };
 
 // Returns installed plugins only while the global Plugin System is enabled.
+// Folders with only an app are left out; scanPluginsOnDisk has them.
 // The physical scan still uses root priority and direct child folders only.
 std::vector<Entry> scanPlugins();
 
@@ -94,6 +108,11 @@ std::vector<Entry> scanPlugins();
 // global Plugin System switch and installation quarantine so recovery can still
 // detect pre-existing or interrupted plugin directories.
 std::vector<Entry> scanPluginsOnDisk();
+// The same, one folder at a time, with its open manifest.json (closed when it
+// has none). Every folder is read once, from front to back: looking files up by
+// their path searches the whole plugin root each time, which took seconds with
+// many apps. visit returns false to stop.
+void visitPluginsOnDisk(const std::function<bool(Entry& entry, HalFile& manifest)>& visit);
 bool anyPluginInstalledOnDisk();
 std::string findPluginDirOnDisk(const char* name);
 bool isPluginQuarantined(const std::string& dir);

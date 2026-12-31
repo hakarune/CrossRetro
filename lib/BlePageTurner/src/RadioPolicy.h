@@ -36,7 +36,6 @@ struct Profile {
   size_t startFreeBytes;    // stackBytes plus the reader's room
   size_t minimumLargest;    // the largest block needed before and after the stack
   size_t homeStartLargest;  // 0: the radio does not start at Home; else the largest block Home must have
-  bool buildsBesideStack;   // a chapter build may run with the radio up (buildFitsBesideRadio)
 };
 inline constexpr size_t kS3StackBytes = 46508 + 4096;  // measured, plus a margin of one allocator page
 inline constexpr size_t kS3StackLargestDrop = 45056;
@@ -48,29 +47,9 @@ inline constexpr size_t kS3StackLargestDrop = 45056;
 // is six of the largest request (24,576 B), wider than the four the census alone would justify.
 inline constexpr size_t kS3InternalAllocMax = 4096;
 inline constexpr size_t kS3MinimumLargest = 6 * kS3InternalAllocMax;
-// S31 (Metalio Plus, FREEINK_BLE_STACK_S31): ESP-IDF's prebuilt host and the controller blocks it marks
-// safe go to PSRAM (src/platform/S31NimbleMemory.cpp). Measured 02/11/2026 on the Bluetooth screen: free
-// 126,904 / largest 94,196 before the stack, 91,564 / 61,428 after, so it took 35,340 B of internal RAM
-// and 32,768 B of the largest block. Malloc and new above 4,096 B go to PSRAM as on the S3 (the same
-// CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL), so the reader keeps the S3's room.
-inline constexpr size_t kS31StackBytes = 35340 + 4096;  // measured, plus a margin of one allocator page
-inline constexpr size_t kS31StackLargestDrop = 32768;
-// A chapter build next to a running stack (S31 only): the build's internal requests fit in the reader's
-// room (minimumLargest, above), and the heap must hold 64 KiB in all, more than the 55 KB an X3 build ran
-// out of memory in with its radio up (that reader also needed a 32 KiB internal block; the S31's goes to
-// PSRAM). Measured 02/11/2026 in a book with the S31 radio up: free 90,484 / largest 55,284. The X3 and
-// the S3 still stop the radio for every build.
-inline constexpr size_t kBuildBesideRadioFreeBytes = 65536;
-inline constexpr Profile kX3Profile{kStackBytes, kStartFreeBytes, kMinimumLargestBlockBytes, 0, false};
+inline constexpr Profile kX3Profile{kStackBytes, kStartFreeBytes, kMinimumLargestBlockBytes, 0};
 inline constexpr Profile kS3Profile{kS3StackBytes, kS3StackBytes + kS3MinimumLargest, kS3MinimumLargest,
-                                    kS3MinimumLargest + kS3StackLargestDrop + 2048, false};
-inline constexpr Profile kS31Profile{kS31StackBytes, kS31StackBytes + kS3MinimumLargest, kS3MinimumLargest,
-                                     kS3MinimumLargest + kS31StackLargestDrop + 2048, true};
-
-constexpr bool buildFitsBesideRadio(const Heap& heap, const Profile& profile) {
-  return profile.buildsBesideStack && heap.largestBlock >= profile.minimumLargest &&
-         heap.freeBytes >= kBuildBesideRadioFreeBytes;
-}
+                                    kS3MinimumLargest + kS3StackLargestDrop + 2048};
 // C61 (OnePage, FREEINK_BLE_PROFILE_C61), measured 18/11/2026 on the settings screen: the stack took 36,620 to
 // 37,244 B of internal RAM, most of it from IDF's 64 KiB internal pool (CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL).
 // Malloc and new take internal RAM for requests up to 4,096 B and fall back to PSRAM once it runs out, so the
@@ -78,10 +57,8 @@ constexpr bool buildFitsBesideRadio(const Heap& heap, const Profile& profile) {
 // or DMA buffers.
 inline constexpr size_t kC61StackBytes = 37244 + 4096;  // measured, plus a margin of one allocator page
 inline constexpr size_t kC61MinimumLargest = 2 * 4096;
-inline constexpr Profile kC61Profile{kC61StackBytes, kC61StackBytes + kC61MinimumLargest, kC61MinimumLargest, 0, false};
-#if defined(FREEINK_BLE_STACK_S31)
-inline constexpr const Profile& activeProfile() { return kS31Profile; }
-#elif defined(FREEINK_BLE_PROFILE_C61)
+inline constexpr Profile kC61Profile{kC61StackBytes, kC61StackBytes + kC61MinimumLargest, kC61MinimumLargest, 0};
+#if defined(FREEINK_BLE_PROFILE_C61)
 inline constexpr const Profile& activeProfile() { return kC61Profile; }
 #elif defined(FREEINK_BLE_STACK_IN_PSRAM)
 inline constexpr const Profile& activeProfile() { return kS3Profile; }
@@ -115,6 +92,7 @@ struct RadioInputs {
   Heap heap;
   bool connectionBusy = false;
   bool hasBond = false;  // a remote has been chosen (Config::peerAddr): a book or Home starts the radio only for one
+  bool wifiOn = false;   // Home and other screens: Wi-Fi is on
   // CROSSRETRO: the Game Boy app holds the radio for a gamepad. One radio, one
   // owner -- while this is set the page turner is not the owner, so the book's
   // conditions, the user's page-turner setting and the idle timer all stop
@@ -142,8 +120,9 @@ constexpr Why radioVerdict(const RadioInputs& in, const Profile& profile = activ
       // Pairing is the user asking for the radio now: the book's conditions do not apply.
       if (in.where == Where::PairingScreen) return Why::Ok;
       // S3: the stack goes in at Home, whose heap is whole, and the book inherits it.
-      if (in.where == Where::Home) {
+      if (in.where == Where::Home || in.where == Where::Screen) {
         if (profile.homeStartLargest == 0 || !in.hasBond) return Why::NotReading;
+        if (in.wifiOn) return Why::WifiOn;
         if (!in.pageShown) return Why::PageNotShown;
         return in.idleStopped ? Why::IdleNoLink : Why::Ok;
       }
@@ -166,6 +145,8 @@ constexpr Why radioVerdict(const RadioInputs& in, const Profile& profile = activ
         return stackFits && in.heap.largestBlock >= profile.homeStartLargest ? Why::Ok : Why::HeapLow;
       }
       if (stackFits) return Why::Ok;
+      // Any other screen the same: no book is in front, so a refusal must not count toward a restart.
+      if (in.where == Where::Screen) return Why::HeapLow;
       // Enough bytes in total, but no block the stack can take, or too few to leave the reader's
       // block beside the stack: the same verdict the rollback right after the start gave before
       // 07/10/2026, so the restart comes as it did. A heap short in total is not this: a restart
@@ -178,10 +159,12 @@ constexpr Why radioVerdict(const RadioInputs& in, const Profile& profile = activ
       if (in.storageBusy) return Why::StorageBusy;
       // The stack may come up and take the reader's last large block. The check before the start
       // found the bytes, so a stack that leaves no whole block behind split the heap: in pieces.
-      return in.heap.largestBlock >= profile.minimumLargest ? Why::Ok : Why::HeapInPieces;
+      if (in.heap.largestBlock >= profile.minimumLargest) return Why::Ok;
+      return in.where == Where::Screen ? Why::HeapLow : Why::HeapInPieces;
     case Phase::Running:
       if (!in.enabled) return Why::Off;
       if (in.storageBusy) return Why::StorageBusy;
+      if (in.wifiOn) return Why::WifiOn;
       // A linked remote is never idle: it sits quiet between two presses for a long time.
       if (!in.linked && !in.connectionBusy && in.idleMs >= kIdleOffMs) return Why::IdleNoLink;
       return Why::Ok;

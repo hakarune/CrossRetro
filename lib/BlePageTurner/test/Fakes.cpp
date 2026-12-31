@@ -36,8 +36,18 @@ void hostLog(bool error, const char* format, va_list args) {
   theHost.logs.push_back(std::string(error ? "ERR " : "INF ") + line);
 }
 void hostMap(const char* tag) { theHost.maps.push_back(tag); }
-const bleturner::Host kHost{hostHeap,    hostRelease, hostDeliver, hostYield, hostTransfer,
-                            hostRestart, hostHold,    hostLog,     hostMap};
+void hostButton(const bleturner::ScreenButton button, const bool down) { theHost.buttons.emplace_back(button, down); }
+void hostText(const bleturner::TextKey key, const char character) {
+  static constexpr const char* kNames[] = {"<None>",  "",       "<Backspace>", "<Delete>", "<Left>",
+                                           "<Right>", "<Home>", "<End>",       "<Enter>"};
+  if (key == bleturner::TextKey::Character) {
+    theHost.typed += character;
+  } else {
+    theHost.typed += kNames[static_cast<size_t>(key)];
+  }
+}
+const bleturner::Host kHost{hostHeap,    hostRelease, hostDeliver, hostYield, hostTransfer, hostRestart,
+                            hostHold,    hostLog,     hostMap,     hostButton, hostText};
 }  // namespace
 
 Radio& radio() { return theRadio; }
@@ -123,6 +133,14 @@ bool popKey(KeyPress& out) {
   theRadio.keys.erase(theRadio.keys.begin());
   return true;
 }
+bool hasGamepad() { return false; }
+bool popGamepad(freeink::GamepadState&) { return false; }
+GamepadShape gamepadShape() { return {}; }
+bool gamepad(PadState& out) {
+  if (!theRadio.connected || !theRadio.isPad) return false;
+  out = theRadio.pad;
+  return true;
+}
 bool armBondedReconnect(uint8_t policy, const char* addr) {
   ++theRadio.armCalls;
   theRadio.armedPick = policy;
@@ -146,9 +164,6 @@ uint8_t bondCount() { return static_cast<uint8_t>(theRadio.bonds.size()); }
 Peer bond(const uint8_t index) { return {theRadio.bonds[index].c_str(), ""}; }
 uint8_t foundCount() { return 0; }
 Peer found(uint8_t) { return {"", ""}; }
-bool hasGamepad() { return false; }
-bool popGamepad(freeink::GamepadState&) { return false; }
-GamepadShape gamepadShape() { return {}; }
 bool spawnStart() {
   ++theRadio.creates;
   if (!theRadio.createSucceeds) return false;

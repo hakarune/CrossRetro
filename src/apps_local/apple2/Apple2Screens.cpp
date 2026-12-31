@@ -151,6 +151,7 @@ void buildLibrary(toybox::Screen& screen, const LibraryModel& model) {
   }
 
   fui::ListProps list;
+  list.subtitleText = toybox::rowNoteText();
   list.items = items;
   list.count = static_cast<uint16_t>(count);
   list.selectedIndex = -1;
@@ -183,12 +184,12 @@ void buildMenu(toybox::Screen& screen, const MenuModel& model) {
   row(MenuRow::EndGame).subtitle = "BACK TO THE DISKS; NEXT TIME IT STARTS OVER";
 
   fui::ListProps list;
+  list.subtitleText = toybox::rowNoteText();
   list.items = rows;
   list.count = static_cast<uint16_t>(n);
   list.selectedIndex = 0;
   list.action = ActionMenuRow;
-  const int16_t height = static_cast<int16_t>(n * toybox::kRowHeight + (n - 1) * toybox::kGutter / 2 + toybox::kGutter);
-  screen.list(list, height, fui::LayoutAnchor::Bottom);
+  toybox::fittedList(screen, list, fui::LayoutAnchor::Bottom);
 }
 
 }  // namespace a2ui

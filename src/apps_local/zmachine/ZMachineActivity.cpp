@@ -1,5 +1,6 @@
 #include "ZMachineActivity.h"
 
+#include <FontCacheManager.h>
 #include <HalStorage.h>
 #include <Logging.h>
 #include <Memory.h>
@@ -19,30 +20,38 @@
 #include "../Shelf.h"
 #include "../ui/ToyboxMetrics.h"
 #include "fontIds.h"
+#include "games/GameLauncher.h"
+#include "games/PlayHistory.h"
 
 namespace {
 
 constexpr char TAG[] = "ZMACHINE";
 constexpr char kLastStoryPath[] = "/.crosspoint/zmachine-last.txt";
 constexpr size_t kMaxStoryBytes = 512u * 1024u;
-constexpr size_t kPagedSaveOverhead = 20480;
-constexpr int kHeaderHeight = 40;
+// What a save needs besides the story's memory: with the text on the screen,
+// and without it for a story that leaves little room.
+constexpr size_t kPagedSaveOverhead[] = {20480, 12288};
+// What must stay free in one piece while a story runs: drawing text unpacks a
+// font, and without room for that the page stays empty.
+constexpr size_t kDrawingRoom = 12288;
+constexpr int kHeaderHeight = 48;
 constexpr int kMargin = 8;
 // FORK CHANGE (CrossRetro): the story list's PREV / NEXT buttons.
 constexpr int kPageButtonHeight = 48;
 constexpr int kPageButtonWidth = 132;
 constexpr int kPageBarGap = 12;
-constexpr int kShortcutHeight = 30;
+constexpr int kShortcutHeight = 42;
 constexpr int kShortcutGap = 6;
 constexpr int kShortcutRows = 2;
-constexpr int kTypeHeight = 38;
+constexpr int kTypeHeight = 48;
 constexpr int kFooterGap = 8;
 
 const char* const kShortcutLabels[8] = {"LOOK", "INV", "N", "S", "E", "W", "WAIT", "AGAIN"};
 const char* const kShortcutCommands[8] = {"look", "inventory", "north", "south", "east", "west", "wait", "again"};
 
-void drawPanelText(GfxRenderer& renderer, const int x, const int y, const char* text, const bool black) {
-  renderer.drawText(UI_12_FONT_ID, x, y, text, black, EpdFontFamily::BOLD);
+// Where a line of `font` starts to stand in the middle of a box `height` tall.
+int middle(const GfxRenderer& renderer, const int font, const int y, const int height) {
+  return y + (height - renderer.getLineHeight(font)) / 2;
 }
 
 }  // namespace
@@ -135,8 +144,17 @@ void ZMachineActivity::onEnter() {
 #if defined(ARDUINO_ARCH_ESP32) || defined(SIMULATOR)
   Storage.mkdir(zmachine::kStoryDir);
   scanLibrary();
+  // Opened for one story, from Home or a widget; otherwise the last one goes on.
+  std::string asked = gamelauncher::takeAsked();
+  asked.erase(0, asked.find_last_of('/') + 1);
   char last[zmachine::kMaxStoryName + 1] = {};
-  if (loadLastStory(last, sizeof(last))) {
+  if (!asked.empty()) {
+    for (int i = 0; i < library.count; ++i) {
+      if (asked != library.stories[i].name) continue;
+      openStory(i);
+      break;
+    }
+  } else if (loadLastStory(last, sizeof(last))) {
     for (int i = 0; i < library.count; ++i) {
       if (strcasecmp(library.stories[i].name, last) == 0 && library.stories[i].hasAutoSave) {
         openStory(i);
@@ -260,6 +278,8 @@ void ZMachineActivity::openStory(const int index) {
   };
 
   if (!appmem::hasPsram()) {
+    // The fonts unpacked for the last page are in the way; drawing unpacks them again.
+    if (auto* fonts = renderer.getFontCacheManager()) fonts->clearCache();
     storyFile = std::move(file);
     storyFileOpen = true;
     storyFileSize = static_cast<uint32_t>(storySize);
@@ -276,11 +296,7 @@ void ZMachineActivity::openStory(const int index) {
     dynamicSize = staticBase;
     dynamicBuffer = static_cast<uint8_t*>(appmem::alloc(dynamicSize));
     if (dynamicBuffer == nullptr) {
-      std::snprintf(errorText, sizeof(errorText), "Dynamic memory needs %u bytes; not enough on this device",
-                    static_cast<unsigned>(staticBase));
-      closeStory();
-      screen = Screen::Game;
-      requestUpdate();
+      fail("It is too large for this reader's memory");
       return;
     }
     storyCache = static_cast<zmachine::StoryPageCache*>(appmem::alloc(sizeof(zmachine::StoryPageCache)));
@@ -288,18 +304,28 @@ void ZMachineActivity::openStory(const int index) {
       fail("Not enough memory for the story");
       return;
     }
-    scratchSize = staticBase + kPagedSaveOverhead;
-    scratchBuffer = static_cast<uint8_t*>(appmem::alloc(scratchSize));
-    if (scratchBuffer == nullptr) {
-      fail("Not enough scratch memory for the story");
-      return;
-    }
     void* memory = appmem::alloc(sizeof(zmachine::Machine));
     if (memory == nullptr) {
-      fail("Not enough memory for the interpreter");
+      fail("It is too large for this reader's memory");
       return;
     }
     machine = new (memory) zmachine::Machine();
+    for (const size_t overhead : kPagedSaveOverhead) {
+      scratchSize = staticBase + overhead;
+      scratchBuffer = static_cast<uint8_t*>(appmem::alloc(scratchSize));
+      if (scratchBuffer == nullptr) continue;
+      void* room = appmem::alloc(kDrawingRoom);
+      if (room != nullptr) {
+        appmem::release(room);
+        break;
+      }
+      appmem::release(scratchBuffer);
+      scratchBuffer = nullptr;
+    }
+    if (scratchBuffer == nullptr) {
+      fail("It is too large for this reader's memory");
+      return;
+    }
     if (!machine->loadPaged(this, storyCache, dynamicBuffer, dynamicSize, scratchBuffer, scratchSize, &host)) {
       fail(machine->lastError());
       return;
@@ -374,6 +400,7 @@ void ZMachineActivity::openStory(const int index) {
       return;
     }
   }
+  playhistory::begin(playstats::Kind::Story, storyPath, playstats::titleFromFile(storyPath));
   screen = Screen::Game;
   runMachine();
   flashOnNextPaint = true;
@@ -382,6 +409,7 @@ void ZMachineActivity::openStory(const int index) {
 }
 
 void ZMachineActivity::closeStory() {
+  if (storyLoaded) playhistory::end();
   if (machine != nullptr) {
     machine->~Machine();
     appmem::release(machine);
@@ -646,11 +674,13 @@ void ZMachineActivity::wrapTranscript(const int width, const int fontId) {
 void ZMachineActivity::drawHeader(const char* rightLabel) {
   const int width = renderer.getScreenWidth();
   renderer.fillRect(0, 0, width, kHeaderHeight, true);
-  drawPanelText(renderer, 8, 11, "<", false);
-  renderer.drawText(UI_12_FONT_ID, 30, 12, "TEXT ADVENTURE", false, EpdFontFamily::BOLD);
+  const int titleY = middle(renderer, UI_12_FONT_ID, 0, kHeaderHeight);
+  renderer.drawText(UI_12_FONT_ID, 8, titleY, "<", false, EpdFontFamily::BOLD);
+  renderer.drawText(UI_12_FONT_ID, 30, titleY, "TEXT ADVENTURE", false, EpdFontFamily::BOLD);
   if (rightLabel != nullptr && rightLabel[0] != '\0') {
     const int textWidth = renderer.getTextWidth(UI_10_FONT_ID, rightLabel);
-    renderer.drawText(UI_10_FONT_ID, width - kMargin - textWidth, 14, rightLabel, false, EpdFontFamily::REGULAR);
+    renderer.drawText(UI_10_FONT_ID, width - kMargin - textWidth, middle(renderer, UI_10_FONT_ID, 0, kHeaderHeight),
+                      rightLabel, false, EpdFontFamily::REGULAR);
   }
 }
 
@@ -677,10 +707,12 @@ void ZMachineActivity::drawLibrary() {
   if (library.count == 0) {
     renderer.drawCenteredText(UI_12_FONT_ID, height / 2 - 40, "NO STORY FILES", true, EpdFontFamily::BOLD);
     renderer.drawCenteredText(UI_10_FONT_ID, height / 2 + 8, "PUT .Z3, .Z5, .Z8 OR .DAT FILES IN", true);
-    renderer.drawCenteredText(UI_10_FONT_ID, height / 2 + 30, "/GAMES/ZMACHINE/ ON THE CARD", true);
+    renderer.drawCenteredText(UI_10_FONT_ID, height / 2 + 8 + renderer.getLineHeight(UI_10_FONT_ID),
+                              "/GAMES/ZMACHINE/ ON THE CARD", true);
     return;
   }
 
+  if (librarySelected < 0 && !mappedInput.hasTouch()) librarySelected = libraryTopRow;
   const int top = libraryFirstRowY;
   for (int row = 0; row < libraryPageRows; ++row) {
     const int item = libraryTopRow + row;
@@ -696,10 +728,12 @@ void ZMachineActivity::drawLibrary() {
     const int available = std::max(20, width - 2 * kMargin - badgeWidth);
     const std::string visible = renderer.truncatedText(UI_12_FONT_ID, entry.name, available, EpdFontFamily::BOLD);
     const int inset = highlighted ? 8 : 0;
-    renderer.drawText(UI_12_FONT_ID, kMargin + inset, y + 15, visible.c_str(), !highlighted, EpdFontFamily::BOLD);
+    renderer.drawText(UI_12_FONT_ID, kMargin + inset, middle(renderer, UI_12_FONT_ID, y, libraryRowHeight),
+                      visible.c_str(), !highlighted, EpdFontFamily::BOLD);
     if (badge[0] != '\0') {
-      renderer.drawText(UI_10_FONT_ID, width - kMargin - inset - renderer.getTextWidth(UI_10_FONT_ID, badge), y + 18,
-                        badge, !highlighted, EpdFontFamily::REGULAR);
+      renderer.drawText(UI_10_FONT_ID, width - kMargin - inset - renderer.getTextWidth(UI_10_FONT_ID, badge),
+                        middle(renderer, UI_10_FONT_ID, y, libraryRowHeight), badge, !highlighted,
+                        EpdFontFamily::REGULAR);
     }
   }
 
@@ -719,12 +753,14 @@ void ZMachineActivity::drawLibrary() {
         renderer.drawRoundedRect(b.x, b.y, b.w, b.h, 2, 8, true);
       }
       const int labelWidth = renderer.getTextWidth(UI_12_FONT_ID, label, EpdFontFamily::BOLD);
-      renderer.drawText(UI_12_FONT_ID, b.x + (b.w - labelWidth) / 2, b.y + 12, label, !live, EpdFontFamily::BOLD);
+      renderer.drawText(UI_12_FONT_ID, b.x + (b.w - labelWidth) / 2, middle(renderer, UI_12_FONT_ID, b.y, b.h), label,
+                        !live, EpdFontFamily::BOLD);
     }
     char pageLabel[40];
     std::snprintf(pageLabel, sizeof(pageLabel), "PAGE %d OF %d", page + 1, pages);
     const int labelWidth = renderer.getTextWidth(UI_10_FONT_ID, pageLabel);
-    renderer.drawText(UI_10_FONT_ID, (width - labelWidth) / 2, prevPageRect.y + 15, pageLabel, true,
+    renderer.drawText(UI_10_FONT_ID, (width - labelWidth) / 2,
+                      middle(renderer, UI_10_FONT_ID, prevPageRect.y, prevPageRect.h), pageLabel, true,
                       EpdFontFamily::REGULAR);
   }
 }
@@ -750,6 +786,13 @@ void ZMachineActivity::moveLibrarySelection(const int step) {
   librarySelected = next;
   // Walking off the page turns it.
   if (next < libraryTopRow || next >= libraryTopRow + rows) libraryTopRow = (next / rows) * rows;
+  requestUpdate();
+}
+
+void ZMachineActivity::moveCommandChoice(const int step) {
+  if (storyEndedOrFailed() || shortcutCount == 0) return;
+  RenderLock renderLock;
+  commandChoice = (std::min(commandChoice, shortcutCount) + step + shortcutCount + 1) % (shortcutCount + 1);
   requestUpdate();
 }
 
@@ -828,25 +871,38 @@ void ZMachineActivity::drawGame() {
   if (storyEndedOrFailed()) {
     renderer.fillRect(typeRect.x, typeRect.y, typeRect.w, typeRect.h, true);
     const char* message = errorText[0] != '\0' ? "ERROR -- TAP TO RETURN" : "THE END -- TAP TO RETURN";
-    const int textWidth = renderer.getTextWidth(UI_10_FONT_ID, message);
-    renderer.drawText(UI_10_FONT_ID, typeRect.x + (typeRect.w - textWidth) / 2, typeRect.y + 12, message, false,
-                      EpdFontFamily::BOLD);
+    const int textWidth = renderer.getTextWidth(UI_10_FONT_ID, message, EpdFontFamily::BOLD);
+    renderer.drawText(UI_10_FONT_ID, typeRect.x + (typeRect.w - textWidth) / 2,
+                      middle(renderer, UI_10_FONT_ID, typeRect.y, typeRect.h), message, false, EpdFontFamily::BOLD);
     return;
   }
 
+  const bool keysOnly = !mappedInput.hasTouch();
   for (int i = 0; i < shortcutCount; ++i) {
     const Hit& rect = shortcutRect[i];
-    renderer.drawRect(rect.x, rect.y, rect.w, rect.h, true);
+    const bool marked = keysOnly && i == commandChoice;
+    if (marked) {
+      renderer.fillRect(rect.x, rect.y, rect.w, rect.h, true);
+    } else {
+      renderer.drawRect(rect.x, rect.y, rect.w, rect.h, true);
+    }
     const int textWidth = renderer.getTextWidth(UI_10_FONT_ID, kShortcutLabels[i]);
-    renderer.drawText(UI_10_FONT_ID, rect.x + (rect.w - textWidth) / 2, rect.y + 8, kShortcutLabels[i], true,
+    renderer.drawText(UI_10_FONT_ID, rect.x + (rect.w - textWidth) / 2,
+                      middle(renderer, UI_10_FONT_ID, rect.y, rect.h), kShortcutLabels[i], !marked,
                       EpdFontFamily::REGULAR);
   }
 
-  renderer.fillRect(typeRect.x, typeRect.y, typeRect.w, typeRect.h, true);
+  // Black where it can be tapped, or where Confirm would use it.
+  const bool typeMarked = !keysOnly || commandChoice >= shortcutCount;
+  if (typeMarked) {
+    renderer.fillRect(typeRect.x, typeRect.y, typeRect.w, typeRect.h, true);
+  } else {
+    renderer.drawRect(typeRect.x, typeRect.y, typeRect.w, typeRect.h, true);
+  }
   const char* prompt = waitStatus == zmachine::RunStatus::NeedChar ? "PRESS A KEY" : "TYPE A COMMAND";
-  const int promptWidth = renderer.getTextWidth(UI_12_FONT_ID, prompt);
-  renderer.drawText(UI_12_FONT_ID, typeRect.x + (typeRect.w - promptWidth) / 2, typeRect.y + 11, prompt, false,
-                    EpdFontFamily::BOLD);
+  const int promptWidth = renderer.getTextWidth(UI_12_FONT_ID, prompt, EpdFontFamily::BOLD);
+  renderer.drawText(UI_12_FONT_ID, typeRect.x + (typeRect.w - promptWidth) / 2,
+                    middle(renderer, UI_12_FONT_ID, typeRect.y, typeRect.h), prompt, !typeMarked, EpdFontFamily::BOLD);
 }
 
 void ZMachineActivity::handleLibraryTap(const int x, const int y) {
@@ -925,22 +981,23 @@ void ZMachineActivity::loop() {
   if (screen == Screen::Library) {
     const int pages = (library.count + libraryRowsPerPage() - 1) / libraryRowsPerPage();
     const MappedInputManager::SwipeDir librarySwipe = mappedInput.wasSwipe();
-    const bool pageForward = down || librarySwipe == MappedInputManager::SwipeDir::Up;
-    const bool pageBackward = up || librarySwipe == MappedInputManager::SwipeDir::Down;
+    // Without a touchscreen the side keys walk the list, as they do elsewhere.
+    const bool keysOnly = !mappedInput.hasTouch();
+    const bool pageForward = (down && !keysOnly) || librarySwipe == MappedInputManager::SwipeDir::Up;
+    const bool pageBackward = (up && !keysOnly) || librarySwipe == MappedInputManager::SwipeDir::Down;
     (void)pages;
     if (pageForward || pageBackward) {
       stepLibraryPage(pageForward ? 1 : -1);
       return;
     }
-    // FORK CHANGE (CrossRetro): the X4's front keys. Left and Right walk a
-    // highlight up and down the list, turning the page at its edges, and
-    // Confirm opens the highlighted story (the first on the page if none is).
-    // None of the three exists on the X4 Pro, where a row is tapped.
-    if (mappedInput.wasReleased(MappedInputManager::Button::Left)) {
+    // FORK CHANGE (CrossRetro): the X4's keys walk a highlight up and down the
+    // list, turning the page at its edges, and Confirm opens the highlighted
+    // story (the first on the page if none is). On the X4 Pro a row is tapped.
+    if (up || mappedInput.wasReleased(MappedInputManager::Button::Left)) {
       moveLibrarySelection(-1);
       return;
     }
-    if (mappedInput.wasReleased(MappedInputManager::Button::Right)) {
+    if (down || mappedInput.wasReleased(MappedInputManager::Button::Right)) {
       moveLibrarySelection(1);
       return;
     }
@@ -980,6 +1037,27 @@ void ZMachineActivity::loop() {
     if (clamped != scrollLines) {
       scrollLines = clamped;
       requestUpdate();
+    }
+    return;
+  }
+
+  // The keys of readers without a touchscreen: Left and Right go through the
+  // command buttons and TYPE, Confirm uses the one that is marked.
+  if (mappedInput.wasReleased(MappedInputManager::Button::Left)) {
+    moveCommandChoice(-1);
+    return;
+  }
+  if (mappedInput.wasReleased(MappedInputManager::Button::Right)) {
+    moveCommandChoice(1);
+    return;
+  }
+  if (mappedInput.wasReleased(MappedInputManager::Button::Confirm)) {
+    if (storyEndedOrFailed()) {
+      leaveGame();
+    } else if (commandChoice < shortcutCount) {
+      submit(kShortcutCommands[commandChoice]);
+    } else {
+      openKeyboard();
     }
     return;
   }

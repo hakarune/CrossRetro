@@ -5,8 +5,8 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-source = (ROOT / "src/MappedInputManager.cpp").read_text(encoding="utf-8")
-settings_header = (ROOT / "src/CrossPointSettings.h").read_text(encoding="utf-8")
+source = (ROOT / "src/MappedInputManager.cpp").read_text()
+settings_header = (ROOT / "src/CrossPointSettings.h").read_text()
 power_actions = "enum SHORT_PWRBTN {" + settings_header.split(
     "enum SHORT_PWRBTN {", 1
 )[1].split("};", 1)[0] + "};"
@@ -16,6 +16,7 @@ for signature, following in (
     ("void MappedInputManager::update(", "bool MappedInputManager::isNavDirectionSwapped("),
     ("bool MappedInputManager::wasHomeGesture(", "bool MappedInputManager::wasLightPanelGesture("),
     ("bool MappedInputManager::injectRemoteClick(", "bool MappedInputManager::wasLongPressed("),
+    ("bool MappedInputManager::wasLongPressed(", "bool MappedInputManager::isPressed("),
     ("bool MappedInputManager::isPressed(", "MappedInputManager::Labels MappedInputManager::mapLabels("),
 ):
     methods.append(signature + source.split(signature, 1)[1].split(following, 1)[0])
@@ -27,17 +28,12 @@ stub = r"""
 #pragma once
 #include <cstdint>
 struct HalGPIO {
-  // CrossPlay: MappedInputManager's release gate (util/ButtonReleaseGate.h)
-  // names the six navigation buttons, and update() settles it every frame.
   enum { BTN_BACK, BTN_CONFIRM, BTN_LEFT, BTN_RIGHT, BTN_UP, BTN_DOWN, BTN_POWER };
   bool pressed = false, released = false, held = false;
   bool physicalPowerHeld = false;
   uint8_t button = 0;
   unsigned long powerHeldMs = 20;
   void update() {}
-  uint32_t captureAt = 1000;
-  bool homePresent = false, homeTap = false, homePress = false;
-  uint32_t touchFrameTime() const { return captureAt; }
   bool wasAnyPressed() const { return pressed; }
   bool wasAnyReleased() const { return released; }
   bool wasPressed(uint8_t b) const { return b == button && pressed; }
@@ -48,16 +44,15 @@ struct HalGPIO {
   unsigned long getHeldTime() const { return 900; }
   unsigned long getPowerButtonHeldTime() const { return powerHeldMs; }
   bool wasCapacitivePagePressed() const { return false; }
-  bool hasHomeKey() const { return homePresent; }
-  bool wasHomeKeyTapped() const { return homeTap; }
+  bool isCapacitivePagePressed(uint8_t) const { return false; }
+  bool hasHomeKey() const { return false; }
+  bool wasHomeKeyTapped() const { return false; }
   bool wasHomeKeyLongPressed() const { return false; }
-  bool wasHomeKeyPressed() const { return homePress; }
-  bool wasPinch(float&) const { return false; }
+  bool wasHomeKeyPressed() const { return false; }
 };
 """
 harness = r"""
 #include <cassert>
-#define LOG_DBG(...) ((void)0)  // CrossPlay: the release gate logs an arm
 #include "MappedInputManager.h"
 class GfxRenderer {};
 namespace BoardConfig {
@@ -69,12 +64,10 @@ namespace BoardConfig {
   bool isX4Pro() { return x4Pro; }
   bool paperMono = false;
   bool isPaperMono() { return paperMono; }
-  bool isMetalioEInk4Plus() { return false; }
 }
 unsigned long clockMs = 1000;
 unsigned long millis() { return clockMs; }
 constexpr unsigned long TOUCH_HELD_OVERRIDE_WINDOW_MS = 250;
-constexpr unsigned long SHORTCUT_BUTTON_LONG_PRESS_MS = 500;
 struct CrossPointSettings {
   enum { VIBRATION_OFF, VIBRATION_TOUCH_PAGE };
   POWER_ACTIONS
@@ -85,7 +78,6 @@ struct CrossPointSettings {
   uint16_t getPowerButtonDuration() const { return shortPwrBtn == SLEEP ? 10 : 400; }
   int vibration = VIBRATION_OFF, hapticIntensity = 0;
   int homeButtonTapAction = 0, homeButtonDoubleTapAction = 0, homeButtonLongPressAction = 0;
-  int shortcutButtonTapAction = 0, shortcutButtonDoubleTapAction = 0, shortcutButtonLongPressAction = 0;
 } SETTINGS;
 struct HalHaptics {
   static void feedback(bool, bool, int) {}
@@ -133,6 +125,53 @@ int main() {
     assert(!input.wasPressed(button) && !input.wasReleased(button));
     assert(input.getHeldTime() == 900);
   }
+  // Outside a book a remote's buttons read as the device's own: down, held, up.
+  struct PadMapping { PadButton pad; Button button; Button nav; Button other; };
+  for (const auto m : {
+      PadMapping{PadButton::Up, Button::Up, Button::NavPrevious, Button::NavNext},
+      PadMapping{PadButton::Down, Button::Down, Button::NavNext, Button::NavPrevious},
+      PadMapping{PadButton::Left, Button::Left, Button::NavPrevious, Button::NavNext},
+      PadMapping{PadButton::Right, Button::Right, Button::NavNext, Button::NavPrevious},
+      PadMapping{PadButton::Confirm, Button::Confirm, Button::Confirm, Button::Back},
+      PadMapping{PadButton::Back, Button::Back, Button::Back, Button::Confirm}}) {
+    input.remotePadButton(m.pad, true);
+    assert(!input.wasPressed(m.button));
+    input.update();
+    assert(input.wasPressed(m.button) && input.wasPressed(m.nav) && !input.wasPressed(m.other));
+    assert(!input.wasPressed(Button::Power) && !input.wasPressed(Button::PageForward));
+    clockMs += 600;
+    input.update();
+    assert(!input.wasPressed(m.button) && input.isPressed(m.button) && input.getHeldTime() == 600);
+    input.remotePadButton(m.pad, false);
+    input.update();
+    assert(input.wasReleased(m.button) && input.wasReleased(m.nav) && !input.isPressed(m.button));
+    input.update();
+    assert(!input.wasReleased(m.button) && input.getHeldTime() == 900);
+  }
+  // A long press swallows its own release, and only that one: also when the release never comes.
+  for (bool lost : {false, true}) {
+    input.remotePadButton(PadButton::Confirm, true);
+    input.update();
+    clockMs += 800;
+    input.update();
+    assert(input.wasLongPressed(Button::Confirm, 500) && !input.wasLongPressed(Button::Confirm, 500));
+    if (lost) {
+      input.cancelRemotePad();
+      input.update();
+      assert(!input.isPressed(Button::Confirm) && !input.consumeSuppressedRelease());
+    } else {
+      input.remotePadButton(PadButton::Confirm, false);
+      input.update();
+      assert(input.consumeSuppressedRelease());
+    }
+    input.remotePadButton(PadButton::Confirm, true);
+    input.update();
+    input.remotePadButton(PadButton::Confirm, false);
+    input.update();
+    assert(input.wasReleased(Button::Confirm) && !input.consumeSuppressedRelease());
+    input.update();
+  }
+
   // Physical edges and held Confirm/Back must win over a simultaneous remote click.
   gpio.pressed = true;
   assert(!input.injectRemoteClick(RemoteButton::Confirm));
@@ -238,28 +277,10 @@ int main() {
   }
 #endif
   SETTINGS.doublePwrBtn = doubleAction;
-
-  // HOME taps replay in one wall-clock instant but retain their capture spacing.
-  gpio.held = false; gpio.released = false;
-  gpio.homePresent = true;
-  SETTINGS.homeButtonTapAction = static_cast<int>(HomeButtonAction::Home);
-  SETTINGS.homeButtonDoubleTapAction = static_cast<int>(HomeButtonAction::ToggleFrontlight);
-  const auto home = [&](uint32_t at, bool tap, bool press=false) {
-    gpio.captureAt = at; gpio.homeTap = tap; gpio.homePress = press;
-    input.update();
-    return input.homeButtonAction();
-  };
-  assert(home(100, true) == HomeButtonAction::Ignore);
-  assert(home(500, false, true) == HomeButtonAction::Home);
-  assert(home(520, true) == HomeButtonAction::Ignore);
-  assert(home(871, false) == HomeButtonAction::Home);
-  assert(home(1000, true) == HomeButtonAction::Ignore);
-  assert(home(1100, false, true) == HomeButtonAction::Ignore);
-  assert(home(1120, true) == HomeButtonAction::ToggleFrontlight);
 }
 """
 harness = harness.replace("POWER_ACTIONS", power_actions)
-manager_source = (ROOT / "src/activities/ActivityManager.cpp").read_text(encoding="utf-8")
+manager_source = (ROOT / "src/activities/ActivityManager.cpp").read_text()
 remote_turn = "bool ActivityManager::remoteTurn(" + manager_source.split(
     "bool ActivityManager::remoteTurn(", 1
 )[1].split("bool ActivityManager::handleForcedRefresh()", 1)[0]
@@ -315,7 +336,7 @@ int main() {
 harness = harness.replace("  using Button =", "  checkRouting(input);\n  using Button =")
 # Remote dispatch must work on both the button board and X4 Pro with click classification enabled.
 harness = harness.replace("int main() {", "void checkRemoteButtons() {")
-picker = (ROOT / "src/activities/reader/EpubReaderFootnoteSelectActivity.cpp").read_text(encoding="utf-8")
+picker = (ROOT / "src/activities/reader/EpubReaderFootnoteSelectActivity.cpp").read_text()
 picker_confirm = "  if ((mappedInput.wasReleased(" + picker.split(
     "  if ((mappedInput.wasReleased(", 1
 )[1].split(" {", 1)[0]
@@ -438,15 +459,11 @@ int main() {
 }
 """
 harness = harness.replace("PICKER_CONFIRM_CONDITION", picker_confirm)
-main_source = (ROOT / "src/main.cpp").read_text(encoding="utf-8")
+main_source = (ROOT / "src/main.cpp").read_text()
 # Rejected wakes must return to sleep before any frontlight restoration.
 wake_validation = main_source.index("  switch (wakeupReason) {")
 wake_validation_end = main_source.index("\n  }\n", wake_validation) + len("\n  }\n")
-# CrossPlay: Frontlight.begin(on=false) runs before the switch so every path,
-# the sleeping ones included, drives the pad to a known off. The restoration
-# this check guards is the setOn(true) that wakepolicy gates after the switch.
-assert "  Frontlight.begin(SETTINGS.frontlightBrightness, SETTINGS.frontlightWarmth, /*on=*/false);" in main_source
-frontlight_init = main_source.index("  if (wakepolicy::restoreFrontlight(")
+frontlight_init = main_source.index("  Frontlight.begin(")
 assert wake_validation_end < frontlight_init < main_source.index("  handleSlideSwitch();", wake_validation_end)
 release_guard = main_source.split("  if (mappedInputManager.wasPowerReleaseConsumed()) {", 1)[1].split(
     "  const bool powerDoubleClickEnabled =", 1)[0]
@@ -485,17 +502,15 @@ void checkSleepDispatch(MappedInputManager& input, HalGPIO& gpio) {
 harness = harness.replace("void checkRemoteButtons() {", dispatch_harness + "void checkRemoteButtons() {")
 with tempfile.TemporaryDirectory() as directory:
     directory = Path(directory)
-    (directory / "HalGPIO.h").write_text(stub, encoding="utf-8")
+    (directory / "HalGPIO.h").write_text(stub)
     cpp = directory / "remote_input.cpp"
     executable = directory / "remote_input"
-    cpp.write_text("#include <initializer_list>\n" + harness, encoding="utf-8")
+    cpp.write_text("#include <initializer_list>\n" + harness)
     for hook_flags in ([], ["-DCROSSPOINT_SERIAL_TEST_HOOKS"]):
         for touch in (0, 1):
             subprocess.run([
                 "c++", "-std=c++20", *hook_flags, f"-DFREEINK_CAP_TOUCH={touch}", "-I", str(directory),
-                "-I", str(ROOT / "src"), str(cpp),
-                # CrossPlay: the release gate update() settles every frame.
-                str(ROOT / "src/util/ButtonReleaseGate.cpp"), "-o", str(executable),
+                "-I", str(ROOT / "src"), str(cpp), "-o", str(executable),
             ], check=True)
             subprocess.run([str(executable)], check=True)
 print("Remote button input regression checks passed")

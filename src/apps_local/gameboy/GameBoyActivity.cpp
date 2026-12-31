@@ -23,8 +23,11 @@
 #include "../ui/ToyboxPageBar.h"
 #include "../ui/ToyboxTheme.h"
 #include "CgbDither.h"
+#include "CrossPointSettings.h"
 #include "GameBoyScreens.h"
 #include "fontIds.h"
+#include "games/GameLauncher.h"
+#include "games/PlayHistory.h"
 
 namespace gb = gameboy;
 
@@ -172,6 +175,16 @@ void GameBoyActivity::onEnter() {
 #endif
   readPanelForTurbo();
   scanLibrary();
+  // Opened for one game, from Home or a widget.
+  const std::string asked = gamelauncher::takeAsked();
+  if (!asked.empty()) {
+    const std::string name = asked.substr(asked.find_last_of('/') + 1);
+    for (int i = 0; i < library.count; ++i) {
+      if (name != library.roms[i].name) continue;
+      openRom(i);
+      break;
+    }
+  }
   requestUpdate();
 }
 
@@ -305,6 +318,13 @@ void GameBoyActivity::readPanelForTurbo() {
   const bool supported = false;
 #endif
   turbo.setPanel(supported, label);
+#if defined(ARDUINO_ARCH_ESP32) || defined(SIMULATOR)
+  // The warning is about the screen, not the cartridge: an answer in one profile counts for both.
+  if (settings.refresh == 0) {
+    gb::Settings other;
+    if (gb::load(other, !settingsAreColour)) settings.refresh = other.refresh;
+  }
+#endif
   // 2 is Turbo enabled, 1 is disabled and 0 is a card that has never answered
   // the warning. Any non-zero value therefore means the warning was read, so
   // Cancel and turning Turbo off do not raise it again.
@@ -334,15 +354,10 @@ void GameBoyActivity::applyTurboToDisplay(const bool lockHeld) {
   // the note on the declaration.
   {
     const auto apply = [&]() {
-      display.setFastRefreshTuning(0, driving ? kTurboPll : 0);
-      display.setFastRefreshDuScale(driving ? kTurboDuPercent : 0);
-      // Asked for, but the UC8279 driver deliberately does not implement it:
-      // CrossRetro already has its own changed-rectangle path in
-      // displayWindow(), and the two overlap. Harmless -- the PanelDriver base
-      // is a no-op -- and left in so turning it on is a one-line driver
-      // change rather than an app change.
-      display.setFastRefreshDiffWindow(driving);
-      display.setDisplaySpiHz(driving ? kTurboSpiHz : 0);
+#if defined(CROSSDECK_TURBO) && CROSSDECK_TURBO
+      // The same tuning as the Turbo setting's, which stays on after the game when the player chose that.
+      display.setTurbo(driving || SETTINGS.turbo);
+#endif
     };
     if (lockHeld) {
       apply();
@@ -448,6 +463,10 @@ void GameBoyActivity::openRow(const int row) {
   const int rom = gb::romForRow(library, row);
   if (rom < 0) return;
   librarySelected = row;
+  openRom(rom);
+}
+
+void GameBoyActivity::openRom(const int rom) {
   if (!startGame(library.roms[rom].name)) {
     // The Playing screen, NOT the library: `running` is false, so render()
     // draws the error screen with the reason in it and a tap goes back. Going
@@ -456,7 +475,28 @@ void GameBoyActivity::openRow(const int row) {
     goTo(Screen::Playing);
     return;
   }
-  goTo(choosingSlot ? Screen::ChooseSave : Screen::Playing);
+  if (choosingSlot) {
+    goTo(Screen::ChooseSave);
+  } else {
+    enterGame();
+  }
+}
+
+// Turbo is meant to be on in a game, but it wears the screen: the first game asks, once.
+void GameBoyActivity::enterGame() {
+  if (!running.load(std::memory_order_acquire) || !turbo.needsConfirmation()) {
+    goTo(Screen::Playing);
+    return;
+  }
+  emuPaused.store(true, std::memory_order_release);
+  turboAskedForGame = true;
+  goTo(Screen::TurboConfirm);
+}
+
+void GameBoyActivity::leaveTurboConfirm() {
+  const bool toGame = turboAskedForGame;
+  turboAskedForGame = false;
+  goTo(toGame ? Screen::Playing : Screen::Settings);
 }
 
 // --- starting and stopping a game ------------------------------------------
@@ -579,6 +619,7 @@ bool GameBoyActivity::finishStartGame(const gb::SlotPlan plan) {
   }
 
   (void)rememberLastPlayed();
+  playhistory::begin(playstats::Kind::GameBoy, romPath, playstats::titleFromFile(romPath));
   applyJoypad();
 
   const uint64_t nowUs = nowMicros();
@@ -601,6 +642,7 @@ bool GameBoyActivity::finishStartGame(const gb::SlotPlan plan) {
 void GameBoyActivity::stopGame() {
   const bool wasRunning = running.exchange(false, std::memory_order_acq_rel);
   stopEmuTask();  // before the save and cleanup touch its state
+  playhistory::end();  // also after a game that stopped on an error
   if (wasRunning) {
     if (!saveCartRam(gb::SaveSlot::Save)) LOG_ERR(TAG, "Save failed on the way out: %s", savePath);
     // The game is over: the radio goes back to page-turner ownership. A pad
@@ -1700,7 +1742,7 @@ void GameBoyActivity::goBack() {
 #if defined(ARDUINO_ARCH_ESP32) || defined(SIMULATOR)
       (void)gb::save(settings, settingsAreColour);
 #endif
-      goTo(Screen::Settings);
+      leaveTurboConfirm();
       return;
     case Screen::ChooseSave:
       // Not a pick: nothing loaded, nothing written, back to the list.
@@ -1724,7 +1766,7 @@ void GameBoyActivity::loop() {
       int tx = 0;
       int ty = 0;
       if (mappedInput.wasScreenTapped(tx, ty)) {
-        mappedInput.swallowCurrentTouch();
+        mappedInput.suppressTouchContact();
         goTo(Screen::Library);
       }
       return;
@@ -1744,7 +1786,7 @@ void GameBoyActivity::loop() {
       menuRequested = false;
       // The buttons move under the finger, so the contact that opened the menu
       // must not press whatever lands where it was.
-      mappedInput.swallowCurrentTouch();
+      mappedInput.suppressTouchContact();
       activeTouch = TouchControl::None;
       touchJoypadMask = 0;
       applyJoypad();
@@ -1822,7 +1864,7 @@ void GameBoyActivity::loop() {
           event.value == static_cast<int>(gb::SaveSlot::Auto) ? gb::SlotPlan::LoadAuto : gb::SlotPlan::LoadSave;
       // Failure shows its reason on the Playing screen, as openRow does.
       (void)finishStartGame(plan);
-      goTo(Screen::Playing);
+      enterGame();
       return;
     }
 
@@ -1898,7 +1940,7 @@ void GameBoyActivity::loop() {
 #if defined(ARDUINO_ARCH_ESP32) || defined(SIMULATOR)
       (void)gb::save(settings, settingsAreColour);
 #endif
-      goTo(Screen::Settings);
+      leaveTurboConfirm();
       return;
 
     case gbui::ActionTurboCancel:
@@ -1909,7 +1951,7 @@ void GameBoyActivity::loop() {
 #if defined(ARDUINO_ARCH_ESP32) || defined(SIMULATOR)
       (void)gb::save(settings, settingsAreColour);
 #endif
-      goTo(Screen::Settings);
+      leaveTurboConfirm();
       return;
 
     case gbui::ActionLibraryPage: {
@@ -2065,8 +2107,9 @@ void GameBoyActivity::drawControls() {
     const bool active = bit != 0 ? (currentMask & bit) != 0 : activeTouch == c.control;
     renderer.fillRect(c.x + 1, c.y + 1, c.w - 2, c.h - 2, active);
     renderer.drawRect(c.x, c.y, c.w, c.h, true);
-    const int tw = renderer.getTextWidth(UI_10_FONT_ID, c.label);
-    renderer.drawText(UI_10_FONT_ID, c.x + (c.w - tw) / 2, c.y + c.h / 2 - 7, c.label, !active, EpdFontFamily::BOLD);
+    const int tw = renderer.getTextWidth(UI_10_FONT_ID, c.label, EpdFontFamily::BOLD);
+    const int labelY = c.y + (c.h - renderer.getLineHeight(UI_10_FONT_ID)) / 2;
+    renderer.drawText(UI_10_FONT_ID, c.x + (c.w - tw) / 2, labelY, c.label, !active, EpdFontFamily::BOLD);
   }
 }
 

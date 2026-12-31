@@ -117,6 +117,21 @@ void CrossPointSettings::toJson(JsonDocument& doc) const {
   if (dictionaryName[0] != '\0') {
     doc["dictionaryName"] = dictionaryName;
   }
+  doc["sleepScreenBeforeWidgets"] = sleepScreenBeforeWidgets;
+  doc["widgetLayout"] = widgetLayout;
+  for (const uint8_t widget : widgetSlots) doc["widgetSlots"].add(widget);
+  if (widgetPicture[0] != '\0') doc["widgetPicture"] = widgetPicture;
+  doc["homeBeforeWidgets"] = homeBeforeWidgets;
+  doc["homeWidgetLayout"] = homeWidgetLayout;
+  for (const uint8_t widget : homeWidgetSlots) doc["homeWidgetSlots"].add(widget);
+  if (widgetShelf[0] != '\0') doc["widgetShelf"] = widgetShelf;
+  doc["endCard"] = endCard;
+  doc["endCardParts"] = endCardParts;
+  doc["endCardSave"] = endCardSave;
+  if (endCardApp[0] != '\0') doc["endCardApp"] = endCardApp;
+  for (const uint32_t app : endCardsAsked) {
+    if (app != 0) doc["endCardsAsked"].add(app);
+  }
   // The displayed option list varies by board, so this setting uses a dynamic
   // display-index mapping and is skipped by the generic persistence loop.
   doc["longPressMenuFunction"] = longPressMenuFunction;
@@ -247,8 +262,8 @@ bool CrossPointSettings::fromJson(JsonVariantConst doc) {
     constexpr uint8_t LEGACY_TAP_ONLY = 1;
     constexpr uint8_t LEGACY_SWIPE_ONLY = 2;
     constexpr uint8_t LEGACY_INVERTED_TAP = 3;
-    uint8_t nextGesture = LEGACY_TAP_AND_SWIPE;  // CrossRetro shipped tap + swipe
-    uint8_t prevGesture = LEGACY_TAP_AND_SWIPE;
+    uint8_t nextGesture = LEGACY_SWIPE_ONLY;
+    uint8_t prevGesture = LEGACY_SWIPE_ONLY;
     bool found = false;
     const auto readGesture = [&](const char* key, uint8_t& gesture) {
       if (!doc[key].is<uint8_t>()) return;
@@ -362,6 +377,25 @@ bool CrossPointSettings::fromJson(JsonVariantConst doc) {
   if (storedFontFamily != STORED_NOTOSANS) needsResave = true;
   // Dictionary folder name — uses dynamic getter/setter in SettingsList, load manually
   copyToField(dictionaryName, doc["dictionaryName"] | "", sizeof(dictionaryName));
+  sleepScreenBeforeWidgets = doc["sleepScreenBeforeWidgets"] | static_cast<uint8_t>(DARK);
+  if (sleepScreenBeforeWidgets >= WIDGETS) sleepScreenBeforeWidgets = DARK;
+  widgetLayout = doc["widgetLayout"] | static_cast<uint8_t>(0);
+  for (size_t i = 0; i < sizeof(widgetSlots); ++i) widgetSlots[i] = doc["widgetSlots"][i] | widgetSlots[i];
+  copyToField(widgetPicture, doc["widgetPicture"] | "", sizeof(widgetPicture));
+  homeBeforeWidgets = doc["homeBeforeWidgets"] | static_cast<uint8_t>(HOME_SIMPLE);
+  if (homeBeforeWidgets == HOME_WIDGETS || homeBeforeWidgets >= HOME_SCREEN_COUNT) homeBeforeWidgets = HOME_SIMPLE;
+  homeWidgetLayout = doc["homeWidgetLayout"] | static_cast<uint8_t>(0);
+  for (size_t i = 0; i < sizeof(homeWidgetSlots); ++i) {
+    homeWidgetSlots[i] = doc["homeWidgetSlots"][i] | homeWidgetSlots[i];
+  }
+  copyToField(widgetShelf, doc["widgetShelf"] | "", sizeof(widgetShelf));
+  endCard = doc["endCard"] | static_cast<uint8_t>(0);
+  endCardParts = doc["endCardParts"] | static_cast<uint8_t>(31);
+  endCardSave = doc["endCardSave"] | static_cast<uint8_t>(0);
+  copyToField(endCardApp, doc["endCardApp"] | "", sizeof(endCardApp));
+  for (size_t i = 0; i < std::size(endCardsAsked); ++i) {
+    endCardsAsked[i] = doc["endCardsAsked"][i] | static_cast<uint32_t>(0);
+  }
   // Language -- stored as code string for stability across enum reorders.
   if (doc["language"].is<const char*>()) {
     language = static_cast<uint8_t>(I18n::languageFromCode(doc["language"].as<const char*>()));
@@ -411,6 +445,7 @@ CrossPointSettings::StatusBarSpec CrossPointSettings::statusBarSpec() const {
   spec.showChapterPageCount = statusBarChapterPageCount != 0;
   spec.showBookProgressPercent = statusBarBookProgressPercentage != 0;
   spec.titleMode = statusBarTitle;
+  spec.showTimeLeft = statusBarTimeLeft != 0;
   spec.showBattery = statusBarBattery != 0;
   spec.showBatteryPercent = hideBatteryPercentage == HIDE_NEVER;
   spec.clockMode = statusBarClock;

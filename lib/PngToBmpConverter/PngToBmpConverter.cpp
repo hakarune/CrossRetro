@@ -7,6 +7,7 @@
 #include <Logging.h>
 #include <Memory.h>
 
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 
@@ -87,7 +88,16 @@ struct PngDecodeContext {
   // RGB palette from PLTE, compacted in place when acceleration is enabled.
   uint8_t palette[256 * 3];
   int paletteSize;
+
+  // The one see-through color of a grayscale or RGB picture without an alpha channel.
+  bool hasClearColor;
+  uint16_t clearColor[3];
 };
+
+// Paper shows through where a picture is see-through.
+static uint8_t onWhite(const uint8_t gray, const uint8_t alpha) {
+  return static_cast<uint8_t>(255 - (255 - gray) * alpha / 255);
+}
 
 static uint8_t rgbToGray(const uint8_t* rgb, unsigned stride = 1) {
 #if CROSSPOINT_ACCELERATED_IMAGES
@@ -107,12 +117,12 @@ static void prepareGrayPalette(PngDecodeContext& ctx) {
     ctx.palette[i] = rgbToGray(rgb);
   }
 }
-#else
+#endif
+
 static uint8_t packedSample(const uint8_t* row, uint32_t x, unsigned depth) {
   const unsigned perByte = 8 / depth;
   return (row[x / perByte] >> (8 - depth - (x % perByte) * depth)) & ((1u << depth) - 1);
 }
-#endif
 
 // Read the next IDAT chunk header, skipping non-IDAT chunks
 // Returns true if an IDAT chunk was found
@@ -226,9 +236,21 @@ static bool decodeScanline(PngDecodeContext& ctx) {
   return true;
 }
 
-// FORK CHANGE (CrossRetro): a grey level of `alpha` coverage over white paper.
-static inline uint8_t onWhite(const int gray, const int alpha) {
-  return static_cast<uint8_t>((gray * alpha + 255 * (255 - alpha) + 127) / 255);
+// Paper where the row has the picture's see-through color.
+static void clearToWhite(const PngDecodeContext& ctx, uint8_t* grayRow) {
+  const uint8_t* src = ctx.currentRow;
+  const int channels = ctx.colorType == PNG_COLOR_RGB ? 3 : 1;
+  for (uint32_t x = 0; x < ctx.width; x++) {
+    bool clear = true;
+    for (int c = 0; c < channels && clear; c++) {
+      const uint32_t at = x * channels + c;
+      const unsigned sample = ctx.bitDepth == 16  ? src[at * 2] << 8 | src[at * 2 + 1]
+                              : ctx.bitDepth == 8 ? src[at]
+                                                  : packedSample(src, at, ctx.bitDepth);
+      clear = sample == ctx.clearColor[c];
+    }
+    if (clear) grayRow[x] = 255;
+  }
 }
 
 // Batch-convert an entire scanline to grayscale.
@@ -290,10 +312,6 @@ static void convertScanlineToGray(const PngDecodeContext& ctx, uint8_t* grayRow)
       break;
     }
 
-    // FORK CHANGE (CrossRetro): alpha is blended onto white, the paper's colour.
-    // Dropping it turned every transparent pixel into whatever RGB it carried,
-    // usually black, so a transparent e-ink wallpaper or cover came out a black
-    // sheet (Wallpaper Finder's ReaderBackdrops pictures).
     case PNG_COLOR_GRAYSCALE_ALPHA:
       if (ctx.bitDepth == 8) {
         for (uint32_t x = 0; x < w; x++) grayRow[x] = onWhite(src[x * 2], src[x * 2 + 1]);
@@ -305,12 +323,11 @@ static void convertScanlineToGray(const PngDecodeContext& ctx, uint8_t* grayRow)
     case PNG_COLOR_RGBA:
       if (ctx.bitDepth == 8) {
         for (uint32_t x = 0; x < w; x++) {
-          const uint8_t* p = src + x * 4;
-          grayRow[x] = onWhite((p[0] * 25 + p[1] * 50 + p[2] * 25) / 100, p[3]);
+          grayRow[x] = onWhite(rgbToGray(src + x * 4), src[x * 4 + 3]);
         }
       } else {
         for (uint32_t x = 0; x < w; x++) {
-          grayRow[x] = onWhite((src[x * 8] * 25 + src[x * 8 + 2] * 50 + src[x * 8 + 4] * 25) / 100, src[x * 8 + 6]);
+          grayRow[x] = onWhite(rgbToGray(src + x * 8, 2), src[x * 8 + 6]);
         }
       }
       break;
@@ -319,18 +336,11 @@ static void convertScanlineToGray(const PngDecodeContext& ctx, uint8_t* grayRow)
       memset(grayRow, 128, w);
       break;
   }
+  if (ctx.hasClearColor) clearToWhite(ctx, grayRow);
 }
 
 bool PngToBmpConverter::pngFileToBmpStreamInternal(HalFile& pngFile, Print& bmpOut, int targetWidth, int targetHeight,
-                                                   bool oneBit, bool crop, bool originalThresholds,
-                                                   bool gray8Requested) {
-  // 8-bit output is used only for the gray copies stored after sleep covers, on gray-UI builds.
-#if CROSSPOINT_GRAY_UI
-  const bool gray8 = gray8Requested;
-#else
-  (void)gray8Requested;
-  constexpr bool gray8 = false;
-#endif
+                                                   bool oneBit, bool crop, bool originalThresholds) {
   LOG_DBG("PNG", "Converting PNG to %s BMP (target: %dx%d)", oneBit ? "1-bit" : "2-bit", targetWidth, targetHeight);
 
   // Verify PNG signature
@@ -378,8 +388,8 @@ bool PngToBmpConverter::pngFileToBmpStreamInternal(HalFile& pngFile, Print& bmpO
   }
 
   // Safety limits
-  constexpr int MAX_IMAGE_WIDTH = 2048;
-  constexpr int MAX_IMAGE_HEIGHT = 3072;
+  constexpr int MAX_IMAGE_WIDTH = 4096;
+  constexpr int MAX_IMAGE_HEIGHT = 8192;
 
   if (width > MAX_IMAGE_WIDTH || height > MAX_IMAGE_HEIGHT || width == 0 || height == 0) {
     LOG_ERR("PNG", "Image too large or zero (%ux%u)", width, height);
@@ -478,6 +488,22 @@ bool PngToBmpConverter::pngFileToBmpStreamInternal(HalFile& pngFile, Print& bmpO
       // Skip any remaining palette data
       if (chunkLen > palBytes) pngFile.seekCur(chunkLen - palBytes);
       pngFile.seekCur(4);  // CRC
+    } else if (memcmp(chunkType, "tRNS", 4) == 0 && colorType == PNG_COLOR_PALETTE) {
+      // How solid each colour of the palette is; it always follows the palette.
+      const uint32_t entries = std::min<uint32_t>(chunkLen, ctx.paletteSize);
+      for (uint32_t i = 0; i < entries; ++i) {
+        uint8_t alpha = 255;
+        if (pngFile.read(&alpha, 1) != 1) break;
+        for (int c = 0; c < 3; ++c) ctx.palette[i * 3 + c] = onWhite(ctx.palette[i * 3 + c], alpha);
+      }
+      pngFile.seekCur(chunkLen - entries + 4);
+    } else if (memcmp(chunkType, "tRNS", 4) == 0 &&
+               ((colorType == PNG_COLOR_GRAYSCALE && chunkLen == 2) || (colorType == PNG_COLOR_RGB && chunkLen == 6))) {
+      uint8_t color[6];
+      if (pngFile.read(color, chunkLen) != static_cast<int>(chunkLen)) break;
+      for (uint32_t i = 0; i < chunkLen / 2; ++i) ctx.clearColor[i] = color[i * 2] << 8 | color[i * 2 + 1];
+      ctx.hasClearColor = true;
+      pngFile.seekCur(4);  // CRC
     } else if (memcmp(chunkType, "IDAT", 4) == 0) {
       ctx.chunkBytesRemaining = chunkLen;
       foundIdat = true;
@@ -514,7 +540,7 @@ bool PngToBmpConverter::pngFileToBmpStreamInternal(HalFile& pngFile, Print& bmpO
           targetHeight);
 
   BmpStreamWriter output;
-  if (!output.begin(bmpOut, outWidth, outHeight, oneBit, originalThresholds, gray8)) return false;
+  if (!output.begin(bmpOut, outWidth, outHeight, oneBit, originalThresholds)) return false;
 
   GrayRowScaler scaler;
   if (!scaler.begin(width, height, output)) return false;
@@ -560,17 +586,6 @@ bool PngToBmpConverter::pngFileToBmpStream(HalFile& pngFile, Print& bmpOut, bool
 }
 
 bool PngToBmpConverter::pngFileTo1BitBmpStreamWithSize(HalFile& pngFile, Print& bmpOut, int targetMaxWidth,
-                                                       int targetMaxHeight) {
-  return pngFileToBmpStreamInternal(pngFile, bmpOut, targetMaxWidth, targetMaxHeight, true, true);
-}
-
-bool PngToBmpConverter::pngFileTo1BitBmpStreamFitWithin(HalFile& pngFile, Print& bmpOut, int maxWidth, int maxHeight) {
-  return pngFileToBmpStreamInternal(pngFile, bmpOut, maxWidth, maxHeight, true, false);
-}
-
-// The 8-bit grayscale twin of pngFileToBmpStream: same size and crop
-bool PngToBmpConverter::pngFileToGray8BmpStream(HalFile& pngFile, Print& bmpOut, bool crop) {
-  const int targetWidth = display.getDisplayHeight();
-  const int targetHeight = display.getDisplayWidth();
-  return pngFileToBmpStreamInternal(pngFile, bmpOut, targetWidth, targetHeight, false, crop, false, true);
+                                                       int targetMaxHeight, bool crop) {
+  return pngFileToBmpStreamInternal(pngFile, bmpOut, targetMaxWidth, targetMaxHeight, true, crop);
 }

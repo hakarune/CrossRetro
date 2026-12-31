@@ -28,6 +28,10 @@ struct Settings {
   int indent = 2;
   void saveToFile() {}
 } SETTINGS;
+bool superMode = false;
+namespace refreshmode {
+bool allowsTextAntiAliasing() { return SETTINGS.textAntiAliasing && !superMode; }
+}  // namespace refreshmode
 struct RenderLock {
   RenderLock() {}
   ~RenderLock() {}
@@ -108,6 +112,11 @@ int main() {
   // A repaint that does not follow a turn never uses the prerender.
   reader.prerenderNextPageAndTurn();
   reader.pendingTurnDirection = 0;
+  assert(!reader.renderTakesPrerender());
+
+  // Refresh mode Super draws no gray planes, so it takes no prerendered page.
+  reader.prerenderNextPageAndTurn();
+  superMode = true;
   assert(!reader.renderTakesPrerender());
   return 0;
 }

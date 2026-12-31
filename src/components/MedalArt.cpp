@@ -120,21 +120,37 @@ void face(const GfxRenderer& renderer, const int medal, const bool earned, const
       snprintf(text, sizeof(text), "%u", static_cast<unsigned>(m.goal));
       break;
   }
+  medalart::faceText(renderer, text, ink, cx, cy, radius);
+}
+}  // namespace
+
+void medalart::faceText(const GfxRenderer& renderer, const char* text, const bool ink, const int cx, const int cy,
+                        const int radius) {
   int font = radius >= 26 ? UI_12_FONT_ID : UI_10_FONT_ID;
   if (renderer.getTextWidth(font, text, EpdFontFamily::BOLD) > radius * 3 / 2) font = SMALL_FONT_ID;
   const auto style = font == SMALL_FONT_ID ? EpdFontFamily::REGULAR : EpdFontFamily::BOLD;
   renderer.drawText(font, cx - renderer.getTextWidth(font, text, style) / 2, cy - renderer.getLineHeight(font) / 2,
                     text, ink, style);
 }
-}  // namespace
 
 void medalart::draw(const GfxRenderer& renderer, const int medal, const bool earned, const int x, const int y,
                     const int size) {
-  const int cx = x + size / 2;
   const MedalKind kind = MEDALS[medal].kind;
+  const Shape shape = kind == MedalKind::Books    ? Shape::Ribbon
+                      : kind == MedalKind::Hours  ? Shape::Clock
+                      : kind == MedalKind::Streak ? Shape::Star
+                                                  : Shape::Plaque;
+  drawShape(renderer, shape, earned, x, y, size, [&](const int cx, const int cy, const int radius) {
+    face(renderer, medal, earned, cx, cy, radius);
+  });
+}
+
+void medalart::drawShape(const GfxRenderer& renderer, const Shape shape, const bool earned, const int x, const int y,
+                         const int size, const DrawFace& face) {
+  const int cx = x + size / 2;
   const Color front = earned ? Black : White;
-  switch (kind) {
-    case MedalKind::Books: {
+  switch (shape) {
+    case Shape::Ribbon: {
       // A medal on a ribbon.
       const int radius = size * 2 / 5;
       const int cy = y + radius;
@@ -142,26 +158,26 @@ void medalart::draw(const GfxRenderer& renderer, const int medal, const bool ear
       disc(renderer, cx, cy, radius, Black);
       disc(renderer, cx, cy, radius - 2, White);
       disc(renderer, cx, cy, radius - (earned ? 4 : 2), front);
-      face(renderer, medal, earned, cx, cy, radius - 4);
+      face(cx, cy, radius - 4);
       return;
     }
-    case MedalKind::Hours: {
+    case Shape::Clock: {
       // A clock.
       const int radius = size / 2;
       const int cy = y + radius;
       disc(renderer, cx, cy, radius, Black);
       if (!earned) disc(renderer, cx, cy, radius - 2, White);
       clockTicks(renderer, cx, cy, radius - 4, !earned);
-      face(renderer, medal, earned, cx, cy, radius * 3 / 4);
+      face(cx, cy, radius * 3 / 4);
       return;
     }
-    case MedalKind::Streak: {
+    case Shape::Star: {
       // A star.
       const int radius = size / 2;
       const int cy = y + radius;
       burst(renderer, cx, cy, radius, true);
       if (!earned) burst(renderer, cx, cy, radius - 3, false);
-      face(renderer, medal, earned, cx, cy, radius * 3 / 4);
+      face(cx, cy, radius * 3 / 4);
       return;
     }
     default: {
@@ -173,7 +189,7 @@ void medalart::draw(const GfxRenderer& renderer, const int medal, const bool ear
       } else {
         renderer.fillRoundedRect(x + 2, y + 2, size - 4, size - 4, std::max(1, corner - 2), White);
       }
-      face(renderer, medal, earned, cx, y + size / 2, size / 2 - 4);
+      face(cx, y + size / 2, size / 2 - 4);
       return;
     }
   }

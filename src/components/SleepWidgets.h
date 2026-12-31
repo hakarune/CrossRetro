@@ -7,6 +7,7 @@
 #include <string>
 #include <vector>
 
+#include "GameViews.h"
 #include "ReadingViews.h"
 #include "stats/ReadingStats.h"
 
@@ -19,13 +20,30 @@ namespace sleepwidgets {
 using readingviews::Box;
 
 // Saved in the settings: add new ones at the end.
-enum class Widget : uint8_t { None, Clock, Month, Book, Recent, Medals, Picture, Note, Shelf, Weather, Stats, Count };
+enum class Widget : uint8_t {
+  None,
+  Clock,
+  Month,
+  Book,
+  Recent,
+  Medals,
+  Picture,
+  Note,
+  Shelf,
+  Weather,
+  Stats,
+  ResumeGame,
+  TopGames,
+  GameMedals,
+  Count
+};
 enum class Layout : uint8_t { Stacked, WideBelow, WideAbove, Count };
 constexpr int SLOTS = 3;
 constexpr int MAX_RECENT = 4;
 constexpr int MAX_SHELF = 8;   // books that can stand on the shelf
 constexpr int PICTURE = -1;    // what DrawArt is asked for besides books[index]
 constexpr int SHELF_ART = 100;  // and shelf[index - SHELF_ART]
+constexpr int GAME_ART = 200;   // a Spot on games.top[art - GAME_ART]; DrawArt is not asked for it
 
 struct Book {
   std::string title;
@@ -81,6 +99,7 @@ struct Model {
   std::vector<Book> shelf;  // the first MAX_SHELF of a collection
   std::string shelfName;
   int shelfTotal = 0;  // books in it
+  gameviews::Model games;
   Box area{};          // for the widgets; the whole screen when it has no width
 };
 

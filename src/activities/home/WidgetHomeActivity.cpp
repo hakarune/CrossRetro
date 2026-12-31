@@ -10,6 +10,7 @@
 
 #include "BookPageActivity.h"
 #include "CrossPointSettings.h"
+#include "GameStatsActivity.h"
 #include "HapticFeedback.h"
 #include "HomeCover.h"
 #include "HomeMenu.h"
@@ -23,6 +24,7 @@
 #include "activities/util/KeyboardEntryActivity.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
+#include "games/GameLauncher.h"
 #include "sync/ReadingSessionLog.h"
 #include "util/ForecastUpdate.h"
 #include "util/SavedForecast.h"
@@ -95,6 +97,15 @@ void WidgetHomeActivity::openStats(const int page) {
   auto stats = makeUniqueNoThrow<ReadingStatsActivity>(renderer, mappedInput, page);
   if (!stats) {
     LOG_ERR("HOME", "OOM: reading stats screen");
+    return;
+  }
+  startActivityForResult(std::move(stats), [this](const ActivityResult&) { requestUpdate(); });
+}
+
+void WidgetHomeActivity::openGameStats() {
+  auto stats = makeUniqueNoThrow<GameStatsActivity>(renderer, mappedInput, /*page=*/1);
+  if (!stats) {
+    LOG_ERR("HOME", "OOM: play stats screen");
     return;
   }
   startActivityForResult(std::move(stats), [this](const ActivityResult&) { requestUpdate(); });
@@ -194,7 +205,18 @@ void WidgetHomeActivity::activate(const int spot) {
     activityManager.goToReader(path);
     return;
   }
+  if (const auto* game = content.gameOf(spots[spot])) {
+    gamelauncher::open(*this, *game, renderer, mappedInput, [this] { reload(); });
+    return;
+  }
   switch (spots[spot].widget) {
+    case Widget::ResumeGame:
+    case Widget::TopGames:
+      homemenu::open(HomeMenuItem::SHELF_GAMES);
+      break;
+    case Widget::GameMedals:
+      openGameStats();
+      break;
     case Widget::Month:
     case Widget::Stats:
       openStats(0);

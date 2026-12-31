@@ -56,6 +56,8 @@ class Content {
   std::vector<sleepwidgets::Spot> draw(const GfxRenderer& renderer, bool make);
   // The book a chosen spot stands for; "" for none.
   std::string bookOf(const sleepwidgets::Spot& spot) const;
+  // The game it stands for; null for none.
+  const playstats::Game* gameOf(const sleepwidgets::Spot& spot) const;
   const sleepwidgets::Book* detailsOf(const sleepwidgets::Spot& spot) const;
 
  private:

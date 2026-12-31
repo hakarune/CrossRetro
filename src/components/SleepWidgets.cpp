@@ -820,7 +820,9 @@ std::vector<Spot> draw(const GfxRenderer& renderer, const Model& model, const Dr
     renderer.drawRoundedRect(outer.x, outer.y, outer.w, outer.h, 2, CORNER, true);
     const Box box{outer.x + PADDING, outer.y + PADDING, outer.w - 2 * PADDING, outer.h - 2 * PADDING};
     // The recent books are chosen one by one, and the shelf's before the shelf itself.
-    if (widget != Widget::Picture && widget != Widget::Shelf && (widget != Widget::Recent || model.books.empty())) {
+    if (widget != Widget::Picture && widget != Widget::Shelf &&
+        (widget != Widget::TopGames || model.games.top.empty()) &&
+        (widget != Widget::Recent || model.books.empty())) {
       spots.push_back(Spot{outer, widget, PICTURE});
     }
     switch (widget) {
@@ -851,6 +853,19 @@ std::vector<Spot> draw(const GfxRenderer& renderer, const Model& model, const Dr
         break;
       case Widget::Weather:
         drawWeather(renderer, box, model);
+        break;
+      case Widget::ResumeGame:
+        gameviews::drawResume(renderer, box, model.games, model.area.w > 0);
+        break;
+      case Widget::TopGames: {
+        const auto places = gameviews::drawTop(renderer, box, model.games);
+        for (size_t j = 0; j < places.size(); ++j) {
+          spots.push_back(Spot{places[j], widget, GAME_ART + static_cast<int>(j)});
+        }
+        break;
+      }
+      case Widget::GameMedals:
+        gameviews::drawMedals(renderer, box, model.games);
         break;
       default:
         break;

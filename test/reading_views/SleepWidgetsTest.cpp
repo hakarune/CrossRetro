@@ -61,6 +61,20 @@ Model model(const ReadingStats& stats, const Layout layout, const Widget a, cons
              {"Persuasion", "Jane Austen"}, {"Ulysses", "James Joyce"}};
   m.shelfName = "Favorites";
   m.shelfTotal = 23;
+  for (int i = 0; i < 5; ++i) {
+    constexpr const char* TITLES[] = {"Tobu Tobu Girl", "The Hitchhiker's Handbook to a Very Long Title", "Checkers",
+                                      "Oregon", "Supercalifragilisticexpialidocious"};
+    gameviews::Tile tile;
+    tile.game.title = TITLES[i];
+    tile.game.seconds = 40000 - i * 9000;
+    if (i != 2) tile.machine = "GB Emulator";
+    m.games.top.push_back(tile);
+    if (i == 1) m.games.last.push_back(tile);
+  }
+  m.games.medals = 7;
+  m.games.newestMedal = 14;
+  m.games.nextMedal = 5;
+  m.games.nextProgress = 4;
   m.note = "If found, please call the number on the back.\n\nThank you!";
   return m;
 }
@@ -135,11 +149,15 @@ TEST(SleepWidgets, EveryWidgetFitsEveryPlace) {
                                 {Widget::Stats, Widget::Medals, Widget::Book},
                                 {Widget::Medals, Widget::Book, Widget::Stats},
                                 {Widget::Book, Widget::Picture, Widget::None},
+                                {Widget::ResumeGame, Widget::TopGames, Widget::GameMedals},
+                                {Widget::TopGames, Widget::GameMedals, Widget::ResumeGame},
+                                {Widget::GameMedals, Widget::ResumeGame, Widget::TopGames},
                                 // Every widget with one neighbor less, and all alone.
 #define ALONE(w) {w, Widget::None, Widget::Note}, {Widget::Note, w, Widget::None}, {Widget::None, w, Widget::Note}, {w, Widget::None, Widget::None}
                                 ALONE(Widget::Clock), ALONE(Widget::Month), ALONE(Widget::Book), ALONE(Widget::Recent),
                                 ALONE(Widget::Medals), ALONE(Widget::Picture), ALONE(Widget::Note), ALONE(Widget::Shelf),
-                                ALONE(Widget::Weather), ALONE(Widget::Stats)};
+                                ALONE(Widget::Weather), ALONE(Widget::Stats), ALONE(Widget::ResumeGame),
+                                ALONE(Widget::TopGames), ALONE(Widget::GameMedals)};
 #undef ALONE
   for (const Screen& screen : SCREENS) {
     for (int layout = 0; layout < static_cast<int>(Layout::Count); ++layout) {
@@ -188,6 +206,8 @@ TEST(SleepWidgets, EveryWidgetFitsEveryPlace) {
         m.stats = &empty;
         m.books.clear();
         m.shelf.clear();
+        m.games = {};
+        m.games.nextMedal = 0;
         m.note.clear();
         m.weather = {};
         m.progress = -1;

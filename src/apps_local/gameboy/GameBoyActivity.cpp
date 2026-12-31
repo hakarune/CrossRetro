@@ -26,6 +26,8 @@
 #include "CrossPointSettings.h"
 #include "GameBoyScreens.h"
 #include "fontIds.h"
+#include "games/GameLauncher.h"
+#include "games/PlayHistory.h"
 
 namespace gb = gameboy;
 
@@ -173,6 +175,16 @@ void GameBoyActivity::onEnter() {
 #endif
   readPanelForTurbo();
   scanLibrary();
+  // Opened for one game, from Home or a widget.
+  const std::string asked = gamelauncher::takeAsked();
+  if (!asked.empty()) {
+    const std::string name = asked.substr(asked.find_last_of('/') + 1);
+    for (int i = 0; i < library.count; ++i) {
+      if (name != library.roms[i].name) continue;
+      openRom(i);
+      break;
+    }
+  }
   requestUpdate();
 }
 
@@ -451,6 +463,10 @@ void GameBoyActivity::openRow(const int row) {
   const int rom = gb::romForRow(library, row);
   if (rom < 0) return;
   librarySelected = row;
+  openRom(rom);
+}
+
+void GameBoyActivity::openRom(const int rom) {
   if (!startGame(library.roms[rom].name)) {
     // The Playing screen, NOT the library: `running` is false, so render()
     // draws the error screen with the reason in it and a tap goes back. Going
@@ -603,6 +619,7 @@ bool GameBoyActivity::finishStartGame(const gb::SlotPlan plan) {
   }
 
   (void)rememberLastPlayed();
+  playhistory::begin(playstats::Kind::GameBoy, romPath, playstats::titleFromFile(romPath));
   applyJoypad();
 
   const uint64_t nowUs = nowMicros();
@@ -625,6 +642,7 @@ bool GameBoyActivity::finishStartGame(const gb::SlotPlan plan) {
 void GameBoyActivity::stopGame() {
   const bool wasRunning = running.exchange(false, std::memory_order_acq_rel);
   stopEmuTask();  // before the save and cleanup touch its state
+  playhistory::end();  // also after a game that stopped on an error
   if (wasRunning) {
     if (!saveCartRam(gb::SaveSlot::Save)) LOG_ERR(TAG, "Save failed on the way out: %s", savePath);
     // The game is over: the radio goes back to page-turner ownership. A pad

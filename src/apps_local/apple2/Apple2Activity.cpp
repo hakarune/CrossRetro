@@ -23,6 +23,8 @@
 #include "../ui/ToyboxTheme.h"
 #include "Apple2Video.h"
 #include "fontIds.h"
+#include "games/GameLauncher.h"
+#include "games/PlayHistory.h"
 
 namespace lib = apple2::library;
 namespace kbd = apple2::kbd;
@@ -86,6 +88,16 @@ void Apple2Activity::onEnter() {
   libraryTopRow = 0;
   screen = Screen::Library;
   scanLibrary();
+  // Opened for one disk, from Home or a widget.
+  const std::string asked = gamelauncher::takeAsked();
+  if (!asked.empty() && library != nullptr) {
+    char path[lib::kMaxPath];
+    for (int i = 0; i < library->count; ++i) {
+      if (!lib::pathFor(*library, i, path, sizeof(path)) || asked != path) continue;
+      (void)start(i);
+      break;
+    }
+  }
   requestUpdate();
 }
 
@@ -284,6 +296,7 @@ bool Apple2Activity::start(const int disk) {
     showError("THE EMULATOR COULD NOT START.");
     return false;
   }
+  if (disk >= 0) playhistory::begin(playstats::Kind::Apple2, diskPath, playstats::titleFromFile(diskPath));
   goTo(Screen::Playing);
   return true;
 }
@@ -329,6 +342,7 @@ bool Apple2Activity::pickDiskRom() {
 
 void Apple2Activity::stop(const bool save) {
   stopEmuTask();
+  if (machine != nullptr) playhistory::end();
   if (save && machine != nullptr) {
     flushDisk();
     if (!saveState()) LOG_ERR(TAG, "Saving the machine failed: %s", statePath);

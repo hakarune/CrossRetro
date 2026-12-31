@@ -26,6 +26,7 @@
 #include "activities/util/ConfirmationActivity.h"
 #include "activities/util/KeyboardEntryActivity.h"
 #include "apps_local/BuiltinGames.h"
+#include "games/PlayHistory.h"
 #include "components/UITheme.h"
 #include "components/UiAppHelpers.h"
 #include "components/icons/opdsIcons.h"
@@ -1431,7 +1432,9 @@ void ShelfActivity::activateIndex(const int index) {
     showError(tr(STR_MEMORY_ERROR), "");
     return;
   }
+  if (appstore::onShelf(app.tags, "game")) playhistory::begin(playstats::Kind::App, app.dir, app.title);
   startActivityForResult(std::move(deck), [this](const ActivityResult&) {
+    playhistory::end();
     reload();
     requestUpdate();
   });

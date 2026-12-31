@@ -11,6 +11,14 @@ What changed in each version, newest first. The files are on the
   Text Adventure. The X4 and X3 have Text Adventure.
 - **Turbo comes on with a Game Boy game**, after a question the first time, and goes off
   when you leave. CrossDeck's Turbo for the whole reader is still in Settings.
+- **A home screen for games.** Settings, Display, Home Screen, Games: the last game with a
+  Resume button, the five you play most on a shelf, your medals, and the way to all games.
+- **Three widgets for games**, for Home and the sleep screen: Resume Game, Top 5 Games and
+  Game Medals. On Home, a tap on a game plays it.
+- **Eighteen game medals** (fifteen on the X4 and X3), for games tried, hours, days in a row and
+  a few more, with a page of play stats. They count games from the store as well.
+- **All of this stays on the reader**: the play history is one file on the SD card, and
+  nothing of it is sent anywhere.
 
 The versions below are CrossDeck's.
 

@@ -22,10 +22,12 @@
 #include "browser/OpdsBookBrowserActivity.h"
 #include "components/HeaderBackTapTarget.h"
 #include "components/UiAppHelpers.h"
+#include "games/PlayHistory.h"
 #include "home/AllNotesActivity.h"
 #include "home/BookshelfHomeActivity.h"
 #include "home/CrashActivity.h"
 #include "home/FileBrowserActivity.h"
+#include "home/GameHomeActivity.h"
 #include "home/HomeActivity.h"
 #include "home/ReadingHomeActivity.h"
 #include "home/WidgetHomeActivity.h"
@@ -508,6 +510,7 @@ void ActivityManager::goToReader(std::string path, const bool allowFastInitialRe
 }
 
 void ActivityManager::goToSleep(bool fromTimeout) {
+  playhistory::end();
   replaceActivity(std::make_unique<SleepActivity>(renderer, mappedInput, fromTimeout));
   if (pendingAction == PendingAction::Replace) pendingAction = PendingAction::ReplaceForSleep;
   loop();  // Important: sleep screen must be rendered immediately, the caller will go to sleep right after this returns
@@ -520,6 +523,7 @@ void ActivityManager::goToFullScreenMessage(std::string message, EpdFontFamily::
 }
 
 void ActivityManager::goHome(HomeMenuItem initialMenuItem, bool cleanInitialRefresh) {
+  playhistory::end();  // of an app that was left for Home; an emulator ends its own
 #if defined(CROSSDECK_RUNTIME) && CROSSDECK_RUNTIME
   if (!deckReturnAppDir.empty()) {
     const std::string dir = deckReturnAppDir;
@@ -577,6 +581,10 @@ void ActivityManager::goHome(HomeMenuItem initialMenuItem, bool cleanInitialRefr
   }
   if (SETTINGS.homeScreen == CrossPointSettings::HOME_WIDGETS) {
     replaceActivity(std::make_unique<WidgetHomeActivity>(renderer, mappedInput, initialMenuItem, cleanInitialRefresh));
+    return;
+  }
+  if (SETTINGS.homeScreen == CrossPointSettings::HOME_GAMES) {
+    replaceActivity(std::make_unique<GameHomeActivity>(renderer, mappedInput, initialMenuItem, cleanInitialRefresh));
     return;
   }
   replaceActivity(std::make_unique<HomeActivity>(renderer, mappedInput, initialMenuItem, cleanInitialRefresh));

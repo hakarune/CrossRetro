@@ -3,6 +3,7 @@
 #include <I18n.h>
 
 #include <cstdint>
+#include <functional>
 #include <string>
 
 class GfxRenderer;
@@ -13,6 +14,12 @@ namespace medalart {
 
 // A square of `size` pixels with its corner at x, y.
 void draw(const GfxRenderer& renderer, int medal, bool earned, int x, int y, int size);
+
+// CROSSRETRO: the shapes for other medals than MEDALS. The face is drawn in white on an earned one.
+enum class Shape : uint8_t { Ribbon, Clock, Star, Plaque };
+using DrawFace = std::function<void(int cx, int cy, int radius)>;
+void drawShape(const GfxRenderer& renderer, Shape shape, bool earned, int x, int y, int size, const DrawFace& face);
+void faceText(const GfxRenderer& renderer, const char* text, bool ink, int cx, int cy, int radius);
 
 // "10 books"
 std::string title(int medal);

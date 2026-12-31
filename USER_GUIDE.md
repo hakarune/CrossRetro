@@ -130,6 +130,7 @@ The Home screen is where everything starts. Choose how it looks in **Settings â†
 | **Reading** | The cover of your book, the time left in it, how long you read today, your days in a row, and your achievements. |
 | **Bookshelf** | Your whole library as spines on shelves, with your current book on top. |
 | **Widgets** | Up to three widgets of your choice, such as your current book, a shelf of your favorites and this month's reading. See [Widgets](docs/crossdeck/widgets.md#on-home). |
+| **Games** | The last game with a **Resume** button, the five games you play most, your game medals, **All Games** and the menu. Tap the numbers for your play stats. |
 
 From any of them you can reach **[Reading Mode](#4-reading-mode)** with the current book, the **[Library](#34-library-screen)**, **[Browse Files](#33-browse-files-screen)**, **Tools**, and **[Settings](#36-settings)**. On Simple they are rows on the screen; on the others they are behind the menu button. Games, Apps and Kids appear once an app of that kind is installed.
 
@@ -138,6 +139,8 @@ From any of them you can reach **[Reading Mode](#4-reading-mode)** with the curr
 The **Bookshelf** has three tabs: **Recent**, **Home** with every book, and **Collections** with your favorites and collections of your own. Choose the Home tab again while it is open to arrange the shelves by author, series or folder, to jump to a letter, or to look for new books. Tap a book to take it off the shelf; hold it (or hold **Confirm**) for a menu. The first time, every book is opened once to learn its length and series, which can take a while on a full card.
 
 **Reading Stats** and **Achievements** open from the Reading home, and from **Tools** on the others. They count the reading you did before you chose that home, too. To count days, the reader needs to know the date: join Wi-Fi once.
+
+Three widgets go with the games, on Home and on the sleep screen: **Resume Game**, **Top 5 Games** and **Game Medals**. A game counts once you have played it for a minute, whether it came from the store or runs in an emulator. The history stays on the SD card.
 
 More about all of this is in [Home screens, stats and medals](docs/crossdeck/home-screens.md).
 
@@ -279,7 +282,7 @@ Settings are grouped into **System**, **Display**, **Reader**, **Controls**, **L
 
 #### 3.6.1 Display
 
-- **Home Screen**: "Simple" (default), "Reading", "Bookshelf" or "Widgets". See [Home Screen](#31-home-screen).
+- **Home Screen**: "Simple" (default), "Reading", "Bookshelf", "Widgets" or "Games". See [Home Screen](#31-home-screen).
 
 - **Home Widgets**: Puts the "Widgets" Home together: its layout, what is in each place, the collection on the shelf, your picture and your note; see [Widgets](docs/crossdeck/widgets.md#on-home)
 - **Bookshelf Shelves**: Arrange the Bookshelf by "Author" (default), "Series" or "Folder".

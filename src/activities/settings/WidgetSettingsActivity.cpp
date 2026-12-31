@@ -50,6 +50,12 @@ StrId widgetName(const Widget widget) {
       return StrId::STR_WEATHER;
     case Widget::Stats:
       return StrId::STR_READING_STATS;
+    case Widget::ResumeGame:
+      return StrId::STR_WIDGET_RESUME_GAME;
+    case Widget::TopGames:
+      return StrId::STR_WIDGET_TOP_GAMES;
+    case Widget::GameMedals:
+      return StrId::STR_WIDGET_GAME_MEDALS;
     default:
       return StrId::STR_NONE_OPT;
   }

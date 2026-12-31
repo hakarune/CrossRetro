@@ -17,6 +17,9 @@ built in:
   if you have one, and **Turbo**, a faster screen mode, on while you play.
 - **A2 Emulator**, an Apple II+ with a disk drive.
 - **Text Adventure**, a Z-machine for Infocom-style stories.
+- **A home screen for games**, if you want it: go on with the last game, your five
+  most played, and medals to earn. As widgets too, next to your books. All of it is
+  kept on the reader only.
 
 They come first on the Games shelf. You bring your own games; none are included.
 

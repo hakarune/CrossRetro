@@ -3,6 +3,8 @@
 #include <cstdint>
 #include <memory>
 
+#include "games/PlayStats.h"
+
 class Activity;
 class GfxRenderer;
 class MappedInputManager;
@@ -14,6 +16,7 @@ namespace builtingames {
 struct Game {
   const char* title;
   const char* description;
+  playstats::Kind kind;
   // 96 x 96 in the store's icon format: rows from the top, 1 is ink.
   const uint8_t* picture;
   std::unique_ptr<Activity> (*create)(GfxRenderer&, MappedInputManager&);

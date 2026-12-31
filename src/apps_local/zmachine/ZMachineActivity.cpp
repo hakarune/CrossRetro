@@ -19,6 +19,8 @@
 #include "../Shelf.h"
 #include "../ui/ToyboxMetrics.h"
 #include "fontIds.h"
+#include "games/GameLauncher.h"
+#include "games/PlayHistory.h"
 
 namespace {
 
@@ -135,8 +137,17 @@ void ZMachineActivity::onEnter() {
 #if defined(ARDUINO_ARCH_ESP32) || defined(SIMULATOR)
   Storage.mkdir(zmachine::kStoryDir);
   scanLibrary();
+  // Opened for one story, from Home or a widget; otherwise the last one goes on.
+  std::string asked = gamelauncher::takeAsked();
+  asked.erase(0, asked.find_last_of('/') + 1);
   char last[zmachine::kMaxStoryName + 1] = {};
-  if (loadLastStory(last, sizeof(last))) {
+  if (!asked.empty()) {
+    for (int i = 0; i < library.count; ++i) {
+      if (asked != library.stories[i].name) continue;
+      openStory(i);
+      break;
+    }
+  } else if (loadLastStory(last, sizeof(last))) {
     for (int i = 0; i < library.count; ++i) {
       if (strcasecmp(library.stories[i].name, last) == 0 && library.stories[i].hasAutoSave) {
         openStory(i);
@@ -374,6 +385,7 @@ void ZMachineActivity::openStory(const int index) {
       return;
     }
   }
+  playhistory::begin(playstats::Kind::Story, storyPath, playstats::titleFromFile(storyPath));
   screen = Screen::Game;
   runMachine();
   flashOnNextPaint = true;
@@ -382,6 +394,7 @@ void ZMachineActivity::openStory(const int index) {
 }
 
 void ZMachineActivity::closeStory() {
+  if (storyLoaded) playhistory::end();
   if (machine != nullptr) {
     machine->~Machine();
     appmem::release(machine);

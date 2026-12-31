@@ -48,6 +48,7 @@ class WidgetHomeActivity final : public Activity {
   void showShelf();
   void openMenu();
   void openStats(int page);
+  void openGameStats();
   void openWidgets();
   void editNote();
   void openWeather();

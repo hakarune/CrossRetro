@@ -212,7 +212,7 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
 
   // UI Theme
   // Which screen Home is: the theme's own, the current book with reading stats, or the library on shelves.
-  enum HOME_SCREEN { HOME_SIMPLE = 0, HOME_READING = 1, HOME_BOOKSHELF = 2, HOME_WIDGETS = 3, HOME_SCREEN_COUNT };
+  enum HOME_SCREEN { HOME_SIMPLE = 0, HOME_READING = 1, HOME_BOOKSHELF = 2, HOME_WIDGETS = 3, HOME_GAMES = 4, HOME_SCREEN_COUNT };
   // What a shelf of the Bookshelf holds; the same values as shelf::GroupBy.
   enum SHELF_ORDER { SHELF_BY_AUTHOR = 0, SHELF_BY_SERIES = 1, SHELF_BY_FOLDER = 2, SHELF_ORDER_COUNT };
   // What the Bookshelf's books stand on; the same values as shelfviews::Look.

@@ -18,6 +18,7 @@
 #include "RecentBooksStore.h"
 #include "activities/boot_sleep/WidgetSleepScreen.h"
 #include "components/UITheme.h"
+#include "games/GameLauncher.h"
 #include "shelf/CollectionBooks.h"
 #include "shelf/Collections.h"
 #include "util/BookProgress.h"
@@ -250,6 +251,9 @@ void widgetcontent::Content::load(const Setup& setup, const int64_t minute, cons
     model.currentBook = readingstats::bookId(paths.front().c_str());
     model.progress = loadBookProgress(paths.front());
   }
+  if (setup.has(Widget::ResumeGame) || setup.has(Widget::TopGames) || setup.has(Widget::GameMedals)) {
+    model.games = gamelauncher::load();
+  }
   if (setup.has(Widget::Weather)) model.weather = savedforecast::load(minute);
   if (setup.has(Widget::Note)) model.note = widgetsleep::readNote();
   if (setup.has(Widget::Picture) && picture.empty()) picture = pictureToShow();
@@ -314,6 +318,7 @@ std::vector<Spot> widgetcontent::Content::draw(const GfxRenderer& renderer, cons
 }
 
 int widgetcontent::Content::artOf(const Spot& spot) const {
+  if (spot.art >= sleepwidgets::GAME_ART) return sleepwidgets::PICTURE;
   if (spot.art != sleepwidgets::PICTURE) return spot.art;
   return spot.widget == Widget::Book && !paths.empty() ? 0 : sleepwidgets::PICTURE;
 }
@@ -322,6 +327,11 @@ std::string widgetcontent::Content::bookOf(const Spot& spot) const {
   const int art = artOf(spot);
   if (art == sleepwidgets::PICTURE) return "";
   return art >= sleepwidgets::SHELF_ART ? shelfPaths[art - sleepwidgets::SHELF_ART] : paths[art];
+}
+
+const playstats::Game* widgetcontent::Content::gameOf(const Spot& spot) const {
+  if (spot.widget == Widget::ResumeGame) return model.games.last.empty() ? nullptr : &model.games.last.front().game;
+  return spot.art >= sleepwidgets::GAME_ART ? &model.games.top[spot.art - sleepwidgets::GAME_ART].game : nullptr;
 }
 
 const sleepwidgets::Book* widgetcontent::Content::detailsOf(const Spot& spot) const {

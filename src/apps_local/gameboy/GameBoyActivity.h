@@ -160,6 +160,7 @@ class GameBoyActivity final : public Activity {
   // --- the library ---------------------------------------------------------
   void scanLibrary();
   void openRow(int row);
+  void openRom(int rom);
   bool rememberLastPlayed();
   bool loadLastPlayed(char* out, size_t outSize);
 

@@ -159,7 +159,7 @@ constexpr SettingDef SETTINGS_TABLE[] = {
            "refreshFrequency", StrId::STR_CAT_DISPLAY),
     choice(StrId::STR_HOME_SCREEN, &S::homeScreen,
            LABELS<StrId::STR_HOME_SCREEN_SIMPLE, StrId::STR_HOME_SCREEN_READING, StrId::STR_HOME_SCREEN_BOOKSHELF,
-                  StrId::STR_WIDGETS>,
+                  StrId::STR_WIDGETS, StrId::STR_STORE_SHELF_GAMES>,
            "homeScreen", StrId::STR_CAT_DISPLAY),
     choice(StrId::STR_SHELF_ORDER, &S::shelfOrder,
            LABELS<StrId::STR_LIBRARY_TAB_AUTHOR, StrId::STR_SHELF_SERIES, StrId::STR_SHELF_FOLDER>, "shelfOrder",

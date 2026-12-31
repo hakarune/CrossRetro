@@ -18,6 +18,9 @@ Why, is in [README.md](README.md).
 | Place | What |
 | --- | --- |
 | `src/apps_local/` | the emulators, their screens and the list of built-in games |
+| `src/games/`, `src/components/GameViews.cpp`, `src/components/GameViews.h` | the play history, its medals and how they are drawn |
+| `src/activities/home/GameHomeActivity.cpp`, `src/activities/home/GameHomeActivity.h`, `src/activities/home/GameStatsActivity.cpp`, `src/activities/home/GameStatsActivity.h` | the gaming home and the play stats |
+| `test/games/`, `test/reading_views/GameViewsTest.cpp` | their tests |
 | `lib/PeanutGB/`, `lib/WalnutCGB/` | the Game Boy cores |
 | `lib/GfxRenderer/PaintClock.h`, `lib/GfxRenderer/RevealedInteractions.h` | taps count only for the screen that is showing |
 | `host-tests/`, `tools_local/` | the emulators' tests and tools |

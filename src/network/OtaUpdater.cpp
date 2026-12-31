@@ -21,6 +21,9 @@
 
 namespace {
 constexpr char latestReleaseUrl[] = "https://api.github.com/repos/hakarune/CrossRetro/releases/latest";
+
+// A release is tagged v2.0.0; its files and the version in the firmware have no v.
+const char* versionOf(const char* tag) { return *tag == 'v' || *tag == 'V' ? tag + 1 : tag; }
 }  // namespace
 
 OtaUpdater::OtaUpdaterError OtaUpdater::checkForUpdate() {
@@ -55,7 +58,8 @@ OtaUpdater::OtaUpdaterError OtaUpdater::checkForUpdate() {
       releaseParser.feed(reinterpret_cast<const char*>(data + offset), 1);
       offset++;
       if (releaseParser.foundTag()) {
-        snprintf(assetName, sizeof(assetName), "crossretro-%s%s.bin", releaseParser.getTagName(), assetSuffix);
+        snprintf(assetName, sizeof(assetName), "crossretro-%s%s.bin", versionOf(releaseParser.getTagName()),
+                 assetSuffix);
         releaseParser.setFirmwareAssetName(assetName);
         assetNameSet = true;
       }
@@ -81,7 +85,7 @@ OtaUpdater::OtaUpdaterError OtaUpdater::checkForUpdate() {
     return NO_UPDATE;
   }
 
-  latestVersion = releaseParser.getTagName();
+  latestVersion = versionOf(releaseParser.getTagName());
   otaUrl = releaseParser.getFirmwareUrl();
   otaSize = releaseParser.getFirmwareSize();
   totalSize = otaSize;

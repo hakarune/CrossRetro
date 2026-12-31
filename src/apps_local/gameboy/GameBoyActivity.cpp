@@ -2107,8 +2107,9 @@ void GameBoyActivity::drawControls() {
     const bool active = bit != 0 ? (currentMask & bit) != 0 : activeTouch == c.control;
     renderer.fillRect(c.x + 1, c.y + 1, c.w - 2, c.h - 2, active);
     renderer.drawRect(c.x, c.y, c.w, c.h, true);
-    const int tw = renderer.getTextWidth(UI_10_FONT_ID, c.label);
-    renderer.drawText(UI_10_FONT_ID, c.x + (c.w - tw) / 2, c.y + c.h / 2 - 7, c.label, !active, EpdFontFamily::BOLD);
+    const int tw = renderer.getTextWidth(UI_10_FONT_ID, c.label, EpdFontFamily::BOLD);
+    const int labelY = c.y + (c.h - renderer.getLineHeight(UI_10_FONT_ID)) / 2;
+    renderer.drawText(UI_10_FONT_ID, c.x + (c.w - tw) / 2, labelY, c.label, !active, EpdFontFamily::BOLD);
   }
 }
 

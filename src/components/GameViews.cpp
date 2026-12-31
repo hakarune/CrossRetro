@@ -61,6 +61,18 @@ std::vector<std::string> linesOf(const GfxRenderer& renderer, const int font, co
   return renderer.wrappedText(font, text.c_str(), width, most, style);
 }
 
+// How wide the widest word is. One that does not fit is better cut short with
+// dots than broken over two lines.
+int longestWord(const GfxRenderer& renderer, const int font, const std::string& text) {
+  int widest = 0;
+  for (size_t at = 0; at < text.size();) {
+    const size_t end = std::min(text.find(' ', at), text.size());
+    widest = std::max(widest, renderer.getTextWidth(font, text.substr(at, end - at).c_str()));
+    at = end + 1;
+  }
+  return widest;
+}
+
 void drawLines(const GfxRenderer& renderer, const int font, const Box& box, const std::vector<std::string>& lines,
                const EpdFontFamily::Style style, const bool middle) {
   int y = box.y;
@@ -197,8 +209,10 @@ std::vector<Box> shelfOf(const GfxRenderer& renderer, const Box& box, const Mode
     const Box cell{box.x + static_cast<int>(i) * width + 4, top, width - 8, height};
     drawTilePicture(renderer, tile, cell.x + (cell.w - size) / 2, top, size);
     int y = board + 8;
-    const auto lines = linesOf(renderer, SMALL_FONT_ID, tile.game.title, cell.w, titleLines);
-    drawLines(renderer, SMALL_FONT_ID, Box{cell.x, y, cell.w, 0}, lines, EpdFontFamily::REGULAR, true);
+    const Box caption{cell.x - 3, y, cell.w + 6, 0};
+    const int captionLines = longestWord(renderer, SMALL_FONT_ID, tile.game.title) > caption.w ? 1 : titleLines;
+    const auto lines = linesOf(renderer, SMALL_FONT_ID, tile.game.title, caption.w, captionLines);
+    drawLines(renderer, SMALL_FONT_ID, caption, lines, EpdFontFamily::REGULAR, true);
     y += titleLines * smallHeight;
     std::string time = medalart::duration(tile.game.seconds);
     if (renderer.getTextWidth(SMALL_FONT_ID, time.c_str()) > cell.w) {

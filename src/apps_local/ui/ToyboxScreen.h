@@ -526,6 +526,24 @@ inline void headerRule(Screen& screen) { (void)screen; }
 // Every icon this fork draws, at the one size ToyboxIcons.h generates.
 constexpr int16_t kIconSize = 32;
 
+// The line under a row's label: the small face, on up to two lines. The theme's
+// own is the size of the label, which cut most of these lines off.
+inline freeink::ui::TextStyle rowNoteText() {
+  freeink::ui::TextStyle style;
+  style.font = kTileFont;
+  style.align = freeink::ui::TextAlign::Left;
+  style.maxLines = 2;
+  return style;
+}
+
+// A list just as tall as its rows. A row with a line under its label is taller
+// than kRowHeight, so a height worked out from the count cuts off the last ones.
+inline void fittedList(Screen& screen, const freeink::ui::ListProps& props, const freeink::ui::LayoutAnchor anchor) {
+  const int height = freeink::ui::listContentHeight(screen.target(), screen.frame().assets(), screen.body(),
+                                                    screen.resolveListProps(props));
+  screen.list(props, static_cast<int16_t>(height + kGutter), anchor);
+}
+
 // An icon at the right edge of row `index` in a list band.
 //
 // The FreeInkUI list component only draws icons on the left, which indents

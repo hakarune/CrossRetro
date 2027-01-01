@@ -3,6 +3,15 @@
 What changed in each version, newest first. The files are on the
 [releases page](https://github.com/hakarune/CrossRetro/releases).
 
+## CrossRetro 2.1.0 (2026-12-31)
+
+- **CrossDeck 1.15.0 is in**, with its new Book Pass for a book you finish: the dates on top, a
+  QR code that leads a phone to the book on Goodreads, StoryGraph or Open Library, and a real
+  boarding pass code with messages to find. The reader itself sends nothing. Settings, Reader,
+  End Card turns the QR code off.
+- **Books whose file gives only the number of the ISBN** have it recognized.
+- **QR codes for some longer texts** could not be scanned, and now can.
+
 ## CrossRetro 2.0.0 (2026-12-31)
 
 - **CrossRetro is now built on CrossDeck**, 1.14.0: its homes, Bookshelf, widgets,
@@ -37,6 +46,16 @@ What changed in the versions before this one is on the
 [releases page](https://github.com/hakarune/CrossRetro/releases).
 
 The versions below are CrossDeck's.
+
+## 1.15.0 (2026-12-31)
+
+- **The Book Pass has a new layout.** The dates stand at the top, with the year, and a QR
+  code beside the cover leads a phone to the book on Goodreads, StoryGraph or Open Library.
+  Settings, Reader, End Card has the choice, or none.
+- **Without a new medal the pass has a real boarding pass code**, with one of 21 lines below
+  it. There are 42 messages to find. Scan it and see.
+- **Books whose file gives the ISBN alone**, without calling it one, have it recognized.
+- **QR codes for texts of 79 to 114 characters**, and some longer ones, could not be scanned.
 
 ## 1.14.0 (2026-12-31)
 

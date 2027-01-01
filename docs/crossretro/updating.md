@@ -22,14 +22,14 @@ Once, to add it: `git remote add crossdeck https://github.com/hakarune/CrossDeck
 
    ```sh
    git fetch crossdeck --tags
-   git log --oneline 1.14.0..1.15.0
+   git log --oneline 1.15.0..1.16.0
    ```
 
 2. Merge the release on a branch of its own:
 
    ```sh
-   git switch -c update/crossdeck-1.15.0 crossretro/main
-   git merge 1.15.0
+   git switch -c update/crossdeck-1.16.0 crossretro/main
+   git merge 1.16.0
    git submodule update --init --recursive
    ```
 

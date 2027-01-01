@@ -3,10 +3,14 @@
 #include <gtest/gtest.h>
 
 #include <cstdlib>
+#include <iterator>
 #include <string>
 
 #include "src/components/EndCards.h"
+#include "src/components/PassCodes.h"
+#include "src/fontIds.h"
 #include "src/stats/ReadingStats.h"
+#include "src/util/BookLink.h"
 
 using namespace endcards;
 
@@ -50,6 +54,8 @@ Model modelOf(const int kind) {
   m.next = kind == 0 ? "The Further and Considerably Longer Adventures of the Same Doctor, Volume Two" : "Ozma of Oz";
   m.nextInSeries = kind == 1;
   m.notes = m.book.highlights > 0;
+  m.site = kind == 0 ? "Open Library" : "Goodreads";
+  m.codeSquares = kind == 0 ? 37 : kind == 1 ? 29 : 33;
   return m;
 }
 }  // namespace
@@ -85,10 +91,19 @@ TEST(EndCards, FitEveryScreen) {
             const Box at{a.x, a.y, a.w, a.h};
             EXPECT_TRUE(inside(at, area)) << a.text;
             EXPECT_TRUE(apart(at, out.cover)) << a.text;
+            EXPECT_TRUE(out.code.w == 0 || apart(at, out.code)) << a.text;
+            EXPECT_TRUE(out.bars.w == 0 || apart(at, out.bars)) << a.text;
             for (size_t j = 0; j < i; ++j) {
               const auto& b = gfx.texts[j];
               EXPECT_TRUE(apart(at, Box{b.x, b.y, b.w, b.h})) << a.text << " / " << b.text;
             }
+          }
+          if (out.code.w > 0) {
+            EXPECT_TRUE(inside(out.code, out.card));
+            EXPECT_TRUE(apart(out.code, out.cover));
+            EXPECT_TRUE(apart(out.code, out.stub));
+            EXPECT_GE(out.code.w, model.codeSquares * 3);
+            gfx.fillRect(out.code.x, out.code.y, out.code.w, out.code.h);
           }
           gfx.fillRectDither(out.cover.x, out.cover.y, out.cover.w, out.cover.h, LightGray);
           save(gfx, name);
@@ -96,6 +111,52 @@ TEST(EndCards, FitEveryScreen) {
       }
     }
   }
+}
+
+TEST(EndCards, EveryCodeAndLineOfTheStubFits) {
+  Model model = modelOf(1);
+  for (const Screen& screen : SCREENS) {
+    const Box area{MARGIN, MARGIN, screen.width - 2 * MARGIN, screen.height - screen.bottom - 2 * MARGIN};
+    for (uint32_t message = 0; message < std::size(passcodes::WIDE); ++message) {
+      model.book.code = message;
+      GfxRenderer gfx(screen.width, screen.height);
+      const Layout out = layout(gfx, area, Style::Pass, model);
+      const auto& code = out.lying ? passcodes::TALL[message] : passcodes::WIDE[message];
+      EXPECT_LE((out.lying ? passcodes::TALL_SQUARES : passcodes::WIDE_SQUARES) * 2, out.lying ? out.bars.h : out.bars.w);
+      EXPECT_GE((out.lying ? out.bars.w : out.bars.h) / code.rows, 6);  // three squares, or it does not scan
+      draw(gfx, out, Style::Pass, model, Button::Next);
+      save(gfx, std::string("code-") + screen.name + "-" + std::to_string(message));
+      if (out.lying) continue;
+      const std::string lines = tr(STR_END_CARD_STUB_LINES);
+      for (size_t from = 0;;) {
+        const size_t end = lines.find('|', from);
+        const std::string one = lines.substr(from, end - from);
+        EXPECT_LE(gfx.getTextWidth(UI_10_FONT_ID, one.c_str()), out.bars.w) << one;
+        if (end == std::string::npos) break;
+        from = end + 1;
+      }
+    }
+  }
+}
+
+TEST(BookLink, LeadsToTheBook) {
+  using booklink::Site;
+  const auto link = [](const Site site, const char* isbn, const char* title, const char* author) {
+    return booklink::address(site, isbn, title, author, 106);
+  };
+  EXPECT_EQ(link(Site::Goodreads, "978-0-14-143951-8", "Pride and Prejudice", "Jane Austen"),
+            "https://www.goodreads.com/search?q=9780141439518");
+  // One digit off: by its title.
+  EXPECT_EQ(link(Site::OpenLibrary, "9780141439519", "Pride & Prejudice", "Jane Austen, Someone Else"),
+            "https://openlibrary.org/search?q=Pride+Prejudice+Jane+Austen");
+  EXPECT_EQ(booklink::cleanIsbn("0-8044-2957-x"), "080442957X");
+  EXPECT_EQ(booklink::cleanIsbn("0b2c9d1e-uuid"), "");
+  EXPECT_EQ(link(Site::StoryGraph, "", "\xC3\x89mile", ""), "https://app.thestorygraph.com/browse?search_term=%C3%89mile");
+  EXPECT_EQ(link(Site::None, "9780141439518", "A", "B"), "");
+  EXPECT_EQ(link(Site::Goodreads, "", "", ""), "");
+  const std::string longest = link(Site::StoryGraph, "", std::string(30, 'a').append(" bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb").c_str(), "C");
+  EXPECT_LE(longest.size(), 106u);
+  EXPECT_EQ(longest.back(), 'a');
 }
 
 TEST(EndCards, PartsCanBeLeftOff) {

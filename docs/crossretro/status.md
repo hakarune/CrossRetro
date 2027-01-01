@@ -2,12 +2,12 @@
 
 [Back to the documents](../README.md)
 
-Version 2.0.0, 2026-12-31, built on CrossDeck 1.14.0. What is new is in the
+Version 2.1.0, 2026-12-31, built on CrossDeck 1.15.0. What is new is in the
 [changelog](../../CHANGELOG.md).
 
 | Reader | |
 | --- | --- |
-| Xteink X4 Pro | run in an emulator of the whole reader, the release build: start, the Simple, Widgets and Games homes, the Games shelf, Tools and Settings, the game widgets, play stats and medals, a book, a store game, the GB Emulator with Turbo, the A2 Emulator, and Text Adventure left and resumed. Not yet on a real one; Bluetooth gamepads and updating from version 1 neither |
+| Xteink X4 Pro | run in an emulator of the whole reader, the release build: start, the Simple, Widgets and Games homes, the Games shelf, Tools and Settings, the game widgets, play stats and medals, a book, a store game, the GB Emulator with Turbo, the A2 Emulator, and Text Adventure left and resumed. In 2.1.0 the Book Pass, as a preview, and a GB game. Not yet on a real one; Bluetooth gamepads and updating from version 1 neither |
 | Xteink X4 and X3 | the X3 run in the same emulator: start, Home, Games, a book, and Text Adventure by its keys, with stories needing up to 24 KB; one needing 49 KB is refused. Not yet on a real one |
 | Metalio E-Ink 4 | built; not tried |
 | CrossPoint's other boards | built by the release; not tried |

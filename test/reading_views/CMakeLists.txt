@@ -33,6 +33,7 @@ add_library(ReadingScreens STATIC
   ${REPO_ROOT}/src/shelf/ShelfFile.cpp
   ${REPO_ROOT}/src/games/PlayStats.cpp
   ${REPO_ROOT}/src/stats/ReadingStats.cpp
+  ${REPO_ROOT}/src/util/BookLink.cpp
   ${REPO_ROOT}/src/util/SavedForecastFile.cpp
   ${REPO_ROOT}/lib/EpdFont/EpdFont.cpp
   ${REPO_ROOT}/lib/EpdFont/EpdFontFamily.cpp

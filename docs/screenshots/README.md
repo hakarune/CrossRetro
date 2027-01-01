@@ -1,6 +1,6 @@
 # Screenshots
 
-CrossRetro 2.0.0 running as an Xteink X4 Pro in an emulator, one pixel for one pixel. Tap a picture to see
+CrossRetro 2 running as an Xteink X4 Pro in an emulator, one pixel for one pixel. Tap a picture to see
 it full size.
 
 The numbers, dates and names of played games are samples. The games in the emulators are demos made for these
@@ -111,12 +111,13 @@ The other four choices in Settings, Display, Home Screen.
     <td align="center" valign="top" width="205"><a href="home-simple.png"><img src="home-simple.png" width="195" alt="Simple"></a><br><b>Simple</b><br><sub>The open book and a plain menu</sub></td>
     <td align="center" valign="top" width="205"><a href="home-reading.png"><img src="home-reading.png" width="195" alt="Reading"></a><br><b>Reading</b><br><sub>The open book, how far you are and your stats</sub></td>
     <td align="center" valign="top" width="205"><a href="home-bookshelf.png"><img src="home-bookshelf.png" width="195" alt="Bookshelf"></a><br><b>Bookshelf</b><br><sub>Shelves by author, series or folder</sub></td>
-    <td align="center" valign="top" width="205"><a href="home-bookshelf-adventure.png"><img src="home-bookshelf-adventure.png" width="195" alt="Bookshelf, another page"></a><br><b>Bookshelf, another page</b><br><sub>Covers and spines side by side</sub></td>
+    <td align="center" valign="top" width="205"><a href="home-bookshelf-wood.png"><img src="home-bookshelf-wood.png" width="195" alt="Bookshelf, in dark wood"></a><br><b>Bookshelf, in dark wood</b><br><sub>A bookcase instead of plain shelves</sub></td>
   </tr>
 </table>
 
 <table>
   <tr>
+    <td align="center" valign="top" width="205"><a href="home-bookshelf-adventure.png"><img src="home-bookshelf-adventure.png" width="195" alt="Bookshelf, another page"></a><br><b>Bookshelf, another page</b><br><sub>Covers and spines side by side</sub></td>
     <td align="center" valign="top" width="205"><a href="home-widgets.png"><img src="home-widgets.png" width="195" alt="Widgets"></a><br><b>Widgets</b><br><sub>A clock, a shelf and your month</sub></td>
   </tr>
 </table>
@@ -153,6 +154,7 @@ The other four choices in Settings, Display, Home Screen.
 <table>
   <tr>
     <td align="center" valign="top" width="205"><a href="reading-more.png"><img src="reading-more.png" width="195" alt="More"></a><br><b>More</b><br><sub>Bookmarks, clippings, light and direction</sub></td>
+    <td align="center" valign="top" width="205"><a href="end-card.png"><img src="end-card.png" width="195" alt="The end of a book"></a><br><b>The end of a book</b><br><sub>The Book Pass, with a QR code to the book online</sub></td>
   </tr>
 </table>
 
@@ -204,21 +206,22 @@ Apps and games from the CrossDeck Apps catalog, over Wi-Fi.
     <td align="center" valign="top" width="205"><a href="settings-home-widgets.png"><img src="settings-home-widgets.png" width="195" alt="Home Widgets"></a><br><b>Home Widgets</b><br><sub>What goes where</sub></td>
     <td align="center" valign="top" width="205"><a href="settings-sleep.png"><img src="settings-sleep.png" width="195" alt="Sleep Screen"></a><br><b>Sleep Screen</b><br><sub>What the reader shows while it is off</sub></td>
     <td align="center" valign="top" width="205"><a href="settings-reader.png"><img src="settings-reader.png" width="195" alt="Reader"></a><br><b>Reader</b><br><sub>Text, fonts and menus</sub></td>
-    <td align="center" valign="top" width="205"><a href="settings-text.png"><img src="settings-text.png" width="195" alt="Fonts"></a><br><b>Fonts</b><br><sub>With a preview</sub></td>
+    <td align="center" valign="top" width="205"><a href="settings-end-card.png"><img src="settings-end-card.png" width="195" alt="End Card"></a><br><b>End Card</b><br><sub>What you see when a book is finished</sub></td>
   </tr>
 </table>
 
 <table>
   <tr>
+    <td align="center" valign="top" width="205"><a href="settings-text.png"><img src="settings-text.png" width="195" alt="Fonts"></a><br><b>Fonts</b><br><sub>With a preview</sub></td>
     <td align="center" valign="top" width="205"><a href="settings-text-layout.png"><img src="settings-text-layout.png" width="195" alt="Layout"></a><br><b>Layout</b><br><sub>Spacing, margins and alignment</sub></td>
     <td align="center" valign="top" width="205"><a href="fonts.png"><img src="fonts.png" width="195" alt="Fonts to download"></a><br><b>Fonts to download</b><br><sub>Over Wi-Fi</sub></td>
     <td align="center" valign="top" width="205"><a href="settings-controls.png"><img src="settings-controls.png" width="195" alt="Controls"></a><br><b>Controls</b><br><sub>Buttons, taps and swipes</sub></td>
-    <td align="center" valign="top" width="205"><a href="settings-library.png"><img src="settings-library.png" width="195" alt="Library"></a><br><b>Library</b><br><sub>What the library shows</sub></td>
   </tr>
 </table>
 
 <table>
   <tr>
+    <td align="center" valign="top" width="205"><a href="settings-library.png"><img src="settings-library.png" width="195" alt="Library"></a><br><b>Library</b><br><sub>What the library shows</sub></td>
     <td align="center" valign="top" width="205"><a href="settings-connectivity.png"><img src="settings-connectivity.png" width="195" alt="Connectivity"></a><br><b>Connectivity</b><br><sub>Wi-Fi, Bluetooth and book servers</sub></td>
     <td align="center" valign="top" width="205"><a href="settings-about.png"><img src="settings-about.png" width="195" alt="About"></a><br><b>About</b><br><sub>The reader and its firmware</sub></td>
   </tr>
